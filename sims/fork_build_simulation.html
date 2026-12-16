@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Three-Armed Fork — Build Simulation</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:#070710;color:#e6e3d8;font-family:Georgia,'Times New Roman',serif;overflow:hidden}
+#c{position:absolute;inset:0}
+#cover{position:absolute;inset:0;z-index:60;background:radial-gradient(ellipse at 50% 35%,#0e1426 0%,#070710 70%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6vh 8vw;text-align:center;
+  transition:opacity .8s ease;overflow-y:auto}
+#cover.gone{opacity:0;pointer-events:none}
+#cover .kicker{font-size:11px;letter-spacing:.42em;text-transform:uppercase;color:#6f8fb5;margin-bottom:26px}
+#cover h1{font-size:clamp(26px,4.4vw,52px);font-weight:400;line-height:1.08;margin-bottom:8px}
+#cover h1 .sub{display:block;font-size:clamp(13px,1.7vw,20px);color:#9bb0cc;margin-top:14px;letter-spacing:.04em}
+#cover .rule{width:64px;height:1px;background:linear-gradient(90deg,transparent,#6f8fb5,transparent);margin:30px 0}
+#cover .desc{max-width:680px;font-size:clamp(13px,1.5vw,16px);line-height:1.75;color:#c7c3b6}
+#cover .desc p{margin-bottom:14px}
+#cover .stages{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;max-width:720px;margin:22px 0 8px}
+#cover .chip{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#9bb0cc;
+  border:1px solid rgba(155,176,204,.22);border-radius:20px;padding:6px 13px;background:rgba(155,176,204,.05)}
+#cover .note{max-width:640px;font-size:11.5px;line-height:1.65;color:#7d8aa0;font-style:italic;margin-top:18px;
+  border-top:1px solid rgba(255,255,255,.06);padding-top:16px}
+#cover .enter{margin-top:34px;font-family:Georgia,serif;font-size:13px;letter-spacing:.18em;text-transform:uppercase;
+  color:#0a0a14;background:linear-gradient(180deg,#a9c4e6,#7fa3cc);border:none;border-radius:5px;
+  padding:13px 38px;cursor:pointer;transition:transform .15s,box-shadow .15s;box-shadow:0 6px 24px rgba(127,163,204,.3)}
+#cover .enter:hover{transform:translateY(-2px);box-shadow:0 10px 32px rgba(127,163,204,.45)}
+#cover .authors{margin-top:26px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#5d6a80}
+#hud{position:absolute;top:0;left:0;width:300px;height:100%;background:rgba(7,7,16,.93);
+  border-right:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;z-index:20;
+  backdrop-filter:blur(13px);transform:translateX(0);transition:transform .28s cubic-bezier(.4,0,.2,1);overflow-y:auto}
+#hud.hidden{transform:translateX(-300px)}
+#tab{position:absolute;top:50%;left:0;z-index:21;transform:translateY(-50%);transition:left .28s cubic-bezier(.4,0,.2,1)}
+#tab.open{left:300px}
+#tabbtn{width:17px;height:54px;background:rgba(7,7,16,.92);border:1px solid rgba(255,255,255,.1);border-left:none;
+  border-radius:0 4px 4px 0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:rgba(155,176,204,.6);font-size:10px}
+#tabbtn:hover{color:#9bb0cc;background:rgba(100,150,180,.16)}
+#hud h1{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#6f8fb5;padding:16px 16px 5px;font-weight:400}
+.stagebox{padding:4px 16px 14px;border-bottom:1px solid rgba(255,255,255,.05)}
+.stagenum{font-size:9px;letter-spacing:.2em;color:rgba(255,255,255,.28);text-transform:uppercase}
+.stagename{font-size:17px;color:#e6e3d8;margin:3px 0 7px;line-height:1.2}
+.stagedesc{font-size:11.5px;line-height:1.6;color:rgba(199,195,182,.72)}
+.formula{font-family:'Courier New',monospace;font-size:11px;color:#8fb0d8;background:rgba(143,176,216,.07);
+  border-left:2px solid rgba(143,176,216,.4);padding:7px 9px;margin:9px 0;border-radius:0 3px 3px 0;line-height:1.7;word-break:break-word}
+.derivchip{display:inline-block;font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:9px;margin:2px 3px 2px 0}
+.d-derived{background:rgba(110,200,130,.14);color:#7fd093;border:1px solid rgba(110,200,130,.3)}
+.d-conv{background:rgba(216,170,100,.14);color:#e0b46e;border:1px solid rgba(216,170,100,.3)}
+.d-open{background:rgba(180,140,220,.14);color:#c4a0dc;border:1px solid rgba(180,140,220,.3)}
+.d-null{background:rgba(200,110,110,.14);color:#d68080;border:1px solid rgba(200,110,110,.3)}
+#ctrls{padding:12px 16px;display:flex;flex-direction:column;gap:9px}
+.row{display:flex;gap:7px}
+.btn{flex:1;padding:9px 0;border-radius:5px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);
+  color:rgba(230,227,216,.72);font-size:11px;letter-spacing:.06em;cursor:pointer;transition:all .14s;font-family:Georgia,serif}
+.btn:hover{background:rgba(127,163,204,.16);border-color:#7fa3cc;color:#fff}
+.btn.wide{text-transform:uppercase;letter-spacing:.12em;font-size:10px}
+.btn.on{background:rgba(127,163,204,.22);border-color:#7fa3cc;color:#9bb0cc}
+.btn:disabled{opacity:.3;cursor:not-allowed}
+.lab{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.3);margin:8px 0 2px}
+.slider{width:100%;-webkit-appearance:none;height:2px;background:rgba(255,255,255,.12);border-radius:1px;outline:none;cursor:pointer}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:#7fa3cc;cursor:pointer}
+.slider::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#7fa3cc;cursor:pointer;border:none}
+.readout{font-family:'Courier New',monospace;font-size:10px;color:#8fb0d8;text-align:right}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg .btn{padding:6px 0;font-size:10px}
+#dots{display:flex;gap:5px;padding:10px 16px 4px;flex-wrap:wrap}
+.dot{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.14);cursor:pointer;transition:all .2s;flex-shrink:0}
+.dot.active{background:#7fa3cc;box-shadow:0 0 9px rgba(127,163,204,.7);transform:scale(1.25)}
+.dot.done{background:rgba(127,163,204,.42)}
+#title-ov{position:absolute;top:20px;left:50%;transform:translateX(-50%);z-index:10;text-align:center;pointer-events:none;transition:opacity .5s}
+#title-ov .st{font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:rgba(155,176,204,.6)}
+#title-ov .sn{font-size:19px;color:#e6e3d8;margin-top:3px}
+#playbar{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);z-index:15;display:flex;align-items:center;gap:14px;
+  background:rgba(7,7,16,.82);border:1px solid rgba(255,255,255,.08);border-radius:30px;padding:9px 20px;backdrop-filter:blur(10px)}
+#playbar.hud-shift{left:calc(50% + 150px)}
+.pbtn{background:none;border:none;color:#9bb0cc;font-size:17px;cursor:pointer;padding:2px 5px;transition:color .15s;font-family:system-ui}
+.pbtn:hover{color:#fff}
+#scrub{width:230px;-webkit-appearance:none;height:3px;background:rgba(255,255,255,.14);border-radius:2px;outline:none;cursor:pointer}
+#scrub::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#9bb0cc;cursor:pointer}
+#scrub::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#9bb0cc;cursor:pointer;border:none}
+#scrubval{font-family:'Courier New',monospace;font-size:10px;color:#8fb0d8;min-width:96px}
+#hint{position:absolute;bottom:64px;right:16px;z-index:10;font-size:9px;color:rgba(255,255,255,.16);text-align:right;line-height:1.9;pointer-events:none}
+#openbtn{position:absolute;top:16px;right:16px;z-index:15;font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  color:rgba(155,176,204,.6);background:rgba(7,7,16,.7);border:1px solid rgba(255,255,255,.1);border-radius:5px;padding:7px 12px;cursor:pointer}
+#openbtn:hover{color:#9bb0cc;border-color:#7fa3cc}
+.ghosttog{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.ghosttog span{font-size:10px;color:rgba(255,255,255,.4)}
+</style>
+</head>
+<body>
+<div id="c"></div>
+<div id="cover">
+  <div class="kicker">An interactive derivation</div>
+  <h1>The Three-Armed Fork
+    <span class="sub">From the Reuleaux triangle to fractal helical packing — every stage built from the derived mathematics, nothing discarded</span>
+  </h1>
+  <div class="rule"></div>
+  <div class="desc">
+    <p>This simulation reconstructs the paper's chain of consequences, one step at a time, and never throws the construction away. The three generating circles are retained as the single load-bearing assumption; when the Crux forces the lift to three dimensions, those circles <em>become four spheres</em>, and the membrane shell appears. The screw of the whole mechanism winds on its cylinder and fails to close in flat space — the 3D Crux. Each stage is built upon the last, so the structure is whole at every moment rather than half-built.</p>
+    <p>Every coordinate is computed from the paper's exact constants: screw arccos(-2/3) = 2&middot;arctan(&radic;5), rise s/&radic;10, strand radius 3s&radic;3/10, sphere radius s, membrane inner 0.46s / outer 1.37s.</p>
+  </div>
+  <div class="stages">
+    <span class="chip">1 &middot; Reuleaux + circles</span>
+    <span class="chip">2 &middot; Hexagram</span>
+    <span class="chip">3 &middot; Fork sweep &theta;(d)</span>
+    <span class="chip">4 &middot; Spheres + tetrahedron</span>
+    <span class="chip">5 &middot; BC helix + screw</span>
+    <span class="chip">6 &middot; Closure link (T(3,3))</span>
+    <span class="chip">7 &middot; Fractal packing</span>
+  </div>
+  <div class="note">
+    Handedness is a symmetry of the construction: the magnitude of the screw is derived, and both mirror images satisfy the same equations. The left/right choice here is a display convention, with independent same/flipped choice per stacking level. The writhe limit is shown as a series value never reached (conditional on the halving rule). Correction, October 2026: Stage 6 formerly showed a trefoil; the closure computed from the 600-cell is an unknot spine and three unknotted strands that link pairwise once (a T(3,3)-type link), drawn here as a schematic.
+  </div>
+  <button class="enter" onclick="enterSim()">Begin the build</button>
+  <div class="authors">Peterson &middot; Turner &middot; Furner — June 2026</div>
+</div>
+<div id="tab" class="open"><button id="tabbtn" onclick="toggleHud()">&#9664;</button></div>
+<div id="hud">
+  <h1>Build Simulation</h1>
+  <div id="dots"></div>
+  <div class="stagebox">
+    <div class="stagenum" id="s-num">Stage 1 / 7</div>
+    <div class="stagename" id="s-name">&mdash;</div>
+    <div class="stagedesc" id="s-desc">&mdash;</div>
+    <div id="s-formula"></div>
+    <div id="s-chips"></div>
+  </div>
+  <div id="ctrls">
+    <div class="row">
+      <button class="btn wide" id="b-prev">&#9664; Back</button>
+      <button class="btn wide" id="b-next">Next &#9654;</button>
+    </div>
+    <button class="btn wide" id="b-play">&#9654; Auto-play</button>
+    <div id="stage-controls"></div>
+    <div class="lab">Handedness <span style="color:rgba(216,170,100,.7)">(convention)</span></div>
+    <div class="seg">
+      <button class="btn on" id="h-left">Left</button>
+      <button class="btn" id="h-right">Right</button>
+      <button class="btn" id="h-both">Both</button>
+    </div>
+    <div class="ghosttog">
+      <span>Keep earlier stages (ghosts)</span>
+      <button class="btn" id="b-ghost" style="flex:0 0 54px;padding:5px 0">On</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button class="btn wide" id="b-3d">&#9651; 3D View</button>
+      <button class="btn wide" id="b-reset">&#8634; Reset view</button>
+    </div>
+  </div>
+</div>
+<div id="title-ov">
+  <div class="st" id="t-st">The Build</div>
+  <div class="sn" id="t-sn">Reuleaux triangle</div>
+</div>
+<button id="openbtn" onclick="showCover()">About</button>
+<div id="playbar">
+  <button class="pbtn" id="p-back">&#9198;</button>
+  <button class="pbtn" id="p-play">&#9654;</button>
+  <button class="pbtn" id="p-fwd">&#9197;</button>
+  <input type="range" id="scrub" min="0" max="1000" value="0">
+  <div id="scrubval">Stage 1</div>
+</div>
+<div id="hint">Left-drag orbit &middot; Right-drag pan &middot; Scroll zoom</div>
+<script>
+const DEG=Math.PI/180, sq3=Math.sqrt(3), s=1.0;
+const THETA_BC=Math.acos(-2/3), H_BC=s/Math.sqrt(10), R_BC=3*s*sq3/10;
+const ELL=Math.sqrt(R_BC*R_BC*THETA_BC*THETA_BC+H_BC*H_BC);
+const TET_H=s*Math.sqrt(2/3), SHELL_IN=0.46*s, SHELL_OUT=1.37*s;
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setClearColor(0x070710);
+document.getElementById('c').appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x070710,0.02);
+const camera=new THREE.PerspectiveCamera(46,1,0.01,400);
+scene.add(new THREE.AmbientLight(0x2a3550,1.5));
+const dl1=new THREE.DirectionalLight(0x88a8d8,1.7); dl1.position.set(6,10,8); scene.add(dl1);
+const dl2=new THREE.DirectionalLight(0x4a6a9a,0.8); dl2.position.set(-5,3,-5); scene.add(dl2);
+const pl=new THREE.PointLight(0x9a6cff,1.0,60); pl.position.set(0,7,0); scene.add(pl);
+const grid=new THREE.GridHelper(34,68,0x101830,0x0b0f1e); grid.position.y=-3.2; scene.add(grid);
+
+let orb={th:0.55,ph:1.0,r:7,px:0,py:0.3};
+let mb={dn:false,rt:false,x:0,y:0};
+const cv=renderer.domElement;
+function camUp(){camera.position.set(
+  orb.r*Math.sin(orb.ph)*Math.sin(orb.th)+orb.px,
+  orb.r*Math.cos(orb.ph)+orb.py,
+  orb.r*Math.sin(orb.ph)*Math.cos(orb.th));camera.lookAt(orb.px,orb.py,0);}
+camUp();
+cv.addEventListener('mousedown',e=>{mb.dn=true;mb.rt=e.button===2;mb.x=e.clientX;mb.y=e.clientY;});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('mouseup',()=>mb.dn=false);
+addEventListener('mousemove',e=>{if(!mb.dn)return;
+  const dx=e.clientX-mb.x,dy=e.clientY-mb.y;mb.x=e.clientX;mb.y=e.clientY;
+  if(mb.rt){orb.px-=dx*0.01;orb.py+=dy*0.01;}
+  else{orb.th-=dx*0.009;orb.ph=Math.max(0.05,Math.min(Math.PI-0.05,orb.ph+dy*0.009));}camUp();});
+cv.addEventListener('wheel',e=>{orb.r=Math.max(1.5,Math.min(90,orb.r+e.deltaY*0.012));camUp();e.preventDefault();},{passive:false});
+let lt=null;
+cv.addEventListener('touchstart',e=>{lt={x:e.touches[0].clientX,y:e.touches[0].clientY};});
+cv.addEventListener('touchmove',e=>{if(!lt)return;
+  const dx=e.touches[0].clientX-lt.x,dy=e.touches[0].clientY-lt.y;
+  lt={x:e.touches[0].clientX,y:e.touches[0].clientY};
+  orb.th-=dx*0.009;orb.ph=Math.max(0.05,Math.min(Math.PI-0.05,orb.ph+dy*0.009));camUp();},{passive:true});
+
+function ln(pts,col,op){return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+  new THREE.LineBasicMaterial({color:col,transparent:op<1,opacity:op}));}
+function tubeLine(pts,r,col,op,closed){closed=!!closed;
+  if(pts.length<2)return null;
+  const cu=new THREE.CatmullRomCurve3(pts,closed,'catmullrom',0.08);
+  const g=new THREE.TubeGeometry(cu,Math.max(pts.length*3,24),r,8,closed);
+  return new THREE.Mesh(g,new THREE.MeshPhongMaterial({color:col,transparent:op<1,opacity:op,shininess:60,depthWrite:op>0.6}));}
+function sph(v,r,col,op,em){const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),
+  new THREE.MeshPhongMaterial({color:col,transparent:op<1,opacity:op,emissive:em||0,emissiveIntensity:0.3,shininess:70,depthWrite:op>0.5}));
+  m.position.copy(v);return m;}
+function wireSph(v,r,col,op){const m=new THREE.Mesh(new THREE.SphereGeometry(r,20,14),
+  new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,wireframe:true}));m.position.copy(v);return m;}
+function arc2(cx,cy,r,a1,a2,n){const p=[];for(let i=0;i<=n;i++){const a=a1+(i/n)*(a2-a1);p.push(new THREE.Vector3(cx+r*Math.cos(a),cy+r*Math.sin(a),0));}return p;}
+function circ2(cx,cy,r,n){return arc2(cx,cy,r,0,2*Math.PI,n);}
+
+const cx=s/2, cy=s*sq3/6;
+const A=new THREE.Vector3(-cx,-cy,0), B=new THREE.Vector3(s-cx,-cy,0), C=new THREE.Vector3(s/2-cx,s*sq3/2-cy,0);
+const PAB=new THREE.Vector3(s/2-cx,-s*sq3/2-cy,0), PAC=new THREE.Vector3(-s/2-cx,s*sq3/2-cy,0), PBC=new THREE.Vector3(3*s/2-cx,s*sq3/2-cy,0);
+const Dv=new THREE.Vector3(0,0,TET_H);
+
+const G={};
+['rt','hex','fork','spheres','tet','helix','trefoil','fractal'].forEach(k=>{G[k]=new THREE.Group();scene.add(G[k]);});
+function clear(g){while(g.children.length){const o=g.children.pop();if(o.geometry)o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose();}}
+let GHOSTS=true;
+let HAND=1, BOTH=false, stageIdx=0, forkD=0.001, helixN=30, fracLevels=2;
+let fracPerLevelSign=[1,-1,1,1];
+
+const STAGES=[
+ {st:'Stage 1', name:'Reuleaux triangle',
+  desc:'The equilateral triangle ABC of side s with its three FULL generating circles of radius s retained — the single load-bearing assumption. The standard convention discards these circles; retaining them is what reveals everything that follows.',
+  formula:'K_A: x&sup2;+y&sup2; = s&sup2;<br>K_B: (x&minus;s)&sup2;+y&sup2; = s&sup2;<br>K_C: (x&minus;s/2)&sup2;+(y&minus;s&radic;3/2)&sup2; = s&sup2;',
+  chips:[['Assumption 1.1','d-conv'],['derived','d-derived']]},
+ {st:'Stage 2', name:'The hexagram',
+  desc:'The three circles meet pairwise in six points: three vertices (Type 1) and three external (Type 2). They form a regular hexagram with exact 2:1 centroid ratio; A,B,C are the midpoints of the outer triangle.',
+  formula:'|G&minus;vertex| = s/&radic;3   |G&minus;external| = 2s/&radic;3<br>ratio = 2 exactly',
+  chips:[['derived','d-derived']]},
+ {st:'Stage 3', name:'The fork sweep &theta;(d)',
+  desc:'At vertex A the fork opens by theta(d). Sweep d from 0 to s&radic;3: the angle falls from its 120&deg; limit (the Crux, never reached) through 60&deg; at d=s to 0&deg; at closure. The third arm rises off-plane at arctan(&radic;2)=54.74&deg;.',
+  formula:'&theta;(d) = 2&pi;/3 &minus; 2&middot;arcsin(d/2s)<br>&theta;(0)&rarr;120&deg;  &theta;(s)=60&deg;  &theta;(s&radic;3)=0&deg;',
+  chips:[['derived','d-derived'],['Crux','d-null']]},
+ {st:'Stage 4', name:'Spheres &rarr; tetrahedron + membrane',
+  desc:'The Crux forces the fourth point off-plane. The THREE CIRCLES BECOME FOUR SPHERES of radius s centred at A,B,C,D — the 3D analogue, the circles riding up rather than being discarded. Their union is the membrane shell (inner 0.46s, outer 1.37s). The tetrahedron ABCD is the d=s state.',
+  formula:'D = (s/2, s/(2&radic;3), s&radic;(2/3))<br>4 spheres radius s &rarr; membrane shell<br>inner &asymp;0.46s  outer &asymp;1.37s  thickness &asymp;0.91s',
+  chips:[['circles &rarr; spheres','d-derived'],['forced lift','d-derived'],['membrane','d-conv']]},
+ {st:'Stage 5', name:'BC helix — the screw',
+  desc:'Chain the d=s tetrahedron face-to-face under the constant-edge constraint. With one screw per vertex and equal edges, the solution is the BC helix: each tetrahedron rotates by arccos(-2/3) about a straight axis. Vertices lie on a cylinder of radius R; the strands wind but the helix NEVER closes in flat R&sup3; — the 3D Crux. Spheres ride along the chain. Both mirror images are valid solutions.',
+  formula:'&theta;_BC = arccos(&minus;2/3) = 2&middot;arctan(&radic;5) &asymp; 131.81&deg; / tet<br>H = s/&radic;10   R = 3s&radic;3/10   axis straight, never closes',
+  chips:[['derived','d-derived'],['3D Crux: no closure','d-null'],['sign = symmetry','d-conv']]},
+ {st:'Stage 6', name:'Closure in S&sup3; — a three-strand link',
+  desc:'Computed from the 600-cell coordinates (132&deg; per step, 30 steps = 11 turns): the closed spine is an UNKNOT (a (1,11) curve on a torus); each of the three strands (vertices 3k+r) is an unknot; any two strands link once (Hopf link, |Lk|=1); together they are consistent with the T(3,3) link. NOT a trefoil &mdash; earlier versions of this stage were wrong. Drawn as a schematic: three (1,1) curves on a torus, not the true projection of the 4D coordinates.',
+  formula:'spine: unknot, (1,11) on a torus<br>strands: unknots, pairwise |Lk| = 1<br>3 strands &asymp; T(3,3) link (SnapPy: 6 crossings)<br>schematic: (r+cos(t+&phi;))(cos t, sin t), sin(t+&phi;)',
+  chips:[['computed','d-derived'],['schematic drawing','d-conv'],['needs topologist check','d-open']]},
+ {st:'Stage 7', name:'Fractal helical packing',
+  desc:'Hex close-pack: 7 helices, axis spacing 2R, the bundle itself a BC helix at scale 2s. The FULL construction is kept at every level — bundle axis, cylinder envelope, hex cross-section, and the leaf strands. Each level scales by 2; writhe accumulates to a limit (199.23&deg;) never reached at finite depth — the stacking Crux. Per-level sign is open (propeller coupling between scales).',
+  formula:'R_k=R&middot;2^k  H_k=H&middot;2^k  (&theta; scale-free)<br>outer strand tangent to inner cylinder (2R&minus;R=R)<br>Wr/level&asymp;33.71&deg;  &Sigma;&rarr;2&middot;Wr&asymp;67.42&deg; (never reached)',
+  chips:[['full construction kept','d-derived'],['continuation assumed','d-conv'],['limit = series','d-null'],['per-level sign open','d-open']]}
+];
+
+function buildRT(prog){
+  clear(G.rt);
+  const op=Math.min(prog*1.4,1);
+  const circOp=Math.min(prog*1.2,1)*0.5;
+  [[A,0xe06a5a],[B,0x5ab48a],[C,0x5a8ac0]].forEach(function(p){G.rt.add(ln(circ2(p[0].x,p[0].y,s,120),p[1],circOp*0.55));});
+  const aAB=Math.atan2(B.y-A.y,B.x-A.x),aAC=Math.atan2(C.y-A.y,C.x-A.x);
+  let a1=aAB,a2=aAC;if(a2<a1)a2+=2*Math.PI;G.rt.add(ln(arc2(A.x,A.y,s,a1,a2,80),0xe06a5a,op));
+  const aBa=Math.atan2(A.y-B.y,A.x-B.x),aBc=Math.atan2(C.y-B.y,C.x-B.x);
+  let b1=aBa,b2=aBc;if(b2>b1)b2-=2*Math.PI;G.rt.add(ln(arc2(B.x,B.y,s,b1,b2,80),0x5ab48a,op));
+  const aCa=Math.atan2(A.y-C.y,A.x-C.x),aCb=Math.atan2(B.y-C.y,B.x-C.x);
+  let c1=aCa,c2=aCb;if(c2<c1)c2+=2*Math.PI;G.rt.add(ln(arc2(C.x,C.y,s,c1,c2,80),0x5a8ac0,op));
+  [[A,0xe06a5a],[B,0x5ab48a],[C,0x5a8ac0]].forEach(function(p){G.rt.add(sph(p[0],0.045,p[1],op,p[1]));});
+}
+function buildHex(prog){
+  clear(G.hex);const op=Math.min(prog*1.4,1);
+  G.hex.add(ln([A,B,C,A],0xe0a050,op*0.8));
+  G.hex.add(ln([PAB,PAC,PBC,PAB],0x50a0e0,op*0.8));
+  [[A,PBC],[B,PAC],[C,PAB]].forEach(function(p){G.hex.add(ln([p[0],p[1]],0xb070c8,op*0.45));});
+  [PAB,PAC,PBC].forEach(function(v){G.hex.add(sph(v,0.05,0xffcc44,op,0x443300));});
+  G.hex.add(sph(new THREE.Vector3(0,0,0),0.035,0xffffff,op,0x334466));
+}
+function buildFork(prog){
+  clear(G.fork);
+  const d=0.001+prog*(s*sq3-0.001);forkD=d;
+  const uB=new THREE.Vector3().subVectors(B,A).normalize();
+  const uC=new THREE.Vector3().subVectors(C,A).normalize();
+  const uD=new THREE.Vector3().subVectors(Dv,A).normalize();
+  const tipB=new THREE.Vector3().copy(A).addScaledVector(uB,Math.min(d,s*sq3));
+  const tipC=new THREE.Vector3().copy(A).addScaledVector(uC,Math.min(d,s*sq3));
+  const tipD=new THREE.Vector3().copy(A).addScaledVector(uD,Math.min(d,s));
+  G.fork.add(tubeLine([A,tipB],0.02,0xe05555,0.95));
+  G.fork.add(tubeLine([A,tipC],0.02,0x4a7abf,0.95));
+  G.fork.add(tubeLine([A,tipD],0.02,0xf1c40f,0.95));
+  G.fork.add(sph(A,0.05,0xffffff,1,0x223344));
+  G.fork.add(sph(tipB,0.04,0xe05555,1,0x441111));
+  G.fork.add(sph(tipC,0.04,0x4a7abf,1,0x112244));
+  G.fork.add(sph(tipD,0.04,0xf1c40f,1,0x443300));
+}
+function buildSpheresTet(prog){
+  clear(G.spheres);clear(G.tet);
+  const verts=[A,B,C,Dv];
+  const vc=[0xe05555,0x5ab48a,0x4a7abf,0xf1c40f];
+  const edges=[[0,1],[0,2],[1,2],[0,3],[1,3],[2,3]];
+  const tetOp=Math.min(prog*2,1);
+  edges.forEach(function(e){var i=e[0],j=e[1];
+    let col=0x88a8d8;
+    if(i===0&&j===1)col=0xe05555; if(i===0&&j===2)col=0x4a7abf; if(i===0&&j===3)col=0xf1c40f;
+    G.tet.add(tubeLine([verts[i],verts[j]],0.016,col,0.9*tetOp));});
+  verts.forEach(function(v,i){G.tet.add(sph(v,0.05,vc[i],tetOp,vc[i]));});
+  const sphGrow=Math.min(prog*2,1);
+  if(sphGrow>0.02){
+    verts.forEach(function(v,i){
+      G.spheres.add(sph(v,s*sphGrow,vc[i],0.06,0x111122));
+      G.spheres.add(wireSph(v,s*sphGrow,vc[i],0.10*sphGrow));});
+  }
+  if(prog>0.5){
+    const mOp=(prog-0.5)*2;
+    const Gtet=new THREE.Vector3((A.x+B.x+C.x+Dv.x)/4,(A.y+B.y+C.y+Dv.y)/4,(A.z+B.z+C.z+Dv.z)/4);
+    const outer=new THREE.Mesh(new THREE.SphereGeometry(SHELL_OUT,28,20),
+      new THREE.MeshBasicMaterial({color:0x9a6cff,transparent:true,opacity:0.05*mOp,wireframe:true}));
+    outer.position.copy(Gtet);G.spheres.add(outer);
+    const inner=new THREE.Mesh(new THREE.SphereGeometry(SHELL_IN,24,16),
+      new THREE.MeshBasicMaterial({color:0x50c0b0,transparent:true,opacity:0.10*mOp,wireframe:true}));
+    inner.position.copy(Gtet);G.spheres.add(inner);
+  }
+}
+function bcVert(n,phase,sign,yMid){const a=(n*THETA_BC*sign)+phase;
+  return new THREE.Vector3(R_BC*Math.cos(a),n*H_BC-(yMid||0),R_BC*Math.sin(a));}
+function buildHelix(prog,hand){
+  clear(G.helix);
+  const nTets=Math.max(3,Math.floor(prog*30));helixN=nTets;
+  const yMid=nTets*H_BC/2;
+  const cols=[0xe05555,0x5ab48a,0x4a7abf];
+  G.helix.add(tubeLine([new THREE.Vector3(0,-yMid,0),new THREE.Vector3(0,nTets*H_BC-yMid,0)],0.008,0x6f8fb5,0.5));
+  const cyl=new THREE.Mesh(new THREE.CylinderGeometry(R_BC,R_BC,nTets*H_BC,32,1,true),
+    new THREE.MeshPhongMaterial({color:0x3a5a8a,transparent:true,opacity:0.06,side:THREE.DoubleSide,depthWrite:false}));
+  cyl.position.y=(nTets*H_BC)/2-yMid;G.helix.add(cyl);
+  for(let strand=0;strand<3;strand++){
+    const pts=[];for(let n=0;n<=nTets;n++)pts.push(bcVert(n,strand*2*Math.PI/3,hand,yMid));
+    const t=tubeLine(pts,0.03,cols[strand],0.92);if(t)G.helix.add(t);}
+  for(let n=0;n<Math.min(nTets,14);n++){
+    const vs=[0,1,2,3].map(function(k){return bcVert(n+k,0,hand,yMid);});
+    const e=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
+    e.forEach(function(p){var i=p[0],j=p[1];if(Math.abs(vs[i].distanceTo(vs[j])-s)<0.02)G.helix.add(ln([vs[i],vs[j]],0x7a8aa8,0.16));});}
+  if(prog>0.15){for(let n=0;n<=nTets;n+=3){const v=bcVert(n,0,hand,yMid);G.helix.add(wireSph(v,s*0.5,0x9a6cff,0.05));}}
+  if(nTets>=30){
+    const v0=bcVert(0,0,hand,yMid), v30=bcVert(30,0,hand,yMid);
+    G.helix.add(ln([v0,v30],0xffcc44,0.4));
+    G.helix.add(sph(v30,0.05,0xffcc44,0.95,0x443300));
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(R_BC*2.3,0.012,8,60),
+      new THREE.MeshBasicMaterial({color:0xffcc44,transparent:true,opacity:0.5}));
+    ring.rotation.x=Math.PI/2;ring.position.y=v30.y;G.helix.add(ring);}
+}
+// Schematic of the closure link: three (1,1) curves on a torus (the T(3,3) link), strand phase phi.
+function linkPt(t,phi){const r=2+Math.cos(t+phi);return new THREE.Vector3(r*Math.cos(t),Math.sin(t+phi),r*Math.sin(t));}
+function buildTrefoil(prog,hand){
+  clear(G.trefoil);
+  const cols=[0xe05555,0x5ab48a,0x4a7abf];
+  const segMax=Math.max(8,Math.floor(prog*180));
+  for(let strand=0;strand<3;strand++){
+    const phi=strand*2*Math.PI/3;const pts=[];
+    for(let i=0;i<=segMax;i++){const frac=i/180;if(frac*2*Math.PI>prog*2*Math.PI+0.001)break;
+      pts.push(linkPt(frac*2*Math.PI*hand,phi).multiplyScalar(0.62));}
+    const tb=tubeLine(pts,0.05,cols[strand],0.9,prog>=0.999);if(tb)G.trefoil.add(tb);}
+}
+const LVLCOL=[0x50c0b0,0xb070c8,0xe0a050,0x5a8ac0,0x5ab48a,0xe05555];
+function hexOffsets(R){const o=[new THREE.Vector3(0,0,0)];
+  for(let i=0;i<6;i++){const a=i*Math.PI/3;o.push(new THREE.Vector3(2*R*Math.cos(a),0,2*R*Math.sin(a)));}return o;}
+function buildFractal(prog,hand){
+  clear(G.fractal);
+  const levels=fracLevels;
+  const nTets=levels<=2?20:(levels===3?12:7);
+  const strandCols=[0xe05555,0x5ab48a,0x4a7abf];
+  function envelope(centre,R,H,colour){
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(R,R,nTets*H,32,1,true),
+      new THREE.MeshPhongMaterial({color:colour,transparent:true,opacity:0.07,side:THREE.DoubleSide,depthWrite:false,shininess:20}));
+    m.position.set(centre.x,centre.y,centre.z);return m;}
+  function place(centre,level,R,H){
+    const sign=hand*(fracPerLevelSign[level]||1);
+    const colour=LVLCOL[Math.min(level,LVLCOL.length-1)];
+    G.fractal.add(envelope(centre,R,H,colour));
+    const ax=[];for(let n=0;n<=nTets;n++){const a=n*THETA_BC*sign;
+      ax.push(new THREE.Vector3(centre.x+R*Math.cos(a),centre.y+n*H-nTets*H/2,centre.z+R*Math.sin(a)));}
+    const axt=tubeLine(ax,Math.max(0.008,0.02*Math.pow(0.6,levels-1-level)),colour,0.5);if(axt)G.fractal.add(axt);
+    if(level===0){
+      for(let st=0;st<3;st++){const pts=[];
+        for(let n=0;n<=nTets;n++){const a=(n*THETA_BC*sign)+st*2*Math.PI/3;
+          pts.push(new THREE.Vector3(centre.x+R*Math.cos(a),centre.y+n*H-nTets*H/2,centre.z+R*Math.sin(a)));}
+        const rad=Math.max(0.01,0.026*Math.pow(0.6,levels-1));
+        const t=tubeLine(pts,rad,strandCols[st],0.9);if(t)G.fractal.add(t);}
+      return;}
+    const offs=hexOffsets(R/2);const subs=[];
+    offs.forEach(function(o){const sub=new THREE.Vector3(centre.x+o.x,centre.y,centre.z+o.z);subs.push(sub);place(sub,level-1,R/2,H/2);});
+    for(let i=1;i<7;i++){G.fractal.add(ln([subs[0],subs[i]],colour,0.22));G.fractal.add(ln([subs[i],subs[i%6+1]],colour,0.14));}
+  }
+  const topR=R_BC*Math.pow(2,levels-1), topH=H_BC*Math.pow(2,levels-1);
+  place(new THREE.Vector3(0,0,0),levels-1,topR,topH);
+}
+function buildHelixMirror(prog){
+  const nTets=Math.max(3,Math.floor(prog*30));const yMid=nTets*H_BC/2;
+  for(let strand=0;strand<3;strand++){const pts=[];
+    for(let n=0;n<=nTets;n++)pts.push(bcVert(n,strand*2*Math.PI/3,-1,yMid));
+    const t=tubeLine(pts,0.022,0x556677,0.3);if(t)G.helix.add(t);}
+}
+function buildTrefoilMirror(prog){
+  for(let strand=0;strand<3;strand++){const phi=strand*2*Math.PI/3;const pts=[];
+    for(let i=0;i<=Math.max(8,Math.floor(prog*180));i++){if((i/180)*2*Math.PI>prog*2*Math.PI+0.001)break;
+      pts.push(linkPt((i/180)*2*Math.PI*(-1),phi).multiplyScalar(0.62));}
+    const tb=tubeLine(pts,0.035,0x556677,0.28,prog>=0.999);if(tb)G.trefoil.add(tb);}
+}
+
+const STAGE_GROUPS=[['rt'],['rt','hex'],['rt','fork'],['rt','fork','spheres','tet'],['helix'],['helix','trefoil'],['fractal']];
+function setStageVis(){
+  Object.values(G).forEach(function(g){g.visible=false;});
+  const cur=STAGE_GROUPS[stageIdx];
+  cur.forEach(function(k){G[k].visible=true;});
+  if(GHOSTS){
+    for(let i=0;i<stageIdx;i++)STAGE_GROUPS[i].forEach(function(k){G[k].visible=true;});
+    const ghostKeys=new Set();
+    for(let i=0;i<stageIdx;i++)STAGE_GROUPS[i].forEach(function(k){if(cur.indexOf(k)<0)ghostKeys.add(k);});
+    ghostKeys.forEach(function(k){G[k].traverse(function(o){if(o.material){if(o._baseOp===undefined)o._baseOp=o.material.opacity;
+      o.material.transparent=true;o.material.opacity=o._baseOp*0.22;}});});
+    cur.forEach(function(k){G[k].traverse(function(o){if(o.material&&o._baseOp!==undefined){o.material.opacity=o._baseOp;o._baseOp=undefined;}});});
+  }
+}
+function rebuildAll(){
+  Object.values(G).forEach(clear);
+  buildRT(1);
+  if(stageIdx>=1)buildHex(1);
+  if(stageIdx>=2)buildFork(stageIdx===2?stageProg:1);
+  if(stageIdx>=3)buildSpheresTet(stageIdx===3?stageProg:1);
+  if(stageIdx>=4)buildHelix(stageIdx===4?stageProg:1,HAND);
+  if(stageIdx>=5)buildTrefoil(stageIdx===5?stageProg:1,HAND);
+  if(stageIdx>=6)buildFractal(stageProg,HAND);
+  if(stageIdx===4&&BOTH)buildHelixMirror(stageProg);
+  if(stageIdx===5&&BOTH)buildTrefoilMirror(stageProg);
+  setStageVis();
+}
+function rebuildCurrent(prog){
+  stageProg=prog;
+  if(stageIdx===0)buildRT(prog);
+  else if(stageIdx===1)buildHex(prog);
+  else if(stageIdx===2)buildFork(prog);
+  else if(stageIdx===3)buildSpheresTet(prog);
+  else if(stageIdx===4){buildHelix(prog,HAND);if(BOTH)buildHelixMirror(prog);}
+  else if(stageIdx===5){buildTrefoil(prog,HAND);if(BOTH)buildTrefoilMirror(prog);}
+  else if(stageIdx===6)buildFractal(prog,HAND);
+  setStageVis();
+}
+
+// Stages 1-2 are planar (RT, hexagram) but a slight tilt reads far better than a
+// dead-flat top-down view, and stops the "keeps going flat" feel when skipping frames.
+const CAMS=[{th:0.45,ph:0.62,r:5.4},{th:0.45,ph:0.64,r:6.2},{th:0.5,ph:0.92,r:5},
+  {th:0.6,ph:1.0,r:6.5},{th:0.7,ph:1.12,r:9},{th:0.5,ph:1.0,r:7},{th:0.7,ph:1.1,r:15}];
+function applyCam(i){const c=CAMS[i];orb.th=c.th;orb.ph=c.ph;orb.r=c.r;orb.px=0;orb.py=(i>=4?0:0.1);camUp();}
+
+const elNum=document.getElementById('s-num'),elName=document.getElementById('s-name'),
+ elDesc=document.getElementById('s-desc'),elFormula=document.getElementById('s-formula'),
+ elChips=document.getElementById('s-chips'),elStageCtrl=document.getElementById('stage-controls'),
+ elTst=document.getElementById('t-st'),elTsn=document.getElementById('t-sn'),
+ elScrub=document.getElementById('scrub'),elScrubVal=document.getElementById('scrubval');
+let stageProg=1;
+function renderStageInfo(){
+  const S=STAGES[stageIdx];
+  elNum.textContent=S.st+' / 7';elName.innerHTML=S.name;elDesc.innerHTML=S.desc;
+  elFormula.innerHTML='<div class="formula">'+S.formula+'</div>';
+  elChips.innerHTML=S.chips.map(function(c){return '<span class="derivchip '+c[1]+'">'+c[0]+'</span>';}).join('');
+  elTst.innerHTML=S.st;elTsn.innerHTML=S.name;
+  let html='';
+  if(stageIdx===2)html='<div class="lab">Sweep d &nbsp;<span class="readout" id="rd-d"></span></div><input type="range" class="slider" id="sl-d" min="1" max="1000" value="'+Math.round(stageProg*1000)+'">';
+  if(stageIdx===3)html='<div class="lab">Lift: circles &rarr; spheres &nbsp;<span class="readout" id="rd-sp"></span></div><input type="range" class="slider" id="sl-sp" min="1" max="1000" value="'+Math.round(stageProg*1000)+'">';
+  if(stageIdx===4)html='<div class="lab">Chain the screw &nbsp;<span class="readout" id="rd-n"></span></div><input type="range" class="slider" id="sl-n" min="3" max="1000" value="'+Math.round(stageProg*1000)+'">';
+  if(stageIdx===5)html='<div class="lab">Draw the link (schematic) &nbsp;<span class="readout" id="rd-tf"></span></div><input type="range" class="slider" id="sl-tf" min="1" max="1000" value="'+Math.round(stageProg*1000)+'">';
+  if(stageIdx===6)html='<div class="lab">Stacking levels &nbsp;<span class="readout" id="rd-lv">'+fracLevels+'</span></div><input type="range" class="slider" id="sl-lv" min="1" max="4" step="1" value="'+fracLevels+'"><div class="lab">Per-level sign <span style="color:rgba(216,170,100,.7)">(same / flipped vs. Handedness setting)</span></div><div class="seg" id="seg-signs"></div>';
+  elStageCtrl.innerHTML=html;
+  function bind(id){const e=document.getElementById(id);if(e)e.oninput=function(){stageProg=e.value/1000;rebuildCurrent(stageProg);updateReadouts();};}
+  bind('sl-d');bind('sl-sp');bind('sl-n');bind('sl-tf');
+  if(stageIdx===6){const sl=document.getElementById('sl-lv');sl.oninput=function(){fracLevels=+sl.value;document.getElementById('rd-lv').textContent=fracLevels;buildSigns();rebuildCurrent(stageProg);updateReadouts();};buildSigns();}
+  updateReadouts();renderDots();
+}
+function buildSigns(){const seg=document.getElementById('seg-signs');if(!seg)return;let h='';
+  for(let i=0;i<fracLevels;i++)h+='<button class="btn" data-lv="'+i+'">L'+i+': '+(fracPerLevelSign[i]>0?'same':'flipped')+'</button>';
+  seg.innerHTML=h;seg.querySelectorAll('button').forEach(function(b){b.onclick=function(){const i=+b.dataset.lv;
+    fracPerLevelSign[i]*=-1;b.textContent='L'+i+': '+(fracPerLevelSign[i]>0?'same':'flipped');rebuildCurrent(stageProg);};});}
+function updateReadouts(){
+  if(stageIdx===2){const d=forkD;const th=2*Math.PI/3-2*Math.asin(Math.min(d/(2*s),1));
+    const e=document.getElementById('rd-d');if(e)e.textContent='d='+d.toFixed(3)+'s  \u03B8='+(th/DEG).toFixed(1)+'°';}
+  if(stageIdx===3){const e=document.getElementById('rd-sp');if(e)e.textContent=stageProg<0.5?('spheres '+Math.round(stageProg*200)+'%'):'+ membrane';}
+  if(stageIdx===4){const e=document.getElementById('rd-n');if(e)e.textContent=helixN+' tets · '+(THETA_BC/DEG).toFixed(1)+'°/tet';}
+  if(stageIdx===5){const e=document.getElementById('rd-tf');if(e)e.textContent=Math.round(stageProg*100)+'%';}
+  if(stageIdx===6){const n=fracLevels;const Tn=THETA_BC*(1+2*(1-Math.pow(2,-n))*H_BC/ELL);
+    const lim=THETA_BC*(1+2*H_BC/ELL);elScrubVal.textContent='T='+(Tn/DEG).toFixed(1)+'°→'+(lim/DEG).toFixed(1)+'°';}
+  else elScrubVal.textContent='Stage '+(stageIdx+1);
+}
+function renderDots(){const d=document.getElementById('dots');d.innerHTML='';
+  for(let i=0;i<7;i++){const dot=document.createElement('div');
+    dot.className='dot'+(i===stageIdx?' active':(i<stageIdx?' done':''));dot.onclick=(function(idx){return function(){gotoStage(idx,1);};})(i);d.appendChild(dot);}}
+let holdT=0;
+function gotoStage(i,prog){
+  stageIdx=Math.max(0,Math.min(6,i));stageProg=prog===undefined?1:prog;holdT=0;
+  rebuildAll();applyCam(stageIdx);renderStageInfo();
+  document.getElementById('b-prev').disabled=stageIdx===0;
+  document.getElementById('b-next').disabled=stageIdx===6;
+}
+document.getElementById('b-next').onclick=function(){gotoStage(stageIdx+1,1);};
+document.getElementById('b-prev').onclick=function(){gotoStage(stageIdx-1,1);};
+document.getElementById('b-reset').onclick=function(){applyCam(stageIdx);};
+// 3D View: snap to a clear angled perspective from wherever you are, without
+// changing stage or rebuilding. Good for seeing a planar stage in 3D.
+document.getElementById('b-3d').onclick=function(){
+  orb.th=0.6; orb.ph=1.05; orb.r=Math.max(orb.r,6); orb.px=0; orb.py=(stageIdx>=4?0:0.1); camUp();
+};
+// HAND=+1 winds x->z while rising along +y, which is a LEFT-handed screw in three.js (y up).
+// So HAND=+1 is labelled "Left" and HAND=-1 "Right". Which one is physical is a display convention only:
+// the construction is mirror-symmetric.
+function setHand(h,both){HAND=h;BOTH=both;
+  document.getElementById('h-left').classList.toggle('on',h===1&&!both);
+  document.getElementById('h-right').classList.toggle('on',h===-1&&!both);
+  document.getElementById('h-both').classList.toggle('on',both);rebuildAll();}
+document.getElementById('h-left').onclick=function(){setHand(1,false);};
+document.getElementById('h-right').onclick=function(){setHand(-1,false);};
+document.getElementById('h-both').onclick=function(){setHand(1,true);};
+const bGhost=document.getElementById('b-ghost');
+bGhost.onclick=function(){GHOSTS=!GHOSTS;bGhost.textContent=GHOSTS?'On':'Off';bGhost.classList.toggle('on',GHOSTS);rebuildAll();};
+bGhost.classList.add('on');
+let playing=false;
+function setPlay(on){playing=on;
+  document.getElementById('p-play').textContent=on?'⏸':'▶';
+  document.getElementById('b-play').textContent=on?'⏸ Pause':'▶ Auto-play';
+  document.getElementById('b-play').classList.toggle('on',on);}
+document.getElementById('b-play').onclick=function(){setPlay(!playing);};
+document.getElementById('p-play').onclick=function(){setPlay(!playing);};
+document.getElementById('p-fwd').onclick=function(){setPlay(false);gotoStage(stageIdx+1,1);};
+document.getElementById('p-back').onclick=function(){setPlay(false);gotoStage(stageIdx-1,1);};
+elScrub.oninput=function(){setPlay(false);const v=elScrub.value/1000;const f=v*7;const si=Math.min(6,Math.floor(f));const sp=f-si;
+  stageIdx=si;stageProg=si===6?1:Math.max(0.02,sp);rebuildAll();applyCam(si);renderStageInfo();};
+let lastT=performance.now();
+function tick(now){
+  requestAnimationFrame(tick);
+  const dt=Math.min((now-lastT)/1000,0.05);lastT=now;
+  if(playing){
+    if(holdT>0){holdT-=dt;if(holdT<=0){if(stageIdx<6)gotoStage(stageIdx+1,0.0);else setPlay(false);}}
+    else{
+      stageProg+=dt*0.4;
+      if(stageProg>=1){stageProg=1;rebuildCurrent(1);holdT=stageIdx<6?1.0:0;if(stageIdx>=6)setPlay(false);}
+      else rebuildCurrent(stageProg);
+    }
+    elScrub.value=Math.round(((stageIdx+stageProg)/7)*1000);updateReadouts();
+    ['sl-d','sl-sp','sl-n','sl-tf'].forEach(function(id){const e=document.getElementById(id);if(e)e.value=Math.round(stageProg*1000);});
+  }
+  pl.intensity=1.0+0.35*Math.sin(now*0.0016);
+  if(!mb.dn&&stageIdx>=4){orb.th+=dt*0.06;camUp();}
+  renderer.render(scene,camera);
+}
+function enterSim(){document.getElementById('cover').classList.add('gone');gotoStage(0,1);}
+function showCover(){document.getElementById('cover').classList.remove('gone');setPlay(false);}
+function toggleHud(){const h=document.getElementById('hud'),t=document.getElementById('tab'),b=document.getElementById('tabbtn');
+  const open=!h.classList.contains('hidden');h.classList.toggle('hidden',open);t.classList.toggle('open',!open);
+  b.innerHTML=open?'▶':'◀';document.getElementById('playbar').classList.toggle('hud-shift',!open);}
+document.getElementById('playbar').classList.add('hud-shift');
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+window.enterSim=enterSim;window.showCover=showCover;window.toggleHud=toggleHud;
+setHand(1,false);gotoStage(0,1);requestAnimationFrame(tick);
+</script>
+</body>
+</html>

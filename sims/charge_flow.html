@@ -1,0 +1,384 @@
+<title>Charge Flow</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#f6f5f1;--panel:#ffffff;--fg:#1d2327;--mut:#5d686e;--line:#d9d6cc;--pos:#d6452f;--neg:#1b7f9a;--neu:#c98a0b;--acc:#1fb5a6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161a;--panel:#1a2026;--fg:#e7eaec;--mut:#98a3aa;--line:#2c353d;--pos:#ff7a63;--neg:#4fc3de;--neu:#e5b13a;--acc:#3ed5c5;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12161a;--panel:#1a2026;--fg:#e7eaec;--mut:#98a3aa;--line:#2c353d;--pos:#ff7a63;--neg:#4fc3de;--neu:#e5b13a;--acc:#3ed5c5;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding-block:14px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1000px;margin:0 auto;display:grid;gap:12px}
+h1{font-size:20px;margin:0}.sub{color:var(--mut);margin:2px 0 0}
+#stage{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);aspect-ratio:4/3;max-height:70vh;width:100%;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+#tags{position:absolute;inset:0;pointer-events:none;z-index:3}
+.tag{position:absolute;transform:translate(-50%,-130%);font:600 12px system-ui,sans-serif;padding:1px 6px;border-radius:9px;background:var(--panel);border:1px solid var(--line);color:var(--fg);white-space:nowrap}
+#cap{position:absolute;left:10px;right:10px;bottom:8px;z-index:3;font-size:13px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:8px;padding:5px 9px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.row label{display:flex;gap:6px;align-items:center;color:var(--mut);font-size:13px}
+button,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:4px 9px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--bg))}
+input[type=range]{width:110px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.k{color:var(--mut);font-size:12px}.v{font-variant-numeric:tabular-nums;font-size:16px;font-weight:600}
+table{border-collapse:collapse;font-size:13px;width:100%}th,td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:right;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}
+.tw{overflow-x:auto}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.notes{font-size:13px;color:var(--mut)}.notes b{color:var(--fg)}.notes ul{margin:6px 0 0;padding-left:18px}.notes p{margin:8px 0 0}
+</style>
+<div class="wrap">
+<div><h1>Charge Flow</h1><p class="sub">A is +, B is −, C is neutral, D carries all of them. The spheres are soft conductors the charge diffuses through.</p></div>
+<div id="stage"><canvas id="cv"></canvas><div id="tags"></div><div id="cap"></div></div>
+<div class="card"><div class="row" id="steps"></div>
+<div class="row" style="margin-top:8px">
+<button id="play">Pause</button><button id="clr">Restart flow</button>
+<label>speed <select id="spd"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+<label>view <select id="vw"><option value="mix">mix of all three</option><option value="net">net charge a − b</option><option value="0">channel a (+)</option><option value="1">channel b (−)</option><option value="2">channel c (0)</option></select></label>
+<label>cut <select id="cut"><option value="all">whole body</option><option value="sl">slice at height</option></select><input id="cz" type="range" min="-0.2" max="1" step="0.02" value="0.1"></label>
+<label><input id="sph" type="checkbox" checked> spheres</label><label>zoom <input id="zm" type="range" min="2.5" max="9" step="0.1" value="5.2"></label>
+</div>
+<div class="row" style="margin-top:8px" id="lf">
+<label>lift of D <input id="lift" type="range" min="0" max="1" step="0.02" value="1"><span id="liftv">1.00</span></label>
+<label>fuzz of sphere edges <input id="fz" type="range" min="0.03" max="0.25" step="0.01" value="0.05"><span id="fzv">0.05</span></label>
+<label>leak <input id="lk" type="range" min="0" max="2" step="0.1" value="1"><span id="lkv">1.0</span></label>
+<label>charge lives in <select id="un"><option value="u">every sphere</option><option value="o">only where all overlap</option></select></label>
+<label>D carries <select id="dd"><option value="all">all three charges</option><option value="none">nothing (control)</option></select></label>
+</div></div>
+<div class="card" id="rays"><div class="row"><b style="font-size:13px">Rays</b>
+<label><input id="rx" type="checkbox"> outside beam</label>
+<label>from <input id="raz" type="range" min="0" max="6.28" step="0.05" value="0.4" title="direction around"><input id="rel" type="range" min="-1.4" max="1.4" step="0.05" value="0.3" title="elevation"></label>
+<label>wall <select id="rw"><option value="mirror">mirror</option><option value="glass">glass</option></select></label>
+<label>index <input id="rn" type="range" min="1.1" max="2.2" step="0.05" value="1.5"><span id="rnv">1.50</span></label>
+<label>rays travel <select id="rm"><option value="g">bent by the spheres</option><option value="u">straight, walls only</option></select></label>
+<label>sphere lens <input id="rd" type="range" min="0" max="0.4" step="0.02" value="0.12"><span id="rdv">0.12</span></label>
+<label>charge bends <input id="rk" type="range" min="0" max="1.5" step="0.1" value="0.4"><span id="rkv">0.4</span></label>
+<label><input id="ri" type="checkbox"> inside fan</label>
+<label>from <select id="re"><option value="3">D</option><option value="c">centroid</option><option value="0">A</option></select></label>
+<label>bounces <input id="rb" type="range" min="1" max="8" step="1" value="4"><span id="rbv">4</span></label>
+</div><div class="k" id="rout" style="margin-top:6px"></div></div>
+<div class="grid card" id="out"></div>
+<div class="card tw"><div class="k" style="margin-bottom:4px">first time each charge passes 0.04 at the point 0.12 inside each vertex (— = source itself, · = not yet)</div><table id="tbl"></table></div>
+<div class="card notes"><b>What is assumed, not derived.</b> Changing a setting restarts the flow.
+<ul>
+<li>Three charge channels diffuse through the body, d/dt φ = 0.25 ∇·(σ ∇φ) − leak · φ, on a 48³ grid (32³ in the overlap-only mode). A feeds channel a, B channel b, C channel c; D feeds all three. Net charge is a − b, and c adds none. Diffusion, leak and source size are my choices, not geometry.</li>
+<li>Each sphere is a soft ball of radius 1.05 (unit ball enlarged by 0.05). Default, <b>every sphere</b>: charge conducts anywhere inside any ball, so each sphere carries the charge of its own vertex through its whole volume and the channels mix where balls overlap. <b>Only where all overlap</b>: conductivity is the product of the weights, so charge lives in the four-way overlap only (my first version). Fuzz is the width of the soft edge, not noise.</li>
+<li>Steps 1 to 5 are the plane: three circles, their overlap, and charge flowing in a thin slab. Step 6 adds D at height lift × 0.8165 and the fourth sphere.</li>
+</ul>
+<p><b>Checks before anything was read off</b> [computed]: with D at the centroid and not carrying charge, the six cross arrivals agreed within 0.2% (A, B, C are equivalent, as they should be). With the leak off and sources off, charge was conserved to 0.00003% per time unit. A first version failed the symmetry check because of a bug in my boundary handling, which is fixed. The first box clipped C and the first threshold (0.2) was unreachable; both were changed before any comparison and logged.</p>
+<p><b>Declared comparisons, overlap-only mode</b> (one run each, not statistics; the 48³ grid moves times by about 15% with the same direction): (1) charge a reaches B at 0.81 time units with D lifted to 1, 0.23 with D at the centroid. D carries a itself, so this measures D as a hub, not flow from A. (2) at fuzz 0.2 channel a never reaches B within 6 time units, against 0.81 at 0.03. (3) share of the body holding all three charges at t = 3: 100% with D carrying all, 100% with D carrying nothing, so no difference. (4) the same share at fuzz 0.2: 68%.</p>
+<p><b>Every-sphere mode and bent rays</b> (added after Chris expected both [stated]; controls declared first). Checks [computed]: with D at the centroid and not carrying charge the six cross arrivals agreed within 0.9% and the three own values within 0.7%; charge was conserved to 0.00000% per time unit with leak and sources off (a first box was too tight and lost 0.15 to 0.6%, so it was enlarged). Ownership: in the region inside only sphere A (likewise B, C), the channel of that vertex holds 79% of the charge with D carrying nothing and 68% with D carrying all (chance would be 33%). So each sphere does carry its own charge, and D, feeding all three, dilutes that. For rays: a ray in straight space stayed straight to 1e-16; one sharp ball of index 1.5 deflected a 40° ray by 29.8° against 29.25° from Snell's law; mirrored setups gave mirrored paths. Index is n = 1 + lens × (sum of sphere weights) + charge bends × (a − b), so positive charge raises it and negative charge lowers it. Lens 0.12 and charge bends 0.4 are my free defaults. This is a model of bending, not a measurement.</p>
+<p><b>Rays, straight mode</b> [assumed geometry, computed]. The body is the intersection of the four unit balls. Walls are ideal mirrors, or glass of the chosen index (reflected and refracted parts drawn, with total internal reflection but no intensities). The existing project ray tracing is one June image (2D, forward and reverse trace, void 16.9%) with no code or definition of that figure, so nothing here is compared with it. Check: emitting from the centroid, the four spheres took 25.0 / 25.0 / 25.3 / 24.8 % of first hits. From D or A, most first hits fall near edges (59% and 58% against 6% from the centroid), which follows from starting beside a corner where three edges meet.</p>
+<p><b>Exploratory, not counted, overlap-only mode:</b> with D carrying nothing, a reaches B at 1.52, about twice as slow as with D carrying all (0.81). At fuzz 0.15 with D carrying nothing the links break (a never reaches B, tri-mixed share 6%), while with D carrying all they still conduct (1.68, share 100%). In this model D, as a hub in the middle, keeps the body connected when the sphere edges are soft. That says something about the model, nothing about real charge.</p></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>// Charge flow through four fuzzy balls. Channels a (A), b (B), c (C); D carries all. Every law here is an assumption (see prereg).
+(function(root){
+const H=Math.sqrt(2/3),R3=Math.sqrt(3),D0=0.25,CC=0.15,MARG=1.05,SRC=0.08,KAP=0.5,GAM0=1.0; // KAP: source relaxation per step (0..1)
+function ss(t){t=t<0?0:t>1?1:t;return t*t*(3-2*t)}
+function verts(lift){return [[-0.5,-R3/6,0],[0.5,-R3/6,0],[0,R3/3,0],[0,0,lift*H]]}
+function make(opt){
+  const un=!!(opt&&opt.union),n=(opt&&opt.n)||(un?48:32),L=un?3.6:1.4,NX=n,NY=n,NZ=n,N=n*n*n,X0=un?-1.8:-0.7,Y0=un?-1.8:-0.7+0.1,Z0=un?-1.4:-0.35,DX=L/n,DT=CC*DX*DX/D0;
+  const S={n,NX,NY,NZ,N,X0,Y0,Z0,DX,DT,un,srcR:un?0.15:SRC,opt:Object.assign({f:0.03,lift:1,plane:false,dOn:true},opt||{}),
+    p:[0,1,2].map(()=>new Float32Array(N)),q:[0,1,2].map(()=>new Float32Array(N)),
+    sig:new Float32Array(N),sx:new Float32Array(N),sy:new Float32Array(N),sz:new Float32Array(N),
+    g:[0,1,2].map(()=>new Float32Array(N)),act:null,t:0,arr:[[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null]],probes:null,clamp:true,srcList:null,leak:(opt&&opt.leak!==undefined)?opt.leak:GAM0};
+  build(S);return S}
+function idx(S,i,j,k){return (k*S.NY+j)*S.NX+i}
+function build(S){
+  const{NX,NY,NZ,X0,Y0,Z0,DX}=S,o=S.opt,V=verts(o.lift),nb=o.plane?3:4,f=Math.max(0.005,o.f);
+  const sig=S.sig;sig.fill(0);S.g.forEach(a=>a.fill(0));
+  for(let k=0;k<NZ;k++){const z=Z0+(k+.5)*DX;for(let j=0;j<NY;j++){const y=Y0+(j+.5)*DX;for(let i=0;i<NX;i++){const x=X0+(i+.5)*DX;
+    let w=1;if(S.un){let q=1;for(let m=0;m<nb;m++){const v=V[m];const d=Math.hypot(x-v[0],y-v[1],z-v[2]);q*=1-ss((MARG-d)/f)}w=1-q}else{for(let m=0;m<nb;m++){const v=V[m];const d=Math.hypot(x-v[0],y-v[1],z-v[2]);w*=ss((MARG-d)/f);if(w===0)break}}
+    if(o.plane){const hz=S.un?0.06:0.03;w*=ss((hz-Math.abs(z))/0.02)}
+    sig[idx(S,i,j,k)]=w}}}
+  const list=o.plane?[0,1,2]:(o.dOn?[0,1,2,3]:[0,1,2]);S.srcList=list;
+  for(const m of list){const v=V[m];
+    for(let k=0;k<NZ;k++){const z=Z0+(k+.5)*DX;if(o.plane&&Math.abs(z)>(S.un?0.06:0.03))continue;
+      for(let j=0;j<NY;j++){const y=Y0+(j+.5)*DX;for(let i=0;i<NX;i++){const x=X0+(i+.5)*DX;const d=Math.hypot(x-v[0],y-v[1],z-v[2]);
+        const gw=ss((S.srcR+0.02-d)/0.04);if(gw>0){const nn=idx(S,i,j,k);if(gw>sig[nn])sig[nn]=gw;
+          if(m<3){if(gw>S.g[m][nn])S.g[m][nn]=gw}else{for(let c=0;c<3;c++)if(gw>S.g[c][nn])S.g[c][nn]=gw}}}}}}
+  S.sx.fill(0);S.sy.fill(0);S.sz.fill(0);const nxy=NX*NY;
+  for(let k=1;k<NZ-1;k++)for(let j=1;j<NY-1;j++)for(let i=1;i<NX-1;i++){const nn=idx(S,i,j,k);
+    S.sx[nn]=0.5*(sig[nn]+sig[nn+1]);S.sy[nn]=0.5*(sig[nn]+sig[nn+NX]);S.sz[nn]=0.5*(sig[nn]+sig[nn+nxy])}
+  const a=[];for(let k=1;k<NZ-1;k++)for(let j=1;j<NY-1;j++)for(let i=1;i<NX-1;i++){const nn=idx(S,i,j,k);
+    if(sig[nn]>0||S.sx[nn-1]>0||S.sy[nn-NX]>0||S.sz[nn-nxy]>0||S.sx[nn]>0||S.sy[nn]>0||S.sz[nn]>0)a.push(nn)}
+  S.act=Int32Array.from(a);
+  const cen=[0,0,o.lift*H/4];
+  S.probePts=V.map(v=>{const d=[cen[0]-v[0],cen[1]-v[1],cen[2]-v[2]],l=Math.hypot(...d)||1;return[v[0]+(S.un?0.3:0.12)*d[0]/l,v[1]+(S.un?0.3:0.12)*d[1]/l,v[2]+(S.un?0.3:0.12)*d[2]/l]});S.probePts.push(cen);
+  // which (channel, probe) pairs are own-source (not counted as arrivals)
+  S.own=S.probePts.map((p,m)=>[0,1,2].map(c=>(m<3?m===c:(m===3&&o.dOn&&!o.plane))));
+}
+function sample(S,c,pt){ // trilinear
+  const{NX,NY,NZ,X0,Y0,Z0,DX}=S;const fx=(pt[0]-X0)/DX-.5,fy=(pt[1]-Y0)/DX-.5,fz=(pt[2]-Z0)/DX-.5;
+  const i=Math.floor(fx),j=Math.floor(fy),k=Math.floor(fz),tx=fx-i,ty=fy-j,tz=fz-k;let s=0;const p=S.p[c];
+  for(let dz=0;dz<2;dz++)for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){const w=(dx?tx:1-tx)*(dy?ty:1-ty)*(dz?tz:1-tz);s+=w*p[((k+dz)*NY+(j+dy))*NX+(i+dx)]}return s}
+function step(S){
+  const nx=S.NX,nxy=S.NX*S.NY,act=S.act,sx=S.sx,sy=S.sy,sz=S.sz;
+  for(let c=0;c<3;c++){const p=S.p[c],q=S.q[c],g=S.g[c];
+    for(let a=0;a<act.length;a++){const n=act[a],v=p[n];
+      let u=v+CC*(sx[n]*(p[n+1]-v)-sx[n-1]*(v-p[n-1])+sy[n]*(p[n+nx]-v)-sy[n-nx]*(v-p[n-nx])+sz[n]*(p[n+nxy]-v)-sz[n-nxy]*(v-p[n-nxy]));
+      u-=S.leak*S.DT*u;if(S.clamp&&g[n]>0)u+=KAP*g[n]*(1-u);
+      q[n]=u}
+    S.p[c]=q;S.q[c]=p}
+  S.t+=S.DT}
+function arrive(S,th){for(let c=0;c<3;c++)for(let m=0;m<5;m++){if(S.arr[c][m]===null&&!S.own[m][c]&&sample(S,c,S.probePts[m])>th)S.arr[c][m]=S.t}}
+function run(S,tu,th){const n=Math.round(tu/S.DT);for(let i=0;i<n;i++){step(S);if(th!==undefined&&i%20===0)arrive(S,th)}}
+function M3(S,th){let n=0,m=0;for(let a=0;a<S.act.length;a++){const i=S.act[a];if(S.sig[i]>0.3){n++;if(S.p[0][i]>th&&S.p[1][i]>th&&S.p[2][i]>th)m++}}return n?m/n:0}
+function total(S,c){let s=0;for(let a=0;a<S.act.length;a++)s+=S.p[c][S.act[a]];return s*S.DX*S.DX*S.DX}
+root.Flow={make,build,step,run,arrive,M3,total,verts,sample,H};
+if(typeof module!=='undefined')module.exports=root.Flow;
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>(function(root){
+function ballHit(o,d,C){ // returns {tin,kin,tout,kout} for intersection of unit balls, or null
+  let tin=-1e9,kin=-1,tout=1e9,kout=-1;
+  for(let k=0;k<C.length;k++){const c=C[k];const ox=o[0]-c[0],oy=o[1]-c[1],oz=o[2]-c[2];
+    const b=ox*d[0]+oy*d[1]+oz*d[2],cc=ox*ox+oy*oy+oz*oz-1,disc=b*b-cc;if(disc<0)return null;
+    const s=Math.sqrt(disc),t0=-b-s,t1=-b+s;if(t0>tin){tin=t0;kin=k}if(t1<tout){tout=t1;kout=k}}
+  if(tin>=tout||tout<=1e-9)return null;return{tin,kin,tout,kout}}
+function nrm(p,c){return[p[0]-c[0],p[1]-c[1],p[2]-c[2]]}
+function refl(d,n){const q=2*(d[0]*n[0]+d[1]*n[1]+d[2]*n[2]);return[d[0]-q*n[0],d[1]-q*n[1],d[2]-q*n[2]]}
+function fib(N){const o=[];const ga=Math.PI*(3-Math.sqrt(5));for(let i=0;i<N;i++){const z=1-2*(i+.5)/N,r=Math.sqrt(1-z*z),t=ga*i;o.push([r*Math.cos(t),r*Math.sin(t),z])}return o}
+// interior fan: returns {paths:[{pts,first}], shares:[4], edge}
+function fan(C,E,B,N){
+  const cen=[0,0,0];for(const c of C){cen[0]+=c[0]/C.length;cen[1]+=c[1]/C.length;cen[2]+=c[2]/C.length}
+  const dir0=[cen[0]-E[0],cen[1]-E[1],cen[2]-E[2]],l0=Math.hypot(...dir0);
+  const start=l0<1e-9?E.slice():[E[0]+0.02*dir0[0]/l0,E[1]+0.02*dir0[1]/l0,E[2]+0.02*dir0[2]/l0];
+  const sh=[0,0,0,0],paths=[];let edge=0,tot=0;
+  for(const d0 of fib(N)){let o=start.slice(),d=d0.slice();const pts=[o.slice()];let first=-1;
+    for(let b=0;b<B;b++){const h=ballHit(o,d,C);if(!h)break;const t=h.tout;const p=[o[0]+t*d[0],o[1]+t*d[1],o[2]+t*d[2]];pts.push(p);
+      if(b===0){first=h.kout;sh[h.kout]++;tot++;let near=false;for(let k=0;k<C.length;k++){if(k===h.kout)continue;const dd=Math.hypot(p[0]-C[k][0],p[1]-C[k][1],p[2]-C[k][2]);if(Math.abs(dd-1)<0.02)near=true}if(near)edge++}
+      const n=nrm(p,C[h.kout]);d=refl(d,n);o=p}
+    paths.push({pts,first})}
+  return{paths,shares:sh.map(v=>tot?v/tot:0),edge:tot?edge/tot:0,n:tot}}
+// exterior beam
+function beam(C,az,el,eta,glass,B,M){
+  const d=[Math.cos(el)*Math.cos(az),Math.cos(el)*Math.sin(az),Math.sin(el)];
+  let u=Math.abs(d[2])<0.9?[0,0,1]:[1,0,0];
+  const ux=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]],ul=Math.hypot(...ux);for(let i=0;i<3;i++)ux[i]/=ul;
+  const uy=[d[1]*ux[2]-d[2]*ux[1],d[2]*ux[0]-d[0]*ux[2],d[0]*ux[1]-d[1]*ux[0]];
+  const cen=[0,0,0];for(const c of C){for(let i=0;i<3;i++)cen[i]+=c[i]/C.length}
+  const segs=[];let hits=0;
+  for(let a=0;a<M;a++)for(let b=0;b<M;b++){const s=((a+.5)/M-.5)*1.4,t=((b+.5)/M-.5)*1.4;
+    const o=[cen[0]-d[0]*2.2+ux[0]*s+uy[0]*t,cen[1]-d[1]*2.2+ux[1]*s+uy[1]*t,cen[2]-d[2]*2.2+ux[2]*s+uy[2]*t];
+    const h=ballHit(o,d,C);if(!h||h.tin<=0){segs.push({k:'in',a:[o[0]+d[0]*1.3,o[1]+d[1]*1.3,o[2]+d[2]*1.3],b:[o[0]+d[0]*2.2,o[1]+d[1]*2.2,o[2]+d[2]*2.2]});continue}
+    hits++;const p=[o[0]+h.tin*d[0],o[1]+h.tin*d[1],o[2]+h.tin*d[2]];segs.push({k:'in',a:[p[0]-0.9*d[0],p[1]-0.9*d[1],p[2]-0.9*d[2]],b:p});
+    const N=nrm(p,C[h.kin]);const r=refl(d,N);segs.push({k:'ref',a:p,b:[p[0]+r[0]*1.1,p[1]+r[1]*1.1,p[2]+r[2]*1.1]});
+    if(glass){const ratio=1/eta,ci=-(d[0]*N[0]+d[1]*N[1]+d[2]*N[2]),kk=1-ratio*ratio*(1-ci*ci);
+      if(kk>0){let dt=[ratio*d[0]+(ratio*ci-Math.sqrt(kk))*N[0],ratio*d[1]+(ratio*ci-Math.sqrt(kk))*N[1],ratio*d[2]+(ratio*ci-Math.sqrt(kk))*N[2]];let q=p.slice();
+        for(let bb=0;bb<B;bb++){const hh=ballHit(q,dt,C);if(!hh)break;const pe=[q[0]+hh.tout*dt[0],q[1]+hh.tout*dt[1],q[2]+hh.tout*dt[2]];segs.push({k:'int',a:q,b:pe});
+          const Ne=nrm(pe,C[hh.kout]);const cs=dt[0]*Ne[0]+dt[1]*Ne[1]+dt[2]*Ne[2];const k2=1-eta*eta*(1-cs*cs);
+          if(k2>0){const ex=[eta*dt[0]+(-eta*cs+Math.sqrt(k2))*Ne[0],eta*dt[1]+(-eta*cs+Math.sqrt(k2))*Ne[1],eta*dt[2]+(-eta*cs+Math.sqrt(k2))*Ne[2]];segs.push({k:'out',a:pe,b:[pe[0]+ex[0]*1.1,pe[1]+ex[1]*1.1,pe[2]+ex[2]*1.1]});break}
+          dt=refl(dt,Ne);q=pe}}}}
+  return{segs,hits,total:M*M}}
+root.Rays={fan,beam,ballHit};
+// ---- graded-index rays: n(x)=1+delta*sum w_k + kappa*(a-b); d/ds(n dr/ds)=grad n ----
+const MARG=1.05;
+function sst(t){t=t<0?0:t>1?1:t;return t*t*(3-2*t)}
+function makeIndex(C,f,delta,kappa,net){ // net(x)->a-b at x, or null
+  f=Math.max(0.005,f);const h=0.07;
+  return function(x){let n=1,gx=0,gy=0,gz=0;
+    for(const c of C){const dx=x[0]-c[0],dy=x[1]-c[1],dz=x[2]-c[2],d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-9,t=(MARG-d)/f;
+      if(t>0){n+=delta*sst(t);if(t<1){const dw=-6*t*(1-t)/f*delta/d;gx+=dw*dx;gy+=dw*dy;gz+=dw*dz}}}
+    if(kappa&&net){n+=kappa*net(x);
+      gx+=kappa*(net([x[0]+h,x[1],x[2]])-net([x[0]-h,x[1],x[2]]))/(2*h);gy+=kappa*(net([x[0],x[1]+h,x[2]])-net([x[0],x[1]-h,x[2]]))/(2*h);gz+=kappa*(net([x[0],x[1],x[2]+h])-net([x[0],x[1],x[2]-h]))/(2*h)}
+    return{n:n<0.3?0.3:n,g:[gx,gy,gz]}}}
+// opts: ds, maxS, R (stop when beyond R moving out), wall: C array (reflect when outside any unit ball), B bounces, every
+function trace(o,d,nf,opts){
+  const ds=opts.ds||0.02,maxS=opts.maxS||6,R=opts.R||3.3,every=opts.every||3,wall=opts.wall||null,B=opts.B||0;
+  let r=o.slice();let a=nf(r);let p=[d[0]*a.n,d[1]*a.n,d[2]*a.n];const pts=[r.slice()];let s=0,bounce=0,first=-1,i=0;
+  while(s<maxS){
+    const a1=nf(r);const v1=[p[0]/a1.n,p[1]/a1.n,p[2]/a1.n];
+    const rm=[r[0]+0.5*ds*v1[0],r[1]+0.5*ds*v1[1],r[2]+0.5*ds*v1[2]],pm=[p[0]+0.5*ds*a1.g[0],p[1]+0.5*ds*a1.g[1],p[2]+0.5*ds*a1.g[2]];
+    const a2=nf(rm);const v2=[pm[0]/a2.n,pm[1]/a2.n,pm[2]/a2.n];
+    const rn=[r[0]+ds*v2[0],r[1]+ds*v2[1],r[2]+ds*v2[2]],pn=[p[0]+ds*a2.g[0],p[1]+ds*a2.g[1],p[2]+ds*a2.g[2]];
+    if(wall){let worst=-1,wd=1;for(let k=0;k<wall.length;k++){const q=Math.hypot(rn[0]-wall[k][0],rn[1]-wall[k][1],rn[2]-wall[k][2]);if(q>wd){wd=q;worst=k}}
+      if(worst>=0){ // bisect to the wall
+        let lo=0,hi=1;for(let it=0;it<12;it++){const m=(lo+hi)/2,x=[r[0]+m*(rn[0]-r[0]),r[1]+m*(rn[1]-r[1]),r[2]+m*(rn[2]-r[2])];let out=false;for(const c of wall){if(Math.hypot(x[0]-c[0],x[1]-c[1],x[2]-c[2])>1){out=true;break}}if(out)hi=m;else lo=m}
+        const x=[r[0]+lo*(rn[0]-r[0]),r[1]+lo*(rn[1]-r[1]),r[2]+lo*(rn[2]-r[2])];pts.push(x.slice());
+        if(bounce===0)first=worst;bounce++;
+        const N=[x[0]-wall[worst][0],x[1]-wall[worst][1],x[2]-wall[worst][2]],nl=Math.hypot(...N);N[0]/=nl;N[1]/=nl;N[2]/=nl;
+        const dp=p[0]*N[0]+p[1]*N[1]+p[2]*N[2];p=[p[0]-2*dp*N[0],p[1]-2*dp*N[1],p[2]-2*dp*N[2]];r=x;s+=ds*lo;
+        if(bounce>=B)break;continue}}
+    r=rn;p=pn;s+=ds;i++;if(i%every===0)pts.push(r.slice());
+    if(Math.hypot(r[0],r[1],r[2])>R&&(r[0]*p[0]+r[1]*p[1]+r[2]*p[2])>0)break}
+  pts.push(r.slice());return{pts,first,dir:(()=>{const l=Math.hypot(...p);return[p[0]/l,p[1]/l,p[2]/l]})()}}
+function gbeam(nf,az,el,M,opts){
+  const d=[Math.cos(el)*Math.cos(az),Math.cos(el)*Math.sin(az),Math.sin(el)];
+  let u=Math.abs(d[2])<0.9?[0,0,1]:[1,0,0];const ux=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]],ul=Math.hypot(...ux);for(let i=0;i<3;i++)ux[i]/=ul;
+  const uy=[d[1]*ux[2]-d[2]*ux[1],d[2]*ux[0]-d[0]*ux[2],d[0]*ux[1]-d[1]*ux[0]];const cen=opts.cen||[0,0,0.2],paths=[];
+  for(let a=0;a<M;a++)for(let b=0;b<M;b++){const s=((a+.5)/M-.5)*1.9,t=((b+.5)/M-.5)*1.9;
+    const o=[cen[0]-d[0]*2.6+ux[0]*s+uy[0]*t,cen[1]-d[1]*2.6+ux[1]*s+uy[1]*t,cen[2]-d[2]*2.6+ux[2]*s+uy[2]*t];
+    paths.push(trace(o,d,nf,Object.assign({maxS:7,R:3.4},opts)))}
+  return paths}
+root.Rays.makeIndex=makeIndex;root.Rays.trace=trace;root.Rays.gbeam=gbeam;
+if(typeof module!=='undefined')module.exports=root.Rays;
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const TH=0.04,NAMES=['A','B','C','D'];
+const cfg={step:6,lift:1,f:0.05,leak:1,dOn:true,union:true};
+let S,running=true,frames=0;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const cv=$('cv'),stage=$('stage');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.05,50);
+const grp={pts:null,circ:[],pt:[],sph:[],band:[]};
+const colA=new THREE.Color(),colB=new THREE.Color(),colC=new THREE.Color();
+function palette(){colA.set(css('--pos'));colB.set(css('--neg'));colC.set(css('--neu'))}
+const vcol=m=>m===0?colA:m===1?colB:m===2?colC:new THREE.Color(0x888888);
+// construction objects (rings and vertex dots)
+const V0=Flow.verts(0);
+for(let m=0;m<3;m++){
+  const pts=[];for(let i=0;i<=128;i++){const a=i/128*Math.PI*2;pts.push(new THREE.Vector3(V0[m][0]+Math.cos(a),V0[m][1]+Math.sin(a),0))}
+  const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x888888}));scene.add(l);grp.circ.push(l)}
+for(let m=0;m<4;m++){const d=new THREE.Mesh(new THREE.SphereGeometry(.035,14,14),new THREE.MeshBasicMaterial({color:0x888888}));scene.add(d);grp.pt.push(d)}
+for(let m=0;m<4;m++){
+  const s=new THREE.Mesh(new THREE.SphereGeometry(1.05,28,16),new THREE.MeshBasicMaterial({color:0x888888,wireframe:true,transparent:true,opacity:.07,depthWrite:false}));scene.add(s);grp.sph.push(s);
+  const b=new THREE.Mesh(new THREE.SphereGeometry(1,28,16),new THREE.MeshBasicMaterial({color:0x888888,wireframe:true,transparent:true,opacity:.05,depthWrite:false}));scene.add(b);grp.band.push(b)}
+const tagEls=[];for(let m=0;m<4;m++){const e=document.createElement('div');e.className='tag';$('tags').appendChild(e);tagEls.push(e)}
+const tagTxt=['A  +','B  −','C  0','D  all'];
+// point cloud
+const vs='attribute vec3 col;attribute float alp;uniform float sz;uniform float scl;varying vec3 vc;varying float va;void main(){vc=col;va=alp;vec4 mv=modelViewMatrix*vec4(position,1.0);gl_PointSize=sz*scl/-mv.z;gl_Position=projectionMatrix*mv;}';
+const fs='varying vec3 vc;varying float va;void main(){float d=length(gl_PointCoord-vec2(0.5));if(d>0.5)discard;float a=va*smoothstep(0.5,0.12,d);gl_FragColor=vec4(vc,a);}';
+const mat=new THREE.ShaderMaterial({vertexShader:vs,fragmentShader:fs,transparent:true,depthWrite:false,uniforms:{sz:{value:0.105},scl:{value:600}}});
+let vis=null;
+function buildCloud(){
+  if(grp.pts){scene.remove(grp.pts);grp.pts.geometry.dispose()}
+  const l=[];for(let a=0;a<S.act.length;a++){const n=S.act[a];if(S.sig[n]>0.12)l.push(n)}vis=Int32Array.from(l);
+  const g=new THREE.BufferGeometry(),P=new Float32Array(vis.length*3);
+  for(let a=0;a<vis.length;a++){const n=vis[a],i=n%S.NX,j=Math.floor(n/S.NX)%S.NY,k=Math.floor(n/(S.NX*S.NY));P[a*3]=S.X0+(i+.5)*S.DX;P[a*3+1]=S.Y0+(j+.5)*S.DX;P[a*3+2]=S.Z0+(k+.5)*S.DX}
+  g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('col',new THREE.BufferAttribute(new Float32Array(vis.length*3),3));g.setAttribute('alp',new THREE.BufferAttribute(new Float32Array(vis.length),1));
+  grp.pts=new THREE.Points(g,mat);grp.pts.frustumCulled=false;scene.add(grp.pts);
+}
+function rebuild(){
+  S=Flow.make({union:cfg.union,f:cfg.f,lift:cfg.step<6?0:cfg.lift,plane:cfg.step<6,dOn:cfg.dOn,leak:cfg.leak});
+  buildCloud();placeVerts();
+}
+function placeVerts(){
+  const V=Flow.verts(cfg.step<6?0:cfg.lift);
+  for(let m=0;m<4;m++){grp.pt[m].position.set(V[m][0],V[m][1],V[m][2]);grp.sph[m].position.copy(grp.pt[m].position);grp.band[m].position.copy(grp.pt[m].position);grp.band[m].scale.setScalar(Math.max(.2,1.05-cfg.f))}
+}
+function paint(){
+  palette();for(let m=0;m<3;m++){grp.circ[m].material.color.copy(vcol(m));grp.pt[m].material.color.copy(vcol(m));grp.sph[m].material.color.copy(vcol(m));grp.band[m].material.color.copy(vcol(m))}
+  grp.pt[3].material.color.set(css('--fg'));grp.sph[3].material.color.set(css('--fg'));grp.band[3].material.color.set(css('--fg'));
+}
+function colourCloud(){
+  const view=$('vw').value,slice=$('cut').value==='sl',zs=+$('cz').value;
+  const g=grp.pts.geometry,C=g.attributes.col.array,A=g.attributes.alp.array,P=g.attributes.position.array;
+  const pa=S.p[0],pb=S.p[1],pc=S.p[2];
+  for(let a=0;a<vis.length;a++){const n=vis[a];let r,gg,b,al;
+    const x=pa[n],y=pb[n],z=pc[n];
+    if(slice&&Math.abs(P[a*3+2]-zs)>S.DX*0.6){A[a]=0;continue}
+    if(view==='mix'){const t=x+y+z;if(t<1e-4){A[a]=0;continue}r=(x*colA.r+y*colB.r+z*colC.r)/t;gg=(x*colA.g+y*colB.g+z*colC.g)/t;b=(x*colA.b+y*colB.b+z*colC.b)/t;al=1-Math.exp(-3.2*t)}
+    else if(view==='net'){const q=x-y;const c=q>0?colA:colB;r=c.r;gg=c.g;b=c.b;al=1-Math.exp(-5*Math.abs(q))}
+    else{const v=+view,c=vcol(v),q=S.p[v][n];r=c.r;gg=c.g;b=c.b;al=1-Math.exp(-3.5*q)}
+    C[a*3]=r;C[a*3+1]=gg;C[a*3+2]=b;A[a]=Math.min(.95,al*(slice?1.6:.4))}
+  g.attributes.col.needsUpdate=true;g.attributes.alp.needsUpdate=true;
+}
+// camera
+let th=0.6,ph=1.0,tgt=new THREE.Vector3(0,0.05,0.2);
+function setCam(){const r=+$('zm').value;cam.position.set(tgt.x+r*Math.sin(ph)*Math.sin(th),tgt.y-r*Math.sin(ph)*Math.cos(th),tgt.z+r*Math.cos(ph));cam.up.set(0,0,1);cam.lookAt(tgt)}
+let drag=null;stage.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(!drag)return;th-=(e.clientX-drag[0])*.008;ph=Math.min(3,Math.max(.1,ph-(e.clientY-drag[1])*.008));drag=[e.clientX,e.clientY];setCam()});
+stage.addEventListener('pointerup',()=>drag=null);
+stage.addEventListener('wheel',e=>{e.preventDefault();const z=$('zm');z.value=Math.min(9,Math.max(2.5,+z.value+e.deltaY*.004));setCam()},{passive:false});
+function size(){const w=stage.clientWidth,h=stage.clientHeight,pr=Math.min(2,devicePixelRatio||1);renderer.setPixelRatio(pr);renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();mat.uniforms.scl.value=h*pr/(2*Math.tan(cam.fov*Math.PI/360))}
+addEventListener('resize',size);
+// steps
+const CAP=['Step 1: three points. A is +, B is −, C is neutral, edge 1.','Step 2: a circle of radius 1 centred on A (passes through B and C).','Step 3: the circle on B.','Step 4: the circle on C. The three circles overlap in the Reuleaux triangle.','Step 5: charge spreads in the plane through each circle from its own point; where circles overlap the charges mix. The overlap is the body.','Step 6: lift. D rises above the centroid and carries all three charges. Four spheres, and the body is where all four overlap.'];
+function applyStep(){
+  const s=cfg.step;rays();
+  for(let m=0;m<3;m++){grp.circ[m].visible=s>=m+2||(s>=5)}
+  grp.circ[0].visible=s>=2;grp.circ[1].visible=s>=3;grp.circ[2].visible=s>=4;
+  for(let m=0;m<3;m++)grp.pt[m].visible=true;grp.pt[3].visible=s>=6;
+  const sp=$('sph').checked&&s>=6;for(let m=0;m<4;m++){grp.sph[m].visible=sp;grp.band[m].visible=sp&&cfg.f>0.05}
+  if(grp.pts)grp.pts.visible=s>=5;
+  $('cap').textContent=CAP[s-1];$('lf').style.opacity=s>=6?1:.45;
+  tagEls.forEach((e,m)=>{e.style.display=(m<3||s>=6)?'block':'none'});
+  document.querySelectorAll('#steps button[data-s]').forEach(b=>b.classList.toggle('on',+b.dataset.s===s));
+  
+  setCam();
+}
+const sb=$('steps');sb.innerHTML='<button id="pv">◀</button>'+[1,2,3,4,5,6].map(i=>'<button data-s="'+i+'">'+i+'</button>').join('')+'<button id="nx">▶</button><span class="k" style="margin-left:6px">construction steps</span>';
+function goStep(s){s=Math.max(1,Math.min(6,s));const old=cfg.step;cfg.step=s;if(s<6&&old>=6){th=0;ph=0.08}else if(s>=6&&old<6){th=0.6;ph=1.0}else if(s<6&&!(old<6)){th=0;ph=0.08}if((old<6)!==(s<6)||s===5&&old!==5){rebuild()}else{placeVerts()}applyStep()}
+sb.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pv')goStep(cfg.step-1);else if(b.id==='nx')goStep(cfg.step+1);else if(b.dataset.s)goStep(+b.dataset.s)});
+// controls
+function restart(){rebuild();applyStep()}
+$('play').onclick=()=>{running=!running;$('play').textContent=running?'Pause':'Play'};
+$('clr').onclick=restart;
+$('lift').oninput=()=>{cfg.lift=+$('lift').value;$('liftv').textContent=cfg.lift.toFixed(2);restart()};
+$('fz').oninput=()=>{cfg.f=+$('fz').value;$('fzv').textContent=cfg.f.toFixed(2);restart()};
+$('lk').oninput=()=>{cfg.leak=+$('lk').value;$('lkv').textContent=cfg.leak.toFixed(1);restart()};
+$('dd').onchange=()=>{cfg.dOn=$('dd').value==='all';restart()};
+$('un').onchange=()=>{cfg.union=$('un').value==='u';restart()};
+$('sph').onchange=applyStep;$('zm').oninput=setCam;
+
+const rayGrp=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.75,depthWrite:false}));rayGrp.frustumCulled=false;scene.add(rayGrp);
+function netAt(x){const X0=S.X0,Y0=S.Y0,Z0=S.Z0,DX=S.DX,n=S.NX;const fx=(x[0]-X0)/DX-.5,fy=(x[1]-Y0)/DX-.5,fz=(x[2]-Z0)/DX-.5;
+  if(fx<0||fy<0||fz<0||fx>n-2||fy>n-2||fz>n-2)return 0;return Flow.sample(S,0,x)-Flow.sample(S,1,x)}
+function rays(){
+  const out=$('rout');
+  if(cfg.step<6){rayGrp.visible=false;out.textContent='Rays use the four spheres, so they start at step 6.';return}
+  const ox=$('rx').checked,oi=$('ri').checked;rayGrp.visible=ox||oi;
+  if(!ox&&!oi){out.textContent='Tick outside beam or inside fan.';return}
+  const C=Flow.verts(cfg.lift),pos=[],col=[],msg=[],graded=$('rm').value==='g';
+  const add=(a,b,c)=>{pos.push(a[0],a[1],a[2],b[0],b[1],b[2]);col.push(c.r,c.g,c.b,c.r,c.g,c.b)};
+  const grey=new THREE.Color(css('--mut')),acc=new THREE.Color(css('--acc')),fg=new THREE.Color(css('--fg'));
+  const glass=$('rw').value==='glass',B=+$('rb').value,dl=+$('rd').value,kp=+$('rk').value;
+  $('rw').disabled=graded;$('rn').disabled=graded;$('rd').disabled=!graded;$('rk').disabled=!graded;
+  const nf=graded?Rays.makeIndex(C,cfg.f,dl,kp,kp?netAt:null):null,ds=Math.min(0.025,Math.max(0.006,cfg.f/3));
+  const cen=[0,0,cfg.lift*Flow.H/4];
+  if(ox){
+    if(graded){const P=Rays.gbeam(nf,+$('raz').value,+$('rel').value,11,{R:2.5,ds,every:Math.max(2,Math.round(0.04/ds)),cen});let bent=0,mx=0;const d0=[Math.cos(+$('rel').value)*Math.cos(+$('raz').value),Math.cos(+$('rel').value)*Math.sin(+$('raz').value),Math.sin(+$('rel').value)];
+      for(const p of P){const c=Math.min(1,Math.acos(Math.max(-1,Math.min(1,p.dir[0]*d0[0]+p.dir[1]*d0[1]+p.dir[2]*d0[2])))/0.5);const ang=Math.acos(Math.max(-1,Math.min(1,p.dir[0]*d0[0]+p.dir[1]*d0[1]+p.dir[2]*d0[2])))*57.2958;if(ang>1)bent++;if(ang>mx)mx=ang;
+        const cc=grey.clone().lerp(colC,c);for(let i=0;i<p.pts.length-1;i++)add(p.pts[i],p.pts[i+1],cc)}
+      msg.push('beam: '+bent+' of '+P.length+' rays bent by more than 1°, the most by '+mx.toFixed(0)+'°')}
+    else{const r=Rays.beam(C,+$('raz').value,+$('rel').value,+$('rn').value,glass,B,15);
+      for(const s of r.segs){add(s.a,s.b,s.k==='in'?grey:s.k==='ref'?colC:s.k==='int'?colB:acc)}
+      msg.push('beam: '+r.hits+' of '+r.total+' rays hit the body')}}
+  if(oi){const e=$('re').value,E=e==='c'?cen.slice():C[+e].slice(),cs=[colA,colB,colC,fg];
+    if(graded){const fl=Rays.fib?Rays.fib(300):null;const dirs=[];{const ga=Math.PI*(3-Math.sqrt(5));for(let i=0;i<300;i++){const z=1-2*(i+.5)/300,r=Math.sqrt(1-z*z),t=ga*i;dirs.push([r*Math.cos(t),r*Math.sin(t),z])}}
+      const dd=[cen[0]-E[0],cen[1]-E[1],cen[2]-E[2]],ll=Math.hypot(...dd)||1,st=ll<1e-9?E.slice():[E[0]+0.03*dd[0]/ll,E[1]+0.03*dd[1]/ll,E[2]+0.03*dd[2]/ll];
+      const sh=[0,0,0,0];let tot=0;
+      for(const d of dirs){const p=Rays.trace(st,d,nf,{ds,every:Math.max(2,Math.round(0.04/ds)),maxS:4,R:2.5,wall:C,B});if(p.first>=0){sh[p.first]++;tot++}
+        for(let i=0;i<p.pts.length-1;i++)add(p.pts[i],p.pts[i+1],cs[Math.max(0,p.first)])}
+      msg.push('fan first hits on spheres A / B / C / D: '+sh.map(v=>tot?Math.round(v/tot*100):0).join(' / ')+' %')}
+    else{const r=Rays.fan(C,E,B,400);
+      for(const p of r.paths)for(let i=0;i<p.pts.length-1;i++)add(p.pts[i],p.pts[i+1],cs[Math.max(0,p.first)]);
+      msg.push('fan first hits on spheres A / B / C / D: '+r.shares.map(v=>Math.round(v*100)).join(' / ')+' %; '+Math.round(r.edge*100)+'% land within 0.02 of a second sphere (an edge)')}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(col),3));
+  rayGrp.geometry.dispose();rayGrp.geometry=g;out.textContent=msg.join('  ·  ');
+}
+['rx','ri','rw','re','rm'].forEach(i=>$(i).onchange=rays);
+['raz','rel','rn','rb','rd','rk'].forEach(i=>$(i).oninput=()=>{$('rnv').textContent=(+$('rn').value).toFixed(2);$('rbv').textContent=$('rb').value;$('rdv').textContent=(+$('rd').value).toFixed(2);$('rkv').textContent=(+$('rk').value).toFixed(1);rays()});
+// readouts
+const outs=[['ta','charge a (+) held'],['tb','charge b (−) held'],['tc','charge c (0) held'],['tn','net charge a − b'],['m3','share holding all three'],['tm','time']];
+$('out').innerHTML=outs.map(o=>'<div><div class="k">'+o[1]+'</div><div class="v" id="o_'+o[0]+'">–</div></div>').join('');
+function readout(){
+  const t=[0,1,2].map(c=>Flow.total(S,c)*1000);
+  $('o_ta').textContent=t[0].toFixed(1);$('o_tb').textContent=t[1].toFixed(1);$('o_tc').textContent=t[2].toFixed(1);$('o_tn').textContent=(t[0]-t[1]).toFixed(1);
+  $('o_m3').textContent=Math.round(Flow.M3(S,TH)*100)+'%';$('o_tm').textContent=S.t.toFixed(2);
+  const cols=['A','B','C','D','centre'].filter((_,m)=>m<3||(cfg.step>=6&&m===3)||m===4);
+  let h='<tr><th></th>'+[0,1,2,3,4].filter(m=>m<3||m===4||(m===3&&cfg.step>=6)).map(m=>'<th>'+['A','B','C','D','centre'][m]+'</th>').join('')+'</tr>';
+  for(let c=0;c<3;c++){h+='<tr><td><span class="sw" style="background:'+['var(--pos)','var(--neg)','var(--neu)'][c]+'"></span>'+['a (+)','b (−)','c (0)'][c]+'</td>';
+    for(const m of [0,1,2,3,4]){if(m===3&&cfg.step<6)continue;h+='<td>'+(S.own[m][c]?'—':(S.arr[c][m]===null?'·':S.arr[c][m].toFixed(2)))+'</td>'}h+='</tr>'}
+  $('tbl').innerHTML=h;
+}
+function tags(){const w=stage.clientWidth,h=stage.clientHeight,v=new THREE.Vector3();
+  for(let m=0;m<4;m++){v.copy(grp.pt[m].position).project(cam);const e=tagEls[m];e.textContent=tagTxt[m];e.style.left=((v.x+1)/2*w)+'px';e.style.top=((1-v.y)/2*h)+'px'}}
+function loop(){
+  if(running&&cfg.step>=5){const n=Math.round((+$('spd').value)/60/S.DT);for(let i=0;i<n;i++)Flow.step(S);Flow.arrive(S,TH)}
+  frames++;if(running&&cfg.step>=6&&frames%70===0&&$('rm').value==='g'&&+$('rk').value>0&&($('rx').checked||$('ri').checked))rays();
+  if(cfg.step>=5){colourCloud();if(frames%6===0)readout()}
+  tags();renderer.render(scene,cam);requestAnimationFrame(loop);
+}
+palette();rebuild();paint();size();goStep(6);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{paint();});
+new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+loop();
+window.__cf={S:()=>S,goStep,cfg,restart};
+})();
+</script>

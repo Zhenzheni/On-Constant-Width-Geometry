@@ -1,0 +1,227 @@
+<title>Lensing Bench</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout concept: the two profiles being compared sit side by side with the dials above, then the Sun check and the Einstein ring below. */
+:root{--bg:#f3f5f7;--panel:#ffffff;--ink:#18212b;--mute:#566472;--rule:#d5dce2;--accent:#0b7f77;
+ --s1:#2a78d6;--s2:#eb6834;--n0:#dfe8f1;--n1:#184f95;--edge:rgba(24,33,43,.10);--flash:#0b7f77;--fake:#c2410c;
+ --ok:#1f7a4d;--cond:#8f6200;--chip:#e8edf1;--chip-on:#18212b;--chip-on-ink:#f3f5f7;--ana:#7a4fa0;--cmp:#0b7f77;
+ --f-sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--f-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1219;--panel:#121b25;--ink:#e4eaf0;--mute:#92a1b0;--rule:#243241;--accent:#3dd6c6;
+ --s1:#3987e5;--s2:#d95926;--n0:#26333f;--n1:#7db3f2;--edge:rgba(228,234,240,.09);--flash:#3dd6c6;--fake:#ff9a6b;
+ --ok:#5ad39b;--cond:#e0b04a;--chip:#1b2836;--chip-on:#e4eaf0;--chip-on-ink:#0c1219;--ana:#b99af0;--cmp:#3dd6c6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1219;--panel:#121b25;--ink:#e4eaf0;--mute:#92a1b0;--rule:#243241;--accent:#3dd6c6;
+ --s1:#3987e5;--s2:#d95926;--n0:#26333f;--n1:#7db3f2;--edge:rgba(228,234,240,.09);--flash:#3dd6c6;--fake:#ff9a6b;
+ --ok:#5ad39b;--cond:#e0b04a;--chip:#1b2836;--chip-on:#e4eaf0;--chip-on-ink:#0c1219;--ana:#b99af0;--cmp:#3dd6c6;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-sans);padding-block:20px 44px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px;min-width:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button.chip{font:500 13px var(--f-mono);background:var(--chip);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:6px 12px;cursor:pointer;min-height:36px}
+button.chip[aria-pressed=true]{background:var(--chip-on);color:var(--chip-on-ink);border-color:var(--chip-on)}
+button.chip.go{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+button.chip:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.spacer{flex:1}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+.imgwrap{position:relative;width:100%;max-width:520px;aspect-ratio:1/1;margin:0 auto;background:#000;border-radius:4px;overflow:hidden}
+canvas#img{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+.sbar{position:absolute;left:10px;bottom:10px;color:#fff6d8;font:11px var(--f-mono);text-shadow:0 0 3px #000}
+.sbar i{display:block;height:3px;background:#fff6d8;margin-bottom:3px;box-shadow:0 0 2px #000}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.stat{border:1px solid var(--rule);border-radius:6px;padding:8px 10px}
+.stat .l{font-size:12px;color:var(--mute)}
+.stat .v{font:600 22px/1.15 var(--f-sans);font-variant-numeric:tabular-nums}
+.stat .s{font:12px var(--f-mono);color:var(--mute)}
+.chart{position:relative;margin-top:12px}
+.chart svg{width:100%;height:auto;display:block;touch-action:none}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:6px 8px;font:12px/1.4 var(--f-mono);box-shadow:0 2px 8px rgba(0,0,0,.18);white-space:nowrap;z-index:3}
+.ax{fill:var(--mute);font:11px var(--f-mono)}
+.verd{display:grid;gap:10px}
+.v-card{border:1px solid var(--rule);border-left-width:5px;border-radius:6px;padding:10px 12px}
+.v-card h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.v-card .badge{font:600 12px var(--f-mono)}
+.v-card p{margin:4px 0 0;color:var(--mute);font-size:13px}
+.v-ok{border-left-color:var(--ok)}.v-ok .badge{color:var(--ok)}
+.v-out{border-left-color:var(--fake)}.v-out .badge{color:var(--fake)}
+.v-open,.v-untested{border-left-color:var(--cond)}.v-open .badge,.v-untested .badge{color:var(--cond)}
+.hints{margin:10px 0 0;padding-left:18px;color:var(--ink);font-size:14px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media (max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.grp{margin-bottom:12px}
+.grp .lab{font-weight:500;font-size:14px;display:flex;justify-content:space-between;gap:10px;margin-bottom:4px}
+.grp .lab output{font:13px var(--f-mono);color:var(--accent)}
+.grp p{margin:4px 0 0;color:var(--mute);font-size:12.5px}
+input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0}
+ul.notes{list-style:none;padding:0;margin:0;display:grid;gap:9px}
+ul.notes li{max-width:80ch}
+.tag{font:500 11px var(--f-mono);margin-right:6px;white-space:nowrap}
+.t-assumed{color:var(--cond)}.t-computed{color:var(--cmp)}.t-speculative{color:var(--ana)}.t-open{color:var(--mute)}
+table{border-collapse:collapse;width:100%;font:12.5px var(--f-mono)}
+th{font:500 11px var(--f-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);text-align:right;padding:4px 8px 6px}
+th:first-child,td:first-child{text-align:left}
+td{padding:3px 8px;border-top:1px solid var(--rule);text-align:right}
+.tbl{overflow-x:auto;max-height:240px;overflow-y:auto}
+.reveal{margin-top:10px;padding:8px 10px;border:1px dashed var(--rule);border-radius:6px;font-size:14px}
+details{margin-top:10px}summary{cursor:pointer;color:var(--accent);font-size:13px}
+h2{font:600 12px/1.2 var(--f-sans);letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+h3{font:600 15px/1.3 var(--f-sans);margin:0 0 2px}
+
+.imgwrap{max-width:none;aspect-ratio:auto;background:var(--panel);border:1px solid var(--rule)}
+canvas#flow{display:block;width:100%;height:auto;image-rendering:auto;border-radius:4px;margin:0 auto}
+.stat .v.big{font-size:24px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;margin:4px 0 6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.status{margin:10px 0 0;padding:8px 10px;border-radius:6px;border:1px solid var(--rule);font-size:14px}
+.status.grow{border-color:var(--fake)}.status.decay{border-color:var(--ok)}
+.sw{display:inline-block;width:70px;height:8px;border-radius:2px;background:linear-gradient(90deg,#2a78d6,#e8e8e8,#eb6834);vertical-align:middle}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sw{background:linear-gradient(90deg,#3987e5,#2a2f35,#d95926)}}
+[hidden]{display:none!important}
+
+.irr{display:inline-block;font:600 12px var(--f-mono);padding:1px 6px;border-radius:3px;border:1px solid currentColor}
+tr.sel td{background:var(--chip)}tr.row{cursor:pointer}
+td.hl{color:var(--fake);font-weight:600}
+.lvl rect.bar{cursor:pointer}
+.lvl .bar:focus-visible{outline:2px solid var(--accent)}
+canvas#sph{display:block;width:100%;max-width:420px;height:auto;margin:0 auto;border-radius:50%;touch-action:none;cursor:grab}
+.fit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:8px 0}
+@media (max-width:560px){.fit{grid-template-columns:minmax(0,1fr)}}
+.fit label{font-size:13px;color:var(--mute);display:grid;gap:3px}
+.fit input,.fit select{font:14px var(--f-mono);padding:6px 8px;border:1px solid var(--rule);border-radius:4px;background:var(--panel);color:var(--ink);min-height:36px;width:100%}
+
+.chart svg{width:100%;height:auto;display:block;touch-action:none}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+@media (max-width:700px){.kv{grid-template-columns:minmax(0,1fr)}}
+.verdict{border:1px solid var(--rule);border-left:5px solid var(--cond);border-radius:6px;padding:10px 12px;margin-top:12px;font-size:14px}
+</style>
+
+<div class="wrap">
+ <header>
+  <h1>Lensing Bench</h1>
+  <p class="lede">GPM as written gives no deflection number. This bench supplies one under a single stated assumption: light feels the same potential that sets the galaxy's rotation curve, as it does in general relativity. It then asks what the paper's own square-root-of-log rotation law would do to a passing light ray, against a flat curve and against the Sun's 1.75 arcseconds.</p>
+ </header>
+
+ <div class="card" role="group" aria-label="Dials">
+  <div class="bar" style="margin-bottom:10px"><h2 style="margin:0">Galaxy</h2>
+   <button class="chip" data-g="ddo154" type="button" aria-pressed="false">DDO 154</button><button class="chip" data-g="f5631" type="button" aria-pressed="false">F563-1</button><button class="chip" data-g="f5683" type="button" aria-pressed="false">F568-3</button><button class="chip" data-g="n3198" type="button" aria-pressed="true">NGC 3198</button><button class="chip" data-g="custom" type="button" aria-pressed="false">Custom A, B</button></div>
+  <div class="cols">
+   <div>
+    <div class="grp"><div class="lab"><span>A (km/s)</span><output id="o-A"></output></div><input type="range" id="A" min="10" max="4000" step="1" value="53"></div>
+    <div class="grp"><div class="lab"><span>B (per kpc)</span><output id="o-B"></output></div><input type="range" id="B" min="0" max="1000" step="1" value="500"><p>Rotation law v(r) = A √ ln(B r + 1), the paper's two-parameter form (section 12.1), r in kpc, natural log.</p></div>
+   </div>
+   <div>
+    <div class="grp"><div class="lab"><span>Flat comparison speed (km/s)</span><output id="o-vf"></output></div><input type="range" id="vf" min="20" max="400" step="1" value="149"><p>The paper's table lists the MOND flat speed for the four galaxies; that is the default here.</p></div>
+    <div class="grp"><div class="lab"><span>Coupling factor k</span><output id="o-k"></output></div><input type="range" id="k" min="1" max="2" step="0.05" value="2"><p>How strongly light feels the potential compared with a slow particle. 2 is general relativity; 1 is the older Newtonian value. The Sun check below says which one reality picks.</p></div>
+   </div>
+  </div>
+ </div>
+
+ <div class="top">
+  <section class="card" aria-label="Rotation curves">
+   <h2>Rotation curve (what the potential is built from)</h2>
+   <div class="legend"><span><i style="background:var(--s1)"></i>square-root-of-log law</span><span><i style="background:var(--s2)"></i>flat curve</span></div>
+   <div class="chart" style="margin-top:0"><svg id="c1" viewBox="0 0 520 260" role="img" aria-label="Circular velocity against radius for the two profiles"></svg><div class="tip" id="t1" hidden></div></div>
+  </section>
+  <section class="card" aria-label="Deflection">
+   <h2>Deflection of a light ray passing at distance b</h2>
+   <div class="legend"><span><i style="background:var(--s1)"></i>square-root-of-log law</span><span><i style="background:var(--s2)"></i>flat curve</span></div>
+   <div class="chart" style="margin-top:0"><svg id="c2" viewBox="0 0 520 260" role="img" aria-label="Deflection angle in arcseconds against impact parameter in kiloparsecs"></svg><div class="tip" id="t2" hidden></div></div>
+  </section>
+ </div>
+
+ <section class="card" aria-label="Numbers">
+  <h2>Deflection at chosen distances</h2>
+  <div class="tbl" style="max-height:none"><table><thead><tr><th>Passing distance</th><th>Circular speed there</th><th>Square-root-of-log law</th><th>Flat curve</th><th>Ratio</th></tr></thead><tbody id="tb"></tbody></table></div>
+  <div class="verdict" id="verdict"></div>
+ </section>
+
+ <div class="cols">
+  <section class="card" aria-label="Sun check">
+   <h2>Calibration: the Sun</h2>
+   <div class="kv"><div class="stat"><div class="l">Closed form 4GM/(c²R)</div><div class="v" id="sun-c">-</div><div class="s">at k = 2</div></div><div class="stat"><div class="l">Same integrator as above</div><div class="v" id="sun-n">-</div><div class="s">V² = GM/r, at k = 2</div></div><div class="stat"><div class="l">Newtonian-only (k = 1)</div><div class="v" id="sun-1">-</div><div class="s">the pre-1919 value</div></div></div>
+   <p style="margin:10px 0 0;font-size:14px;max-width:70ch">Eddington's 1919 eclipse measurement, and every one since, favours the factor of 2 (about 1.75″). So if light couples to the rotation-curve potential at all, k = 2 is the value to use. The integrator agreeing with the closed form shows the galaxy numbers are computed correctly.</p>
+  </section>
+  <section class="card" aria-label="Einstein ring">
+   <h2>Would it make a ring or multiple images?</h2>
+   <div class="grp"><div class="lab"><span>Lens redshift</span><output id="o-zl"></output></div><input type="range" id="zl" min="0.05" max="1.5" step="0.05" value="0.5"></div>
+   <div class="grp"><div class="lab"><span>Source redshift</span><output id="o-zs"></output></div><input type="range" id="zs" min="0.3" max="4" step="0.1" value="2"></div>
+   <div class="kv" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><div class="l">Ring radius, sqrt-log law</div><div class="v" id="ein-p">-</div><div class="s" id="ein-p2"></div></div><div class="stat"><div class="l">Ring radius, flat curve</div><div class="v" id="ein-f">-</div><div class="s" id="ein-f2"></div></div></div>
+   <p style="margin:10px 0 0;color:var(--mute);font-size:13px">Distances use a standard flat expanding-universe model (H0 = 70, Ωm = 0.3) as a placeholder. GPM reads redshift differently, so these are a convenience, not GPM's own geometry.</p>
+  </section>
+ </div>
+
+ <section class="card" aria-label="Notes">
+  <h2>What this is and is not</h2>
+  <ul class="notes">
+   <li><span class="tag t-open">[open]</span>GPM's own lensing formulas cannot be evaluated. Section 3.5 gives Δθ = M·ρG / PG with no values for ρG or PG, section 7.2 gives θ = ∫ ρ(r)/(κ c) dr with κ unspecified (it carries several meanings in the paper), and section 17.9 gives δθ = arcsin(Δn/n · Δr/r) with no refractive-index profile. The paper's claim to reproduce the 1919 Eddington deflection comes with no number.</li>
+   <li><span class="tag t-assumed">[assumed]</span>Everything computed here rests on one added assumption: a light ray is deflected by the transverse gradient of the potential defined by v² = r Φ’(r), multiplied by k. This is the weak-field relation of general relativity applied to GPM's rotation law. It is not something GPM states.</li>
+   <li><span class="tag t-assumed">[assumed]</span>The galaxy is treated as spherically symmetric. Real disc galaxies are not, and their lensing differs by a factor of order one, so the numbers are indicative, not predictions for a particular object.</li>
+   <li><span class="tag t-computed">[computed]</span>For a flat curve the result is the closed form kπV²/c², the same at every distance. For the square-root-of-log law the deflection keeps growing with distance, because the circular speed itself never stops rising. That growth is the prediction: weak lensing around isolated galaxies at tens to hundreds of kiloparsecs would show it, and a flat deflection would not.</li>
+   <li><span class="tag t-cited">[cited]</span>The four parameter sets and flat speeds are those printed in the GPM v3.3 paper (section 12.1). The project's own SPARC comparison found the square-root-of-log law no better than a generic two-parameter curve, and the geometric profile with k = 3.284 could not be run because its formula is not recorded.</li>
+   <li><span class="tag t-open">[open]</span>A real test would take published weak-lensing or galaxy–galaxy lensing signals for galaxies with measured rotation curves and compare their growth with distance to the column above. That needs outside data and is not done here.</li>
+  </ul>
+ </section>
+</div>
+
+<script>
+// ---- Lensing bench: weak-field deflection from a circular-velocity profile, assuming light feels the same potential ----
+const C_KMS=299792.458,ARC=206264.806;
+const GALS={ddo154:{name:'DDO 154',A:52.91,B:0.29,vf:47.0},f5631:{name:'F563-1',A:88.00,B:0.25,vf:110.6},f5683:{name:'F568-3',A:3725.93,B:6.55e-5,vf:108.5},n3198:{name:'NGC 3198',A:53.15,B:139.23,vf:149.2}};
+function Vprof(r,A,B){return A*Math.sqrt(Math.log(B*r+1));}
+// alpha(b) = (k/c^2) * int grad_perp(Phi) dz, with r Phi'(r)=V^2 -> (k/c^2) * 2 * int_0^inf V^2(b cosh u)/cosh u du ; arcsec
+function alphaArc(b,V2,k){const N=1600,umax=22,h=umax/N;let s=0;for(let i=0;i<=N;i++){const u=i*h,w=(i===0||i===N)?1:(i%2?4:2);s+=w*V2(b*Math.cosh(u))/Math.cosh(u);}s*=h/3;return k*2*s/(C_KMS*C_KMS)*ARC;}
+function alphaProf(b,A,B,k){return alphaArc(b,r=>{const v=Vprof(r,A,B);return v*v;},k);}
+function alphaFlat(b,V,k){return k*Math.PI*V*V/(C_KMS*C_KMS)*ARC;}
+// Sun
+const GMSUN=1.32712440018e11/*km^3/s^2*/,RSUN=6.957e5/*km*/;
+function sunClosed(k){return k*2*GMSUN/(C_KMS*C_KMS*RSUN)*ARC;}
+function sunNumeric(k){return alphaArc(RSUN,r=>GMSUN/r,k);}
+// flat LCDM distances (Mpc), assumed placeholders
+function comoving(z,H0=70,Om=0.3){const n=2000,h=z/n;let s=0;for(let i=0;i<=n;i++){const x=i*h,w=(i===0||i===n)?1:(i%2?4:2);s+=w/Math.sqrt(Om*(1+x)**3+1-Om);}return C_KMS/H0*s*h/3;}
+function dists(zl,zs){const cl=comoving(zl),cs=comoving(zs);return {Dd:cl/(1+zl),Ds:cs/(1+zs),Dds:(cs-cl)/(1+zs)};}
+// Einstein ring: smallest theta>0 with theta = (Dds/Ds) alpha(Dd theta); returns arcsec or null
+function einstein(alphaFn,Dd,Ds,Dds){const beta=Dds/Ds,f=th=>th-beta*alphaFn(Dd*1000*th/ARC);let prev=null,pt=null;
+ for(let i=1;i<=400;i++){const th=0.002*Math.pow(2000,i/400);const v=f(th);if(prev!==null&&prev<0&&v>=0){let a=pt,b2=th;for(let k=0;k<50;k++){const m=0.5*(a+b2);if(f(m)<0)a=m;else b2=m;}return 0.5*(a+b2);}prev=v;pt=th;}
+ return null;}
+
+(function(){
+const $=id=>document.getElementById(id);
+const st={g:'n3198',A:53.15,B:139.23,vf:149,k:2,zl:0.5,zs:2};
+const f=(v,d)=>{let t=Number(v).toLocaleString(undefined,{maximumFractionDigits:d,minimumFractionDigits:d});return /^-0(\.0*)?$/.test(t)?t.slice(1):t;};
+const Bof=s=>Math.pow(10,-5+8*s/1000),sOfB=b=>Math.round(1000*(Math.log10(b)+5)/8);
+function setPreset(id){st.g=id;if(id!=='custom'){const g=GALS[id];st.A=g.A;st.B=g.B;st.vf=Math.round(g.vf);}else{st.vf=Math.round(Vprof(10,st.A,st.B));}syncCtl();all();}
+function syncCtl(){$('A').value=Math.min(4000,Math.max(10,st.A));$('B').value=sOfB(st.B);$('vf').value=st.vf;$('k').value=st.k;
+ document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===st.g)));}
+const A_=()=>st.A,B_=()=>st.B;
+function mkChart(svgId,tipId,series,opts){const svg=$(svgId),W=520,H=260,L=52,R=12,T=12,B=40;
+ const xs=opts.xs,xl=opts.xlog;let ymax=0;series.forEach(s=>s.y.forEach(v=>{if(v>ymax)ymax=v;}));ymax=opts.ymax||ymax*1.08||1;
+ const X=x=>xl?L+(Math.log(x)-Math.log(xs[0]))/(Math.log(xs[xs.length-1])-Math.log(xs[0]))*(W-L-R):L+(x-xs[0])/(xs[xs.length-1]-xs[0])*(W-L-R),Y=v=>T+(1-v/ymax)*(H-T-B);
+ let g='';for(let i=0;i<=4;i++){const v=ymax*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text class="ax" x="${L-6}" y="${Y(v)+4}" text-anchor="end">${f(v,ymax<10?2:0)}</text>`;}
+ opts.xticks.forEach(v=>{g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}" stroke="var(--rule)"/><text class="ax" x="${X(v)}" y="${H-B+16}" text-anchor="middle">${v}</text>`;});
+ g+=`<text class="ax" x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle">${opts.xlab}</text><text class="ax" x="12" y="${(T+H-B)/2}" transform="rotate(-90 12 ${(T+H-B)/2})" text-anchor="middle">${opts.ylab}</text>`;
+ series.forEach(s=>{g+=`<path d="${s.y.map((v,i)=>(i?'L':'M')+X(xs[i]).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="${s.col}" stroke-width="2.2" ${s.dash?'stroke-dasharray="6 3"':''} stroke-linejoin="round"/>`;});
+ g+=`<line id="${svgId}-cur" y1="${T}" y2="${H-B}" stroke="var(--accent)" visibility="hidden"/>`;svg.innerHTML=g;svg._d={xs,series,X,Y,W,H,opts};}
+function hov(svgId,tipId){const svg=$(svgId),tip=$(tipId);svg.addEventListener('pointermove',e=>{const d=svg._d;if(!d)return;const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*d.W;let bi=0,bd=1e9;d.xs.forEach((x,i)=>{const dd=Math.abs(d.X(x)-px);if(dd<bd){bd=dd;bi=i;}});
+  const c=$(svgId+'-cur'),x=d.X(d.xs[bi]);c.setAttribute('x1',x);c.setAttribute('x2',x);c.setAttribute('visibility','visible');tip.hidden=false;tip.innerHTML=d.opts.tip(d.xs[bi],d.series.map(s=>s.y[bi]));
+  const wr=svg.parentNode.getBoundingClientRect();tip.style.left=Math.min(wr.width-210,Math.max(0,x/d.W*r.width+10))+'px';tip.style.top='10px';});
+ svg.addEventListener('pointerleave',()=>{tip.hidden=true;const c=$(svgId+'-cur');if(c)c.setAttribute('visibility','hidden');});}
+hov('c1','t1');hov('c2','t2');
+function all(){const A=st.A,B=st.B,k=st.k;$('o-A').textContent=f(A,1);$('o-B').textContent=B<0.01?B.toExponential(2):f(B,B<1?3:2);$('o-vf').textContent=st.vf+' km/s';$('o-k').textContent=f(k,2);$('o-zl').textContent=f(st.zl,2);$('o-zs').textContent=f(st.zs,1);
+ const rs=[];for(let i=0;i<=60;i++)rs.push(i*100/60);const vp=rs.map(r=>Vprof(r,A,B)),vfl=rs.map(()=>st.vf);
+ mkChart('c1','t1',[{y:vp,col:'var(--s1)'},{y:vfl,col:'var(--s2)',dash:true}],{xs:rs,xlog:false,xticks:[0,20,40,60,80,100],xlab:'radius r (kpc)',ylab:'circular speed (km/s)',tip:(x,y)=>`r ${f(x,0)} kpc<br>sqrt-log ${f(y[0],0)} km/s<br>flat ${f(y[1],0)} km/s`});
+ const bs=[];for(let i=0;i<=60;i++)bs.push(0.5*Math.pow(400,i/60));const ap=bs.map(b=>alphaProf(b,A,B,k)),af=bs.map(()=>alphaFlat(1,st.vf,k));
+ mkChart('c2','t2',[{y:ap,col:'var(--s1)'},{y:af,col:'var(--s2)',dash:true}],{xs:bs,xlog:true,xticks:[1,10,100],xlab:'passing distance b (kpc, log scale)',ylab:'deflection (arcsec)',tip:(x,y)=>`b ${f(x,1)} kpc<br>sqrt-log ${f(y[0],3)}\u2033<br>flat ${f(y[1],3)}\u2033`});
+ const rows=[2,5,10,20,50,100].map(b=>{const p=alphaProf(b,A,B,k),fl=alphaFlat(b,st.vf,k);return `<tr><td>${b} kpc</td><td>${f(Vprof(b,A,B),0)} km/s</td><td>${f(p,3)}\u2033</td><td>${f(fl,3)}\u2033</td><td>${f(p/fl,2)}\u00d7</td></tr>`;});$('tb').innerHTML=rows.join('');
+ const p10=alphaProf(10,A,B,k),p100=alphaProf(100,A,B,k),f10=alphaFlat(10,st.vf,k),v100=Vprof(100,A,B);
+ $('verdict').innerHTML=`<strong>Reading:</strong> with k = ${f(k,2)}, the square-root-of-log law gives ${f(p10,2)}\u2033 at 10 kpc and ${f(p100,2)}\u2033 at 100 kpc, where its circular speed has reached ${f(v100,0)} km/s. The flat curve gives ${f(f10,2)}\u2033 at every distance. ${p100/p10>1.5?'The law predicts deflection still rising out to the largest distances, which a flat curve would not do. That is the testable difference.':'Over this range the two stay close, so lensing cannot separate them for this galaxy.'}`;
+ $('sun-c').textContent=f(sunClosed(2),4)+'\u2033';$('sun-n').textContent=f(sunNumeric(2),4)+'\u2033';$('sun-1').textContent=f(sunClosed(1),3)+'\u2033';
+ const d=dists(st.zl,Math.max(st.zs,st.zl+0.05));const ep=einstein(b=>alphaProf(b,A,B,k),d.Dd,d.Ds,d.Dds),ef=einstein(b=>alphaFlat(b,st.vf,k),d.Dd,d.Ds,d.Dds);
+ $('ein-p').textContent=ep===null?'none':f(ep,3)+'\u2033';$('ein-p2').textContent=ep===null?'too weak: single image':f(ep*d.Dd*1000/206264.806,1)+' kpc from the centre';
+ $('ein-f').textContent=ef===null?'none':f(ef,3)+'\u2033';$('ein-f2').textContent=ef===null?'too weak: single image':f(ef*d.Dd*1000/206264.806,1)+' kpc from the centre';}
+document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>setPreset(b.dataset.g));
+$('A').oninput=e=>{st.A=+e.target.value;st.g='custom';syncCtl();all();};$('B').oninput=e=>{st.B=Bof(+e.target.value);st.g='custom';document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g==='custom')));all();};
+$('vf').oninput=e=>{st.vf=+e.target.value;all();};$('k').oninput=e=>{st.k=+e.target.value;all();};$('zl').oninput=e=>{st.zl=+e.target.value;all();};$('zs').oninput=e=>{st.zs=+e.target.value;all();};
+syncCtl();all();
+})();
+</script>

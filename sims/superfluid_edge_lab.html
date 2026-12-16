@@ -1,0 +1,554 @@
+<title>Superfluid Edge Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a 3D view of the body and its vortex lines beside a density slice; controls and readouts in a side column. */
+:root{--bg:#f3f1ec;--panel:#ffffff;--fg:#1b2127;--mute:#5b6671;--line:#d6d2c8;--accent:#0f766e;--edge:#0f766e;--vert:#c2410c;--face:#6d28d9;--box:#9aa3ac;--cv:#0e1419;--cvfg:#cfd8de}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151a;--panel:#192028;--fg:#e6e8ea;--mute:#98a3ae;--line:#2b343e;--accent:#2dd4bf;--edge:#2dd4bf;--vert:#fb923c;--face:#a78bfa;--box:#5a6572;--cv:#0b0f13;--cvfg:#cfd8de;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10151a;--panel:#192028;--fg:#e6e8ea;--mute:#98a3ae;--line:#2b343e;--accent:#2dd4bf;--edge:#2dd4bf;--vert:#fb923c;--face:#a78bfa;--box:#5a6572;--cv:#0b0f13;--cvfg:#cfd8de;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding-block:18px 36px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin:0 auto;display:grid;gap:14px}
+h1{font:600 24px/1.2 "Space Grotesk",system-ui,sans-serif;margin:0;text-wrap:balance}
+h2{font:600 11px/1 "Space Grotesk",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.09em;color:var(--mute);margin:0 0 10px}
+.sub{color:var(--mute);margin:4px 0 0;max-width:72ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.views{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media(max-width:560px){.views{grid-template-columns:minmax(0,1fr)}}
+canvas{width:100%;display:block;border-radius:8px;border:1px solid var(--line);background:var(--cv);aspect-ratio:1/1}
+.cap{font-size:12px;color:var(--mute);margin:6px 0 0}
+label{display:grid;grid-template-columns:7.4em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:13px;margin:7px 0}
+label b{font-weight:500}
+input[type=range]{width:100%;accent-color:var(--accent)}
+output{font:12px "JetBrains Mono",ui-monospace,monospace;color:var(--mute);text-align:right}
+select{font:inherit;font-size:13px;padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);min-width:0;width:100%;grid-column:2/4}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{font:inherit;font-size:13px;padding:6px 12px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.pri{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:600}
+.stats{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin:0}
+.stats dt{color:var(--mute)}
+.stats dd{margin:0;font:12.5px "JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;border:1px solid var(--line);margin:8px 0 4px;background:var(--bg)}
+.bar i{display:block;height:100%}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute)}
+.leg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:var(--c)}
+.verdict{font-size:13.5px;margin:10px 0 0;min-height:3.2em}
+.note{font-size:12.5px;color:var(--mute)}
+.note p{margin:0 0 6px}
+.tag{font:11px "JetBrains Mono",ui-monospace,monospace;color:var(--accent)}
+#status{font:12px "JetBrains Mono",ui-monospace,monospace;color:var(--mute);margin:8px 0 0;min-height:1.4em}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Superfluid Edge Lab</h1>
+    <p class="sub">A Reuleaux tetrahedron moves through a 3D Gross–Pitaevskii superfluid. The page tracks where vortex lines first form, at its edges, its vertices or its faces. Units: healing length 1, sound speed 1.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card" aria-label="Views">
+      <div class="views">
+        <div>
+          <h2>3D view · drag to rotate</h2>
+          <canvas id="c3" width="560" height="560" aria-label="3D view of the body and vortex plaquettes"></canvas>
+          <p class="cap">Body wireframe, periodic box, vortex plaquettes coloured by nearest feature.</p>
+        </div>
+        <div>
+          <h2>Density slice</h2>
+          <canvas id="cs" width="560" height="560" aria-label="Density slice through the body centre"></canvas>
+          <p class="cap">Dark = depleted (cores and body). Plane through the body centre.</p>
+        </div>
+      </div>
+      <p id="status" role="status">Ready.</p>
+    </section>
+
+    <aside class="card" aria-label="Controls and readouts">
+      <h2>Set-up</h2>
+      <label><b>Grid</b><select id="grid"><option value="32">32³ fast · dx 0.75 (rough)</option><option value="64" selected>64³ standard · dx 0.5</option></select></label>
+      <label><b>Body</b><select id="shape"><option value="tet" selected>Reuleaux tetrahedron</option><option value="sphere">Sphere, equal volume (control)</option><option value="none">No obstacle (control)</option></select></label>
+      <label><b>Travels toward</b><select id="orient"><option value="vertex">a vertex</option><option value="edge">an edge</option><option value="face" >a face</option><option value="generic" selected>generic (tilted)</option></select></label>
+      <label><b>Top speed</b><input id="vmax" type="range" min="0.2" max="0.9" step="0.05" value="0.8"><output id="vmaxo"></output></label>
+      <label><b>Ramp time</b><input id="tr" type="range" min="10" max="60" step="5" value="30"><output id="tro"></output></label>
+      <label><b>Edge rounding</b><input id="w" type="range" min="0.4" max="1.5" step="0.1" value="0.6"><output id="wo"></output></label>
+      <label><b>Detector</b><select id="vmask"><option value="strict" selected>strict: outside the soft edge</option><option value="mid">looser (V &lt; 0.5)</option><option value="loose">loosest (V &lt; 1)</option><option value="birth">birth: loose, checks every 2 steps</option></select></label>
+      <label><b>Slice shows</b><select id="smode"><option value="dens" selected>density</option><option value="mach">local Mach number (relative to the body)</option></select></label>
+      <label><b>Slice plane</b><select id="plane"><option value="xy" selected>xy (flow along x)</option><option value="xz">xz (flow along x)</option></select></label>
+      <div class="row">
+        <button id="go" class="pri">Start</button>
+        <button id="pause">Pause</button>
+        <button id="reset">Reset</button>
+      </div>
+      <p class="note" style="margin-top:10px">Speed rises from 0 to the top speed over the ramp time, then holds. The first vortex sets the onset speed, which reads high because of the ramp. Compare shapes under the same ramp.</p>
+
+      <h2 style="margin-top:16px">Readout</h2>
+      <dl class="stats">
+        <dt>time</dt><dd id="r_t">0.0</dd>
+        <dt>body speed</dt><dd id="r_v">0.000 c</dd>
+        <dt>vortex plaquettes</dt><dd id="r_n">0</dd>
+        <dt>peak plaquettes</dt><dd id="r_max">0</dd>
+        <dt>peak local Mach</dt><dd id="r_m">–</dd>
+        <dt>onset</dt><dd id="r_on">none yet</dd>
+      </dl>
+      <div class="bar" aria-hidden="true"><i id="b_v" style="background:var(--vert);width:0"></i><i id="b_e" style="background:var(--edge);width:0"></i><i id="b_f" style="background:var(--face);width:0"></i></div>
+      <div class="leg"><span style="--c:var(--vert)">vertex <b id="p_v">–</b></span><span style="--c:var(--edge)">edge <b id="p_e">–</b></span><span style="--c:var(--face)">face <b id="p_f">–</b></span></div>
+      <p class="verdict" id="verdict">Press Start. The first vortex lines appear after the body passes the critical speed.</p>
+    </aside>
+  </div>
+
+  <section class="card note" aria-label="What this does">
+    <h2>What this is and is not</h2>
+    <p><span class="tag">assumed</span> The skin is the intersection of four unit balls on a regular tetrahedron (dihedral 120° at the edges). The obstacle is a smooth potential, V0 = 10, following that shape, moving through fluid at rest in a periodic box.</p>
+    <p><span class="tag">computed</span> Vortices are plaquette phase windings with low density. The tally assigns each plaquette to the nearest vertex (within 2), edge arc (within 1.5) or face, in the body frame, at the first check that holds at least 6 plaquettes twice in a row.</p>
+    <p><span class="tag">caution</span> The strict detector only sees vortices once they leave the body's soft edge, so its tally mostly reads shed vortices. The birth detector looks closer to the surface (V &lt; 1, density floor 0.02) and checks every 2 steps, and the readout then shows the mean distance of the first plaquettes from the surface (depth, in healing lengths). The answer also depends on the direction of travel. Treat the tally as exploratory.</p>
+    <p><span class="tag">open</span> This shows where onset happens in this model. It does not show that real parents are Reuleaux bodies or that nucleation is set only by local speed. Mean-field GP has no quantum tunnelling of vortices.</p>
+  </section>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var PI=Math.PI, TP=2*PI;
+
+/* ---------- grid and FFT ---------- */
+var N=0,NN=0,dx=0.5,L=0,DT=0.025;
+var re,im,V,th,tre,tim,rev,cosT,sinT,kc,ks,ke;
+function initGrid(n,dxo){
+  N=n; NN=N*N*N;
+  dx=dxo||((n===32)?0.75:0.5); DT=(n===32&&!dxo)?0.05:Math.round(0.025*Math.pow(dx/0.5,2)*10000)/10000; L=N*dx;
+  re=new Float64Array(NN); im=new Float64Array(NN); V=new Float64Array(NN); th=new Float64Array(NN);
+  tre=new Float64Array(N); tim=new Float64Array(N);
+  rev=new Uint16Array(N); var bits=Math.round(Math.log2(N));
+  for(var i=0;i<N;i++){var r=0;for(var b=0;b<bits;b++)if(i&(1<<b))r|=1<<(bits-1-b);rev[i]=r;}
+  cosT=new Float64Array(N/2); sinT=new Float64Array(N/2);
+  for(var k=0;k<N/2;k++){cosT[k]=Math.cos(TP*k/N);sinT[k]=Math.sin(TP*k/N);}
+  kc=new Float64Array(NN); ks=new Float64Array(NN); ke=new Float64Array(NN);
+  var kk=new Float64Array(N);
+  for(i=0;i<N;i++){var q=(i<N/2?i:i-N)*TP/L;kk[i]=q*q;}
+  for(var z=0;z<N;z++)for(var y=0;y<N;y++)for(var x=0;x<N;x++){
+    var idx=(z*N+y)*N+x, k2=kk[x]+kk[y]+kk[z];
+    kc[idx]=Math.cos(k2*DT/2)/NN; ks[idx]=-Math.sin(k2*DT/2)/NN; ke[idx]=Math.exp(-k2*DT/2)/NN;
+  }
+}
+function fft1(inv){
+  var sg=inv?1:-1,i,j,t;
+  for(i=0;i<N;i++){j=rev[i]; if(j>i){t=tre[i];tre[i]=tre[j];tre[j]=t;t=tim[i];tim[i]=tim[j];tim[j]=t;}}
+  for(var len=2;len<=N;len<<=1){
+    var h=len>>1, step=N/len;
+    for(i=0;i<N;i+=len){
+      for(j=0;j<h;j++){
+        var k=j*step, wr=cosT[k], wi=sg*sinT[k], a=i+j, b=a+h;
+        var xr=tre[b]*wr-tim[b]*wi, xi=tre[b]*wi+tim[b]*wr;
+        tre[b]=tre[a]-xr; tim[b]=tim[a]-xi; tre[a]+=xr; tim[a]+=xi;
+      }
+    }
+  }
+}
+function fft3(inv){
+  var a,b,c,i,base;
+  for(c=0;c<N;c++)for(b=0;b<N;b++){ base=(c*N+b)*N;
+    for(i=0;i<N;i++){tre[i]=re[base+i];tim[i]=im[base+i];}
+    fft1(inv);
+    for(i=0;i<N;i++){re[base+i]=tre[i];im[base+i]=tim[i];}
+  }
+  for(c=0;c<N;c++)for(a=0;a<N;a++){
+    for(i=0;i<N;i++){base=(c*N+i)*N+a;tre[i]=re[base];tim[i]=im[base];}
+    fft1(inv);
+    for(i=0;i<N;i++){base=(c*N+i)*N+a;re[base]=tre[i];im[base]=tim[i];}
+  }
+  for(b=0;b<N;b++)for(a=0;a<N;a++){
+    for(i=0;i<N;i++){base=(i*N+b)*N+a;tre[i]=re[base];tim[i]=im[base];}
+    fft1(inv);
+    for(i=0;i<N;i++){base=(i*N+b)*N+a;re[base]=tre[i];im[base]=tim[i];}
+  }
+}
+function kinMul(arrC,arrS){
+  for(var i=0;i<NN;i++){var a=re[i],b=im[i],c=arrC[i],s=arrS?arrS[i]:0;re[i]=a*c-b*s;im[i]=a*s+b*c;}
+}
+function potStep(h){
+  for(var i=0;i<NN;i++){
+    var a=re[i],b=im[i],ph=-(V[i]+a*a+b*b-1)*h,c=Math.cos(ph),s=Math.sin(ph);
+    re[i]=a*c-b*s; im[i]=a*s+b*c;
+  }
+}
+function potImag(h){
+  for(var i=0;i<NN;i++){var f=Math.exp(-(V[i]+re[i]*re[i]+im[i]*im[i]-1)*h);re[i]*=f;im[i]*=f;}
+}
+
+/* ---------- body geometry ---------- */
+var S=null, cfg=null;
+function norm3(v){var m=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/m,v[1]/m,v[2]/m];}
+function dot3(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+function cross3(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function buildBody(c){
+  var s=c.s, k=s/(2*Math.SQRT2);
+  var P=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]].map(function(v){return [v[0]*k,v[1]*k,v[2]*k];});
+  var f;
+  if(c.orient==='vertex') f=norm3(P[0]);
+  else if(c.orient==='edge') f=norm3([P[0][0]+P[1][0],P[0][1]+P[1][1],P[0][2]+P[1][2]]);
+  else if(c.orient==='face') f=norm3([-P[3][0],-P[3][1],-P[3][2]]);
+  else f=norm3([1,0.37,0.21]);
+  var hlp=Math.abs(f[0])<0.9?[1,0,0]:[0,1,0];
+  var d=dot3(hlp,f), e2=norm3([hlp[0]-d*f[0],hlp[1]-d*f[1],hlp[2]-d*f[2]]), e3=cross3(f,e2);
+  var edges=[];
+  for(var i=0;i<4;i++)for(var j=i+1;j<4;j++){
+    var o=[0,1,2,3].filter(function(q){return q!==i&&q!==j;}), kk=o[0], ll=o[1];
+    var m=[(P[kk][0]+P[ll][0])/2,(P[kk][1]+P[ll][1])/2,(P[kk][2]+P[ll][2])/2];
+    var nh=norm3([P[kk][0]-P[ll][0],P[kk][1]-P[ll][1],P[kk][2]-P[ll][2]]);
+    var mid=[(P[i][0]+P[j][0])/2,(P[i][1]+P[j][1])/2,(P[i][2]+P[j][2])/2];
+    var u=norm3([mid[0]-m[0],mid[1]-m[1],mid[2]-m[2]]);
+    var wv=norm3([P[i][0]-P[j][0],P[i][1]-P[j][1],P[i][2]-P[j][2]]);
+    edges.push({i:i,j:j,m:m,nh:nh,u:u,wv:wv});
+  }
+  return {P:P,e:[f,e2,e3],edges:edges,rho:Math.sqrt(3)/2*s,thH:Math.asin(1/Math.sqrt(3)),s:s};
+}
+function toBody(B,d){return [d[0]*B.e[0][0]+d[1]*B.e[1][0]+d[2]*B.e[2][0],d[0]*B.e[0][1]+d[1]*B.e[1][1]+d[2]*B.e[2][1],d[0]*B.e[0][2]+d[1]*B.e[1][2]+d[2]*B.e[2][2]];}
+function toWorld(B,x){return [dot3(x,B.e[0]),dot3(x,B.e[1]),dot3(x,B.e[2])];}
+function sdf(B,x,shape,R){
+  if(shape==='sphere') return Math.hypot(x[0],x[1],x[2])-R;
+  var m=-1e9;
+  for(var i=0;i<4;i++){var p=B.P[i],d=Math.hypot(x[0]-p[0],x[1]-p[1],x[2]-p[2])-B.s;if(d>m)m=d;}
+  return m;
+}
+function volumeTet(B){
+  var h=B.s/50,cnt=0,lim=0.7*B.s;
+  for(var x=-lim;x<lim;x+=h)for(var y=-lim;y<lim;y+=h)for(var z=-lim;z<lim;z+=h)
+    if(sdf(B,[x,y,z],'tet',0)<0)cnt++;
+  return cnt*h*h*h;
+}
+function distEdge(B,E,q){
+  var r=[q[0]-E.m[0],q[1]-E.m[1],q[2]-E.m[2]], t=dot3(r,E.nh);
+  var rp=[r[0]-t*E.nh[0],r[1]-t*E.nh[1],r[2]-t*E.nh[2]], mp=Math.hypot(rp[0],rp[1],rp[2]);
+  var rh=mp<1e-9?E.u:[rp[0]/mp,rp[1]/mp,rp[2]/mp];
+  var ang=Math.acos(Math.max(-1,Math.min(1,dot3(rh,E.u))));
+  if(ang<=B.thH){
+    var c=[E.m[0]+B.rho*rh[0],E.m[1]+B.rho*rh[1],E.m[2]+B.rho*rh[2]];
+    return Math.hypot(q[0]-c[0],q[1]-c[1],q[2]-c[2]);
+  }
+  var a=B.P[E.i],b=B.P[E.j];
+  return Math.min(Math.hypot(q[0]-a[0],q[1]-a[1],q[2]-a[2]),Math.hypot(q[0]-b[0],q[1]-b[1],q[2]-b[2]));
+}
+function projArea(B){
+  var h=B.s/70,lim=0.7*B.s,cnt=0,e1=B.e[0],e2=B.e[1],e3=B.e[2];
+  for(var u=-lim;u<lim;u+=h)for(var v=-lim;v<lim;v+=h){
+    for(var t=-lim;t<lim;t+=h){
+      var q=[t*e1[0]+u*e2[0]+v*e3[0],t*e1[1]+u*e2[1]+v*e3[1],t*e1[2]+u*e2[2]+v*e3[2]];
+      if(sdf(B,q,'tet',0)<0){cnt++;break;}
+    }
+  }
+  return cnt*h*h;
+}
+function machAt(i,j,k,vb){
+  var idx=(k*N+j)*N+i,a=re[idx],b=im[idx],n=a*a+b*b; if(n<0.2) return 0;
+  var i1=(i+1)%N,i0=(i+N-1)%N,j1=(j+1)%N,j0=(j+N-1)%N,k1=(k+1)%N,k0=(k+N-1)%N,h2=0.5/dx;
+  var ip=(k*N+j)*N+i1,imn=(k*N+j)*N+i0,jp=(k*N+j1)*N+i,jm=(k*N+j0)*N+i,kp=(k1*N+j)*N+i,km=(k0*N+j)*N+i;
+  var ux=(a*(im[ip]-im[imn])-b*(re[ip]-re[imn]))*h2/n-vb,uy=(a*(im[jp]-im[jm])-b*(re[jp]-re[jm]))*h2/n,uz=(a*(im[kp]-im[km])-b*(re[kp]-re[km]))*h2/n;
+  return Math.sqrt(ux*ux+uy*uy+uz*uz)/Math.sqrt(n);
+}
+function shellScan(lo,hi,vb){
+  var best=-1,bi=0,i,j,k,idx,a,b,n,m,i1,i0,j1,j0,k1,k0,h2=0.5/dx,ip,imn,jp,jm,kp,km,ux,uy,uz;
+  for(k=0;k<N;k++)for(j=0;j<N;j++)for(i=0;i<N;i++){
+    idx=(k*N+j)*N+i;a=re[idx];b=im[idx];n=a*a+b*b;if(n<lo||n>hi||V[idx]>1)continue;
+    i1=(i+1)%N;i0=(i+N-1)%N;j1=(j+1)%N;j0=(j+N-1)%N;k1=(k+1)%N;k0=(k+N-1)%N;
+    ip=(k*N+j)*N+i1;imn=(k*N+j)*N+i0;jp=(k*N+j1)*N+i;jm=(k*N+j0)*N+i;kp=(k1*N+j)*N+i;km=(k0*N+j)*N+i;
+    ux=(a*(im[ip]-im[imn])-b*(re[ip]-re[imn]))*h2/n-vb;uy=(a*(im[jp]-im[jm])-b*(re[jp]-re[jm]))*h2/n;uz=(a*(im[kp]-im[km])-b*(re[kp]-re[km]))*h2/n;
+    m=Math.sqrt(ux*ux+uy*uy+uz*uz)/Math.sqrt(n);if(m>best){best=m;bi=idx;}
+  }
+  var ii=bi%N,jj=((bi/N)|0)%N,kk=(bi/(N*N))|0;
+  return {M:best,cls:best<0?-1:classify(ii*dx,jj*dx,kk*dx)};
+}
+function machScan(){
+  var best=-1,bi=0,i,j,k,m;
+  for(k=0;k<N;k++)for(j=0;j<N;j++)for(i=0;i<N;i++){m=machAt(i,j,k,S.v);if(m>best){best=m;bi=(k*N+j)*N+i;}}
+  var ii=bi%N,jj=((bi/N)|0)%N,kk=(bi/(N*N))|0,x=ii*dx,y=jj*dx,z=kk*dx;
+  return {M:best,cls:classify(x,y,z),depth:cfg.shape==='none'?null:sdfAt(x,y,z)};
+}
+function sdfAt(x,y,z){
+  var Cx=S.cx%L, d=[x-Cx,y-S.cy,z-S.cz];
+  for(var a=0;a<3;a++)d[a]-=L*Math.round(d[a]/L);
+  return sdf(S.B,toBody(S.B,d),cfg.shape,S.R);
+}
+function classify(x,y,z){
+  if(cfg.shape!=='tet') return 2;
+  var Cx=S.cx%L, d=[x-Cx,y-S.cy,z-S.cz];
+  for(var a=0;a<3;a++)d[a]-=L*Math.round(d[a]/L);
+  var q=toBody(S.B,d), B=S.B, vm=1e9, em=1e9;
+  for(var i=0;i<4;i++){var p=B.P[i];vm=Math.min(vm,Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2]));}
+  for(var k=0;k<B.edges.length;k++)em=Math.min(em,distEdge(B,B.edges[k],q));
+  if(vm<=2.0) return 0;
+  if(em<=1.5) return 1;
+  return 2;
+}
+
+/* ---------- potential ---------- */
+function fillV(){
+  var B=S.B, shape=cfg.shape, w=cfg.w, V0=cfg.V0;
+  if(S.box){var b0=S.box;for(var kk=b0.k0;kk<=b0.k1;kk++)for(var jj=b0.j0;jj<=b0.j1;jj++)for(var ii=b0.i0;ii<=b0.i1;ii++)V[((((kk%N)+N)%N)*N+(((jj%N)+N)%N))*N+(((ii%N)+N)%N)]=0;}
+  if(shape==='none'){S.box=null;return;}
+  var Rb=(shape==='sphere'?S.R:0.62*cfg.s)+5*w;
+  var Cx=S.cx, Cy=S.cy, Cz=S.cz;
+  var i0=Math.floor((Cx-Rb)/dx),i1=Math.ceil((Cx+Rb)/dx),j0=Math.floor((Cy-Rb)/dx),j1=Math.ceil((Cy+Rb)/dx),k0=Math.floor((Cz-Rb)/dx),k1=Math.ceil((Cz+Rb)/dx);
+  for(var k=k0;k<=k1;k++){var dz=k*dx-Cz;
+    for(var j=j0;j<=j1;j++){var dy=j*dx-Cy;
+      for(var i=i0;i<=i1;i++){
+        var ddx=i*dx-Cx, xb=toBody(B,[ddx,dy,dz]);
+        var d=sdf(B,xb,shape,S.R);
+        V[(((k%N)+N)%N*N+((j%N)+N)%N)*N+(((i%N)+N)%N)]=V0*0.5*(1-Math.tanh(d/w));
+      }}}
+  S.box={i0:i0,i1:i1,j0:j0,j1:j1,k0:k0,k1:k1};
+}
+
+/* ---------- setup, relax, step ---------- */
+function setup(c){
+  cfg=Object.assign({n:64,shape:'tet',orient:'generic',vmax:0.8,Tr:30,w:0.6,V0:10,plane:'xy',Tend:null,vmask:0.05,nmin:0,minN:6,minRun:2,detEvery:10,s:null,rmode:'vol',dx:null,machEvery:20},c||{});
+  var wantDx=cfg.dx||((cfg.n===32)?0.75:0.5);
+  if(cfg.n!==N||wantDx!==dx) initGrid(cfg.n,cfg.dx);
+  if(!cfg.s) cfg.s=0.25*L; if(cfg.Tend==null) cfg.Tend=cfg.Tr+12;
+  V.fill(0);
+  var B=buildBody(cfg);
+  var vol=volumeTet(B), R=Math.cbrt(3*vol/(4*PI));
+  if(cfg.rmode==='width') R=cfg.s/2; else if(cfg.rmode==='area') R=Math.sqrt(projArea(B)/PI);
+  S={B:B,vol:vol,R:R,t:0,X:0,v:0,steps:0,x0:0.25*L,cy:0.5*L,cz:0.5*L,cx:0.25*L,box:null,
+     phase:'relax',relax:0,hist:[],pts:[],cls:[],nowN:0,maxN:0,prevN:0,onset:null,run:[],series:[],done:false};
+  fillV();
+  // analytic depletion profile
+  for(var k=0;k<N;k++)for(var j=0;j<N;j++)for(var i=0;i<N;i++){
+    var idx=(k*N+j)*N+i, v=V[idx];
+    re[idx]=Math.sqrt(Math.max(0,1-Math.min(1,v/2)));im[idx]=0;
+  }
+  return S;
+}
+function relaxStep(){
+  potImag(DT/2); fft3(false); kinMul(ke,null); fft3(true); potImag(DT/2);
+  S.relax++;
+  if(S.relax>=80){
+    S.phase='run'; potStep(DT/2);
+  }
+}
+function stepReal(){
+  fft3(false); kinMul(kc,ks); fft3(true);
+  var v=cfg.vmax*Math.min(1,S.t/cfg.Tr);
+  S.v=v; S.X+=v*DT; S.t+=DT; S.cx=S.x0+S.X; S.steps++;
+  fillV(); potStep(DT);
+}
+
+/* ---------- vortex detection ---------- */
+function wr(d){return d-TP*Math.round(d/TP);}
+function detect(){
+  var i,j,k,idx;
+  for(idx=0;idx<NN;idx++) th[idx]=Math.atan2(im[idx],re[idx]);
+  var pts=[],cls=[];
+  function test(a,b,c,d){
+    var vm=cfg.vmask, nm=cfg.nmin;
+    if(V[a]>vm||V[b]>vm||V[c]>vm||V[d]>vm) return false;
+    if(nm>0&&(re[a]*re[a]+im[a]*im[a]<nm||re[b]*re[b]+im[b]*im[b]<nm||re[c]*re[c]+im[c]*im[c]<nm||re[d]*re[d]+im[d]*im[d]<nm)) return false;
+    var n=(re[a]*re[a]+im[a]*im[a]+re[b]*re[b]+im[b]*im[b]+re[c]*re[c]+im[c]*im[c]+re[d]*re[d]+im[d]*im[d])/4;
+    if(n>0.75) return false;
+    var w=wr(th[b]-th[a])+wr(th[c]-th[b])+wr(th[d]-th[c])+wr(th[a]-th[d]);
+    return Math.abs(w)>PI?(w>0?1:-1):0;
+  }
+  for(k=0;k<N;k++){var k1=(k+1)%N;
+    for(j=0;j<N;j++){var j1=(j+1)%N;
+      for(i=0;i<N;i++){
+        var i1=(i+1)%N; idx=(k*N+j)*N+i;
+        if(V[idx]>cfg.vmask) continue;
+        var q;
+        if(q=test(idx,(k*N+j)*N+i1,(k*N+j1)*N+i1,(k*N+j1)*N+i)) pts.push([(i+.5)*dx,(j+.5)*dx,k*dx,0,q]);
+        if(q=test(idx,(k*N+j)*N+i1,(k1*N+j)*N+i1,(k1*N+j)*N+i)) pts.push([(i+.5)*dx,j*dx,(k+.5)*dx,1,q]);
+        if(q=test(idx,(k*N+j1)*N+i,(k1*N+j1)*N+i,(k1*N+j)*N+i)) pts.push([i*dx,(j+.5)*dx,(k+.5)*dx,2,q]);
+      }}}
+  var tally=[0,0,0];
+  for(i=0;i<pts.length;i++){var c=classify(pts[i][0],pts[i][1],pts[i][2]);cls.push(c);tally[c]++;}
+  var depth=null;
+  if(pts.length&&cfg.shape!=='none'){var sm=0;for(i=0;i<pts.length;i++)sm+=sdfAt(pts[i][0],pts[i][1],pts[i][2]);depth=sm/pts.length;}
+  return {pts:pts,cls:cls,n:pts.length,tally:tally,depth:depth};
+}
+function doDetect(){
+  var d=detect();
+  S.pts=d.pts; S.cls=d.cls; S.nowN=d.n; S.maxN=Math.max(S.maxN,d.n);
+  S.series.push([S.t,S.v,d.n]);
+  S.hist.push({pts:d.pts,cls:d.cls}); if(S.hist.length>6) S.hist.shift();
+  if(!S.onset){
+    if(d.n>=cfg.minN){
+      S.run.push({t:S.t,v:S.v,X:S.X,n:d.n,tally:d.tally,depth:d.depth});
+      if(S.run.length>=cfg.minRun){var f=S.run[0];S.onset={t:f.t,v:f.v,X:f.X,n:f.n,tally:f.tally,depth:f.depth,t2:S.t};}
+    } else S.run=[];
+  }
+  return d;
+}
+
+/* ---------- rendering ---------- */
+var yaw=0.7,pitch=0.45,drag=null;
+function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function proj(p,W,H){
+  var x=p[0]-L/2,y=p[1]-L/2,z=p[2]-L/2;
+  var x1=x*Math.cos(yaw)+z*Math.sin(yaw), z1=-x*Math.sin(yaw)+z*Math.cos(yaw);
+  var y1=y*Math.cos(pitch)-z1*Math.sin(pitch);
+  var sc=0.72*Math.min(W,H)/L;
+  return [W/2+x1*sc,H/2-y1*sc];
+}
+function draw3(){
+  var cv=$('c3'),g=cv.getContext('2d'),W=cv.width,H=cv.height;
+  g.fillStyle=cssv('--cv')||'#0b0f13'; g.fillRect(0,0,W,H);
+  if(!S) return;
+  var box=cssv('--box')||'#667', i,j;
+  g.strokeStyle=box; g.lineWidth=1; g.globalAlpha=0.7;
+  var cs=[[0,0,0],[L,0,0],[L,L,0],[0,L,0],[0,0,L],[L,0,L],[L,L,L],[0,L,L]];
+  var es=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  g.beginPath();
+  for(i=0;i<es.length;i++){var a=proj(cs[es[i][0]],W,H),b=proj(cs[es[i][1]],W,H);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);}
+  g.stroke(); g.globalAlpha=1;
+  var Cx=S.cx%L, C=[Cx,S.cy,S.cz];
+  // body wireframe
+  g.strokeStyle=cssv('--cvfg')||'#cfd8de'; g.lineWidth=1.6;
+  if(cfg.shape==='tet'){
+    var B=S.B;
+    for(i=0;i<B.edges.length;i++){
+      var E=B.edges[i]; g.beginPath();
+      for(var s=0;s<=20;s++){
+        var ph=-B.thH+2*B.thH*s/20, cp=Math.cos(ph), sp=Math.sin(ph);
+        var q=[E.m[0]+B.rho*(cp*E.u[0]+sp*E.wv[0]),E.m[1]+B.rho*(cp*E.u[1]+sp*E.wv[1]),E.m[2]+B.rho*(cp*E.u[2]+sp*E.wv[2])];
+        var wv=toWorld(B,q), pp=proj([C[0]+wv[0],C[1]+wv[1],C[2]+wv[2]],W,H);
+        if(s===0)g.moveTo(pp[0],pp[1]);else g.lineTo(pp[0],pp[1]);
+      }
+      g.stroke();
+    }
+    g.fillStyle=cssv('--vert')||'#f90';
+    for(i=0;i<4;i++){var wv2=toWorld(B,B.P[i]),pp2=proj([C[0]+wv2[0],C[1]+wv2[1],C[2]+wv2[2]],W,H);g.beginPath();g.arc(pp2[0],pp2[1],3.5,0,TP);g.fill();}
+  } else if(cfg.shape==='sphere'){
+    for(var ax=0;ax<3;ax++){g.beginPath();
+      for(var t=0;t<=48;t++){var a2=TP*t/48,c=Math.cos(a2)*S.R,s2=Math.sin(a2)*S.R;
+        var pt=ax===0?[C[0],C[1]+c,C[2]+s2]:ax===1?[C[0]+c,C[1],C[2]+s2]:[C[0]+c,C[1]+s2,C[2]];
+        var p3=proj(pt,W,H); if(t===0)g.moveTo(p3[0],p3[1]);else g.lineTo(p3[0],p3[1]);}
+      g.stroke();}
+  }
+  // flow arrow
+  var a0=proj([C[0]+0.12*L,C[1],C[2]],W,H),a1=proj([C[0]+0.22*L,C[1],C[2]],W,H);
+  g.strokeStyle=cssv('--accent'); g.lineWidth=2; g.beginPath();g.moveTo(a0[0],a0[1]);g.lineTo(a1[0],a1[1]);g.stroke();
+  g.fillStyle=cssv('--accent'); g.font='12px "JetBrains Mono",monospace'; g.fillText('travel',a1[0]+4,a1[1]+4);
+  // plaquettes
+  var colors=[cssv('--vert'),cssv('--edge'),cssv('--face')];
+  for(var hI=0;hI<S.hist.length;hI++){
+    var Hh=S.hist[hI], last=hI===S.hist.length-1;
+    g.globalAlpha=last?1:0.08+0.12*hI/S.hist.length;
+    for(i=0;i<Hh.pts.length;i++){var pp3=proj(Hh.pts[i],W,H);g.fillStyle=colors[Hh.cls[i]];g.fillRect(pp3[0]-1.6,pp3[1]-1.6,3.2,3.2);}
+  }
+  g.globalAlpha=1;
+}
+var sliceCv=null;
+function drawSlice(){
+  var cv=$('cs'),g=cv.getContext('2d'); if(!S){g.clearRect(0,0,cv.width,cv.height);return;}
+  if(!sliceCv||sliceCv.width!==N){sliceCv=document.createElement('canvas');sliceCv.width=N;sliceCv.height=N;}
+  var sg=sliceCv.getContext('2d'),img=sg.createImageData(N,N),dd=img.data,plane=cfg.plane,smode=$('smode').value;
+  var fix=Math.round((plane==='xy'?S.cz:S.cy)/dx)%N;
+  for(var v=0;v<N;v++)for(var u=0;u<N;u++){
+    var idx=plane==='xy'?(fix*N+v)*N+u:(v*N+fix)*N+u;
+    var n=re[idx]*re[idx]+im[idx]*im[idx], t=Math.max(0,Math.min(1,n/1.25)), p=((N-1-v)*N+u)*4;
+    var r,gg,b;
+    if(smode==='mach'&&V[idx]<=1){var mm=plane==='xy'?machAt(u,v,fix,S.v):machAt(u,fix,v,S.v),tt=Math.max(0,Math.min(1,mm/1.2));r=20+tt*235;gg=20+Math.max(0,tt-.45)*400;b=60+(1-tt)*90;}
+    else if(V[idx]>1){r=70;gg=78;b=90;}
+    else{ r=10+t*70+Math.max(0,t-.8)*600; gg=22+t*200; b=44+t*190; }
+    dd[p]=Math.min(255,r);dd[p+1]=Math.min(255,gg);dd[p+2]=Math.min(255,b);dd[p+3]=255;
+  }
+  sg.putImageData(img,0,0);
+  g.imageSmoothingEnabled=true; g.drawImage(sliceCv,0,0,cv.width,cv.height);
+  var sx=(S.cx%L)/L*cv.width; g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;
+  g.beginPath();g.moveTo(sx-6,cv.height/2);g.lineTo(sx+6,cv.height/2);g.moveTo(sx,cv.height/2-6);g.lineTo(sx,cv.height/2+6);g.stroke();
+}
+function pct(a,b){return b>0?Math.round(100*a/b)+'%':'–';}
+function readout(){
+  if(!S) return;
+  $('r_t').textContent=S.t.toFixed(1)+' / '+cfg.Tend.toFixed(0);
+  $('r_v').textContent=S.v.toFixed(3)+' c';
+  if(S.peak){var nm=['vertex','edge','face'];$('r_m').textContent=S.peak.M.toFixed(2)+(cfg.shape==='tet'?' · near '+nm[S.peak.cls]:'')+(S.peak.depth!=null?' · depth '+S.peak.depth.toFixed(1):'');}
+  $('r_n').textContent=S.nowN; $('r_max').textContent=S.maxN;
+  var on=S.onset;
+  if(on){
+    $('r_on').textContent='t '+on.t.toFixed(1)+', v '+on.v.toFixed(3)+' c'+(on.depth!=null?', depth '+on.depth.toFixed(1):'');
+    var T=on.tally,n=T[0]+T[1]+T[2];
+    $('b_v').style.width=(100*T[0]/n)+'%';$('b_e').style.width=(100*T[1]/n)+'%';$('b_f').style.width=(100*T[2]/n)+'%';
+    $('p_v').textContent=pct(T[0],n);$('p_e').textContent=pct(T[1],n);$('p_f').textContent=pct(T[2],n);
+    var names=['vertices','edges','faces'],m=T.indexOf(Math.max(T[0],T[1],T[2]));
+    $('verdict').textContent=(cfg.shape==='tet'?'First vortex plaquettes sit mostly near the '+names[m]+' ('+pct(T[m],n)+' of '+n+').':'First vortex plaquettes appeared (no edges on this body).')+' Onset speed '+on.v.toFixed(3)+' c, read high by the ramp.';
+  } else {
+    ['b_v','b_e','b_f'].forEach(function(id){$(id).style.width='0';});
+    $('r_on').textContent='none yet'; ['p_v','p_e','p_f'].forEach(function(id){$(id).textContent='–';});
+    if(S.done) $('verdict').textContent='No vortex lines formed up to speed '+S.v.toFixed(2)+' c.';
+  }
+}
+function render(){draw3();drawSlice();readout();}
+
+/* ---------- run loop ---------- */
+var running=false, timer=null;
+function tick(){
+  timer=null; if(!running||!S) return;
+  var t0=performance.now();
+  if(S.phase==='relax'){
+    do{relaxStep();}while(S.phase==='relax'&&performance.now()-t0<30);
+    $('status').textContent='Relaxing the fluid around the body… '+Math.round(100*S.relax/80)+'%';
+    render();
+  } else {
+    do{
+      stepReal();
+      if(S.steps%cfg.detEvery===0) doDetect();
+      if(S.steps%20===0){var pm=machScan();S.peak=pm;}
+      if(S.t>=cfg.Tend){S.done=true;running=false;break;}
+    }while(running&&performance.now()-t0<30);
+    $('status').textContent=S.done?'Finished at t = '+S.t.toFixed(1)+'.':'Running, step '+S.steps+'.';
+    render();
+  }
+  if(running) timer=setTimeout(tick,0); else updBtn();
+}
+function updBtn(){$('go').textContent=(S&&S.phase==='run'&&!S.done&&S.steps>0&&!running)?'Resume':'Start';}
+var DET={strict:{vmask:0.05,nmin:0,minN:6,minRun:2,detEvery:10},mid:{vmask:0.5,nmin:0,minN:6,minRun:2,detEvery:10},loose:{vmask:1,nmin:0,minN:6,minRun:2,detEvery:10},birth:{vmask:1,nmin:0.02,minN:3,minRun:3,detEvery:2}};
+function readCfg(){
+  var c0=readCfg0(); return Object.assign(c0,DET[c0.det]||DET.strict);
+}
+function readCfg0(){
+  return {n:+$('grid').value,shape:$('shape').value,orient:$('orient').value,vmax:+$('vmax').value,Tr:+$('tr').value,w:+$('w').value,plane:$('plane').value,det:$('vmask').value};
+}
+function doReset(){
+  running=false; if(timer){clearTimeout(timer);timer=null;}
+  $('status').textContent='Building the set-up…';
+  setTimeout(function(){setup(readCfg()); S.hist=[]; render(); $('status').textContent='Ready. Volume of body '+S.vol.toFixed(1)+' (equal-volume sphere radius '+S.R.toFixed(2)+').'; $('verdict').textContent='Press Start. The first vortex lines appear after the body passes the critical speed.'; updBtn();},10);
+}
+$('go').addEventListener('click',function(){
+  if(running) return;
+  if(!S||S.done){setup(readCfg());}
+  running=true; $('go').textContent='Running'; tick();
+});
+$('pause').addEventListener('click',function(){running=false;updBtn();});
+$('reset').addEventListener('click',doReset);
+['grid','shape','orient','vmax','tr','w','vmask'].forEach(function(id){$(id).addEventListener('change',doReset);});
+$('plane').addEventListener('change',function(){if(S){cfg.plane=$('plane').value;render();}});
+$('smode').addEventListener('change',function(){if(S)render();});
+function labs(){$('vmaxo').textContent=(+$('vmax').value).toFixed(2);$('tro').textContent=$('tr').value;$('wo').textContent=(+$('w').value).toFixed(1);}
+['vmax','tr','w'].forEach(function(id){$(id).addEventListener('input',labs);}); labs();
+var c3=$('c3');
+c3.addEventListener('pointerdown',function(e){drag=[e.clientX,e.clientY];c3.setPointerCapture(e.pointerId);});
+c3.addEventListener('pointermove',function(e){if(!drag)return;yaw+=(e.clientX-drag[0])*0.01;pitch=Math.max(-1.4,Math.min(1.4,pitch+(e.clientY-drag[1])*0.01));drag=[e.clientX,e.clientY];draw3();});
+c3.addEventListener('pointerup',function(){drag=null;});
+
+/* ---------- test hooks ---------- */
+window._g3={
+  setup:setup, S:function(){return S;}, cfg:function(){return cfg;},
+  run:function(c,opts){
+    opts=opts||{}; setup(c);
+    while(S.phase==='relax') relaxStep();
+    var extra=opts.extra==null?2:opts.extra, stopT=null, sh={}, shK=opts.shell||[], mw={sum:0,n:0,tally:[0,0,0],dsum:0,dn:0,max:0};
+    while(S.t<cfg.Tend){
+      stepReal();
+      if(S.steps%cfg.detEvery===0){doDetect(); if(!opts.noStop){if(S.onset&&stopT==null)stopT=S.t+extra; if(stopT!=null&&S.t>=stopT&&opts.stop!==false)break;}}
+      if(shK.length&&S.steps%cfg.machEvery===0){for(var q=0;q<shK.length;q++){var key=shK[q];if(!sh[key]){var r2=shellScan(key-0.05,key+0.05,S.v);if(r2.M>=1)sh[key]={v:S.v,t:S.t,cls:r2.cls,M:r2.M};}}}
+      if(opts.mach&&S.t>=opts.machFrom&&S.steps%cfg.machEvery===0){var m=machScan();mw.sum+=m.M;mw.n++;mw.tally[m.cls]++;mw.max=Math.max(mw.max,m.M);if(m.depth!=null){mw.dsum+=m.depth;mw.dn++;}}
+    }
+    return {onset:S.onset,maxN:S.maxN,t:S.t,v:S.v,series:S.series,vol:S.vol,R:S.R,s:cfg.s,dx:dx,DT:DT,pts:opts.dump?S.pts:null,shell:sh,mach:opts.mach?{mean:mw.sum/Math.max(1,mw.n),n:mw.n,tally:mw.tally,depth:mw.dn?mw.dsum/mw.dn:null,max:mw.max}:null};
+  }
+};
+doReset();
+})();
+</script>

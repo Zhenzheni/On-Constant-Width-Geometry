@@ -1,0 +1,194 @@
+<title>Superfluid Gate</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#f4f1ea;--panel:#ffffff;--fg:#1c2127;--mute:#5d6671;--line:#d8d2c6;--plus:#c2410c;--minus:#1d4ed8;--accent:#0f766e;--yes:#0f766e;--no:#b45309;--core:#1c2127}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161b;--panel:#1b2027;--fg:#e8e6e1;--mute:#9aa3ae;--line:#2e353f;--plus:#fb923c;--minus:#60a5fa;--accent:#2dd4bf;--yes:#2dd4bf;--no:#f59e0b;--core:#e8e6e1;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12161b;--panel:#1b2027;--fg:#e8e6e1;--mute:#9aa3ae;--line:#2e353f;--plus:#fb923c;--minus:#60a5fa;--accent:#2dd4bf;--yes:#2dd4bf;--no:#f59e0b;--core:#e8e6e1;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1000px;margin:0 auto;display:grid;gap:16px}
+h1{font:600 24px/1.2 "IBM Plex Sans",system-ui,sans-serif;margin:0;text-wrap:balance}
+h2{font:600 12px/1 "IBM Plex Sans",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:0 0 10px}
+.sub{color:var(--mute);margin:4px 0 0;max-width:68ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+@media(max-width:780px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+canvas#cg{width:100%;aspect-ratio:1/1;display:block;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+label{display:grid;grid-template-columns:7.2em 1fr 3em;gap:8px;align-items:center;font-size:13px;margin:7px 0}
+label b{font-weight:500}
+input[type=range]{width:100%;accent-color:var(--accent)}
+output{font-variant-numeric:tabular-nums;color:var(--mute);text-align:right}
+select{font:inherit;font-size:13px;padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);min-width:0;width:100%;grid-column:2/4}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+button{font:inherit;font-size:13px;padding:6px 12px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.pri{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:500}
+.ro{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12.5px;line-height:1.7;margin:0;white-space:pre-wrap}
+.k{display:inline-block;padding:0 6px;border-radius:4px;border:1px solid var(--line);font-size:11px;color:var(--mute)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;font-size:13px;width:100%;min-width:480px}
+th,td{padding:6px 8px;text-align:center;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--mute)}
+td.yes{color:var(--yes);font-weight:600}td.no{color:var(--no)}
+ul{margin:0;padding-left:18px}li{margin:4px 0}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin-top:8px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid;margin-right:5px;vertical-align:-1px}
+.snaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.snaps figure{margin:0;min-width:0}
+.snaps img{width:100%;display:block;border-radius:6px;border:1px solid var(--line)}
+.snaps figcaption{font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.35}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<div class="wrap">
+<div><h1>Superfluid Gate</h1>
+<p class="sub">A vortex dipole (a + and a − vortex that travel together) in a 2D Gross–Pitaevskii superfluid, sent at the gap between two fixed cores. Does it get through, what do the waves do afterwards, and can a dipole re-form somewhere else?</p></div>
+<div class="grid">
+<div class="card"><canvas id="cg"></canvas>
+<div class="leg"><span><span class="dot" style="border-color:var(--plus)"></span>+ vortex</span><span><span class="dot" style="border-color:var(--minus)"></span>− vortex</span><span>dark: cores</span><span id="lgv">orange: density above rest, blue: below</span><span>bar: 10 healing lengths</span></div></div>
+<div style="display:grid;gap:16px;align-content:start;min-width:0">
+<div class="card"><h2>Controls</h2>
+<label><b>Core shape</b><select id="gs"><option value="D">disc</option><option value="V" selected>Reuleaux, vertex facing gap</option><option value="S">Reuleaux, arc facing gap</option></select></label>
+<label><b>Gap g</b><input id="gg" type="range" min="6" max="16" step="1" value="12"><output id="ogg"></output></label>
+<label><b>Dipole width</b><input id="gd" type="range" min="3" max="6" step="0.5" value="4"><output id="ogd"></output></label>
+<label><b>Speed</b><input id="gsp" type="range" min="2" max="40" step="1" value="12"><output id="ogsp"></output></label>
+<label><b>Resolution</b><select id="gr"><option value="128" selected>128 × 128 (fast)</option><option value="256">256 × 256 (fine, about 8× slower)</option></select></label>
+<div class="chk"><input id="keep" type="checkbox" checked><span>keep running after the verdict (watch the waves)</span></div>
+<div class="row"><button id="grun" class="pri">Run</button><button id="grst">Reset</button><button id="gcap">Capture</button></div></div>
+<div class="card"><h2>View</h2>
+<label><b>Show</b><select id="gv"><option value="ripple" selected>ripples (density − rest)</option><option value="density">density</option><option value="phase">phase</option></select></label>
+<label><b>Ripple gain</b><input id="gga" type="range" min="1" max="80" step="1" value="20"><output id="ogga"></output></label>
+<div class="chk"><input id="auto" type="checkbox" checked><span>auto gain (keeps fading waves visible)</span></div>
+<div class="chk"><input id="trl" type="checkbox" checked><span>vortex trails</span></div></div>
+</div></div>
+<div class="grid">
+<div class="card"><h2>Readout</h2><p class="ro" id="gro"></p></div>
+<div class="card"><h2>What happens to the vortices</h2><p class="ro" id="gev"></p></div>
+</div>
+<div class="card"><h2>Captures</h2><p class="sub" style="margin:0 0 10px;font-size:13px">Capture stores the current frame here (and tries to copy it to the clipboard). Press and hold or right-click a frame to save it.</p><div class="snaps" id="snaps"></div></div>
+<div class="card"><h2>Sweep: smallest gap that lets the dipole through</h2>
+<p class="sub" style="margin:0 0 10px;font-size:13px">Runs each shape at gaps 8, 9, 10 … in turn and stops at the first success (the offline scans showed transmission is monotone in the gap). Takes roughly one to two minutes in all; the canvas shows the current run. Uses the dipole width set above and the fast grid.</p>
+<div class="tw"><table id="tb"><thead><tr><th>Core shape</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>13</th><th>14</th><th>smallest</th></tr></thead>
+<tbody>
+<tr id="rD"><td>disc</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="sm">–</td></tr>
+<tr id="rV"><td>Reuleaux, vertex facing</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="sm">–</td></tr>
+<tr id="rS"><td>Reuleaux, arc facing</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="sm">–</td></tr>
+</tbody></table></div>
+<div class="row"><button id="gsw" class="pri">Run sweep</button><button id="gstop">Stop</button></div>
+<p class="sub" style="margin:10px 0 0;font-size:13px"><span class="k">computed, offline</span> validated runs on a finer grid (dx = 0.25, dipole width 4): smallest transmitting gap disc 10, vertex-facing Reuleaux 9, arc-facing Reuleaux 10. The fast grid here uses dx = 0.5; in headless tests every threshold sits exactly one step higher (disc 11, vertex-facing 10, arc-facing 11), so the ordering is the same and the offset is uniform.</p></div>
+<div class="grid">
+<div class="card"><h2>What you are seeing</h2>
+<ul><li>The cores are potential barriers (height 10, sound speed 1, healing length 1). Both cores have the same area, 28.3.</li>
+<li>The dipole drifts toward +x on its own. Its vortices are pulled toward the nearest wall by their mirror images, so a narrow gap pulls them apart into the walls, where they vanish.</li>
+<li>The fuzzy rings are sound (density waves). The dipole radiates some as it is released, and the vortices release a burst when a wall absorbs them. The box edges wrap around, so the waves come back from the other side.</li></ul></div>
+<div class="card"><h2>Model and limits</h2>
+<ul><li><span class="k">assumed</span> 2D, mean-field Gross–Pitaevskii, split-step Fourier, box 64 × 64, periodic edges with image vortices in the starting phase. Fast grid: dx 0.5, dt 0.04. Fine grid: dx 0.25, dt 0.01.</li>
+<li><span class="k">computed</span> survey, 49 runs on the fast grid (3 shapes, gaps 6 to 12, widths 3 to 5, up to t = 350 to 400) and 3 on the fine grid: no dipole re-formed after being absorbed. Three "RE-FORMED" flags at width 3 on the fast grid were a resolution artifact (the pair shrank to about one grid cell and dropped out of detection); on the fine grid the same runs lose nothing. <span class="k">open</span> dipole widths other than 4 are untested offline.</li>
+<li><span class="k">assumed</span> two parallel cores stand in for the three-fold opening of the structure. No quantum fluctuations, so no true vortex tunneling; 3D not built.</li></ul></div>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+const GL=64,GV0=10,SR=6.334;
+let GN,gdx,NN,LOGN,GDT,GW,gx,kk,K2,kinC,kinS,imK,bitrev,cosT,sinT,tr,ti,re,im,V,off,xo,img;
+function initGrid(n){GN=n;LOGN=Math.round(Math.log2(n));gdx=GL/GN;NN=GN*GN;GDT=n===128?0.04:0.01;GW=n===128?0.6:0.35;
+ gx=new Float64Array(GN);for(let i=0;i<GN;i++)gx[i]=(i-GN/2)*gdx;
+ kk=new Float64Array(GN);for(let i=0;i<GN;i++){const m=i<GN/2?i:i-GN;kk[i]=2*Math.PI*m/GL}
+ K2=new Float64Array(NN);kinC=new Float64Array(NN);kinS=new Float64Array(NN);imK=new Float64Array(NN);
+ for(let i=0;i<GN;i++)for(let j=0;j<GN;j++){const p=i*GN+j;K2[p]=kk[i]*kk[i]+kk[j]*kk[j];kinC[p]=Math.cos(.5*GDT*K2[p]);kinS[p]=-Math.sin(.5*GDT*K2[p]);imK[p]=Math.exp(-.5*GDT*K2[p])}
+ bitrev=new Uint16Array(GN);for(let i=0;i<GN;i++){let r=0,x=i;for(let b=0;b<LOGN;b++){r=(r<<1)|(x&1);x>>=1}bitrev[i]=r}
+ cosT=new Float64Array(GN/2);sinT=new Float64Array(GN/2);for(let k=0;k<GN/2;k++){cosT[k]=Math.cos(2*Math.PI*k/GN);sinT[k]=Math.sin(2*Math.PI*k/GN)}
+ tr=new Float64Array(GN);ti=new Float64Array(GN);re=new Float64Array(NN);im=new Float64Array(NN);V=new Float64Array(NN);
+ off=document.createElement('canvas');off.width=GN;off.height=GN;xo=off.getContext('2d');img=xo.createImageData(GN,GN)}
+function line(re,im,off,st,inv){for(let i=0;i<GN;i++){const p=off+bitrev[i]*st;tr[i]=re[p];ti[i]=im[p]}
+ for(let len=2;len<=GN;len<<=1){const h=len>>1,step=GN/len;for(let s=0;s<GN;s+=len)for(let k=0;k<h;k++){const c=cosT[k*step],sn=inv?sinT[k*step]:-sinT[k*step],a=s+k,b=a+h,xr=tr[b]*c-ti[b]*sn,xi=tr[b]*sn+ti[b]*c;tr[b]=tr[a]-xr;ti[b]=ti[a]-xi;tr[a]+=xr;ti[a]+=xi}}
+ const sc=inv?1/GN:1;for(let i=0;i<GN;i++){const p=off+i*st;re[p]=tr[i]*sc;im[p]=ti[i]*sc}}
+function fft2(re,im,inv){for(let i=0;i<GN;i++)line(re,im,i*GN,1,inv);for(let j=0;j<GN;j++)line(re,im,j,GN,inv)}
+let t=0,TEND=120,running=false,vl=[],done=false,verdict='',ok=false,shape='V',gap=12,dw=4,sweeping=false;
+let prevCount=-1,lastStable=[],events=[],lostBefore=false,gainS=20,lastLog='';
+const trail=document.createElement('canvas');trail.width=trail.height=512;const tx=trail.getContext('2d');
+function half(dt2,imag){for(let p=0;p<NN;p++){const n=re[p]*re[p]+im[p]*im[p],a=dt2*(V[p]+n-1);if(imag){const f=Math.exp(-a);re[p]*=f;im[p]*=f}else{const c=Math.cos(a),s=-Math.sin(a),r=re[p]*c-im[p]*s;im[p]=re[p]*s+im[p]*c;re[p]=r}}}
+function kin(imag){fft2(re,im,false);if(imag){for(let p=0;p<NN;p++){re[p]*=imK[p];im[p]*=imK[p]}}else{for(let p=0;p<NN;p++){const r=re[p]*kinC[p]-im[p]*kinS[p];im[p]=re[p]*kinS[p]+im[p]*kinC[p];re[p]=r}}fft2(re,im,true)}
+function step(){half(GDT/2);kin(false);half(GDT/2);t+=GDT}
+const thf=(x,w)=>0.5*(1-Math.tanh(x/w));
+function build(s,g){const e={D:3.0,V:SR/Math.sqrt(3),S:SR-SR/Math.sqrt(3)}[s],c=e+g/2;V.fill(0);
+ const add=(cy,ph0)=>{for(let i=0;i<GN;i++)for(let j=0;j<GN;j++){let m;
+  if(s==='D')m=thf(Math.hypot(gx[i],gx[j]-cy)-3,GW);else{m=1;for(let k=0;k<3;k++){const a=ph0+2*Math.PI*k/3,vx=SR/Math.sqrt(3)*Math.cos(a),vy=cy+SR/Math.sqrt(3)*Math.sin(a);m*=thf(Math.hypot(gx[i]-vx,gx[j]-vy)-SR,GW)}}V[i*GN+j]+=GV0*m}};
+ if(s==='D'){add(c);add(-c)}else if(s==='V'){add(c,-Math.PI/2);add(-c,Math.PI/2)}else{add(c,Math.PI/2);add(-c,-Math.PI/2)}}
+const wrap=a=>a-2*Math.PI*Math.round(a/(2*Math.PI));
+function setup(s,g,d){build(s,g);const ph=new Float64Array(NN),am=new Float64Array(NN).fill(1),hw=d/2;
+ for(let mx=-1;mx<=1;mx++)for(let my=-1;my<=1;my++)for(const [vy,sg] of [[hw,1],[-hw,-1]]){const vx0=-18+64*mx,vy0=vy+64*my;
+  for(let i=0;i<GN;i++)for(let j=0;j<GN;j++){const dx=gx[i]-vx0,dy=gx[j]-vy0,r2=dx*dx+dy*dy,p=i*GN+j;am[p]*=Math.sqrt(r2/(r2+2));ph[p]+=sg*Math.atan2(dy,dx)}}
+ for(let j=0;j<GN;j++){const J=wrap(ph[j]-ph[(GN-1)*GN+j]);for(let i=0;i<GN;i++)ph[i*GN+j]+=i/GN*J}
+ for(let p=0;p<NN;p++){re[p]=am[p]*Math.cos(ph[p]);im[p]=am[p]*Math.sin(ph[p])}
+ const th0=new Float64Array(NN);for(let p=0;p<NN;p++)th0[p]=Math.atan2(im[p],re[p]);
+ const nrel=Math.round(4.8/GDT);for(let it=0;it<nrel;it++){half(GDT/2,true);kin(true);half(GDT/2,true);for(let p=0;p<NN;p++){const a=Math.hypot(re[p],im[p]);re[p]=a*Math.cos(th0[p]);im[p]=a*Math.sin(th0[p])}}
+ t=0;TEND=30*d;done=false;verdict='';ok=false;vl=vort();prevCount=vl.length;lastStable=vl.slice();events=[];lostBefore=false;lastLog='';tx.clearRect(0,0,512,512)}
+function vort(){const out=[],at=(i,j)=>((i+GN)%GN)*GN+((j+GN)%GN),ph=new Float64Array(NN),n=new Float64Array(NN);
+ for(let p=0;p<NN;p++){ph[p]=Math.atan2(im[p],re[p]);n[p]=re[p]*re[p]+im[p]*im[p]}
+ for(let i=0;i<GN;i++)for(let j=0;j<GN;j++){const a=at(i,j),b=at(i+1,j),c=at(i+1,j+1),d=at(i,j+1);
+  const w=Math.round((wrap(ph[b]-ph[a])+wrap(ph[c]-ph[b])+wrap(ph[d]-ph[c])+wrap(ph[a]-ph[d]))/(2*Math.PI));
+  if(w!==0&&(n[a]+n[b]+n[c]+n[d])/4<0.7&&Math.max(V[a],V[b],V[c],V[d])<0.05)out.push([gx[i]+gdx/2,gx[j]+gdx/2,w])}
+ return out}
+function judge(){vl=vort();const tp=vl.some(v=>v[2]>0&&v[0]>6),tm=vl.some(v=>v[2]<0&&v[0]>6);ok=tp&&tm;done=true;verdict=ok?'THROUGH: a + and a − vortex are past the cores':'STOPPED: no vortex pair past the cores (absorbed by the walls)'}
+function logEv(kind,list){const tag=kind==='new'&&lostBefore?'RE-FORMED':kind==='new'?'new':'lost';if(kind==='lost')lostBefore=true;
+ events.push({t,kind:tag,n:list.length,pos:list.slice(0,2).map(v=>[+v[0].toFixed(1),+v[1].toFixed(1),v[2]])})}
+function track(){vl=vort();const n=vl.length;
+ if(n===prevCount){const a=lastStable,b=vl,far=(u,v)=>Math.hypot(u[0]-v[0],u[1]-v[1])>2.5;
+  if(b.length>a.length){const nw=b.filter(v=>a.every(u=>far(u,v)));if(nw.length)logEv('new',nw)}
+  else if(b.length<a.length){const lo=a.filter(u=>b.every(v=>far(u,v)));if(lo.length)logEv('lost',lo)}
+  lastStable=b.slice()}
+ prevCount=n;for(const v of vl){tx.globalAlpha=.75;tx.fillStyle=v[2]>0?css('--plus'):css('--minus');tx.beginPath();tx.arc((v[0]+GL/2)*8,(GL/2-v[1])*8,2.2,0,6.283);tx.fill()}}
+const cg=$('cg'),xg=cg.getContext('2d');
+function rgb(v){const c=document.createElement('canvas').getContext('2d');c.fillStyle=css(v);const s=c.fillStyle;if(s[0]==='#')return[parseInt(s.slice(1,3),16),parseInt(s.slice(3,5),16),parseInt(s.slice(5,7),16)];const m=s.match(/\d+/g);return m?m.slice(0,3).map(Number):[128,128,128]}
+function hue(h){const f=(n)=>{const k=(n+h*6)%6;return Math.max(0,Math.min(1,Math.min(k,4-k)))};return[255*(.25+.6*f(5)),255*(.25+.6*f(3)),255*(.25+.6*f(1))]}
+function drawG(){const dpr=devicePixelRatio||1,w=cg.clientWidth;if(cg.width!==Math.round(w*dpr)){cg.width=Math.round(w*dpr);cg.height=Math.round(w*dpr)}
+ const view=$('gv').value,bg=rgb('--bg'),cr=rgb('--core'),ac=rgb('--accent'),pl=rgb('--plus'),mi=rgb('--minus');let gain=+$('gga').value;
+ if(view==='ripple'){if($('auto').checked){const hb=new Uint32Array(150);let tot=0;for(let p=0;p<NN;p++){if(V[p]<0.05){const d=Math.abs(re[p]*re[p]+im[p]*im[p]-1);if(d<0.3){hb[Math.floor(d/0.002)]++;tot++}}}let acc=0,m=0.004;for(let b=0;b<150;b++){acc+=hb[b];if(acc>=0.97*tot){m=(b+1)*0.002;break}}gainS=0.85*gainS+0.15*Math.min(300,0.8/Math.max(0.004,m));gain=gainS;$('ogga').textContent='×'+gain.toFixed(0)}else{gainS=gain;$('ogga').textContent='×'+gain}}else $('ogga').textContent=$('auto').checked?'auto':'×'+gain;
+ for(let i=0;i<GN;i++)for(let j=0;j<GN;j++){const p=i*GN+j,q=((GN-1-j)*GN+i)*4,n=re[p]*re[p]+im[p]*im[p],vo=Math.min(1,V[p]/6);let R,G,B;
+  if(view==='ripple'){const d=(n-1)*gain,a=Math.min(1,Math.abs(d)),c=d>0?pl:mi;R=bg[0]*(1-a)+c[0]*a;G=bg[1]*(1-a)+c[1]*a;B=bg[2]*(1-a)+c[2]*a}
+  else if(view==='phase'){const h=(Math.atan2(im[p],re[p])+Math.PI)/(2*Math.PI),c=hue(h),a=Math.min(1,n);R=bg[0]*(1-a)+c[0]*a;G=bg[1]*(1-a)+c[1]*a;B=bg[2]*(1-a)+c[2]*a}
+  else{const a=Math.max(0,Math.min(1,n))*0.85;R=bg[0]*(1-a)+ac[0]*a;G=bg[1]*(1-a)+ac[1]*a;B=bg[2]*(1-a)+ac[2]*a}
+  img.data[q]=R*(1-vo)+cr[0]*vo;img.data[q+1]=G*(1-vo)+cr[1]*vo;img.data[q+2]=B*(1-vo)+cr[2]*vo;img.data[q+3]=255}
+ xo.putImageData(img,0,0);xg.setTransform(1,0,0,1,0,0);xg.fillStyle=css('--bg');xg.fillRect(0,0,cg.width,cg.height);xg.imageSmoothingEnabled=true;xg.drawImage(off,0,0,cg.width,cg.height);
+ if($('trl').checked){xg.globalAlpha=1;xg.drawImage(trail,0,0,cg.width,cg.height)}
+ const s=cg.width/GL,X=x=>(x+GL/2)*s,Y=y=>(GL/2-y)*s;
+ for(const v of vl){xg.beginPath();xg.arc(X(v[0]),Y(v[1]),Math.max(4,s*0.9),0,6.283);xg.lineWidth=2*dpr;xg.strokeStyle=v[2]>0?css('--plus'):css('--minus');xg.stroke()}
+ xg.strokeStyle=css('--fg');xg.lineWidth=2*dpr;xg.beginPath();xg.moveTo(X(-30),Y(-29));xg.lineTo(X(-20),Y(-29));xg.stroke();
+ $('lgv').textContent=view==='ripple'?'orange: density above rest, blue: below':view==='phase'?'colour: phase of the field':'bright: condensate';
+ const msg=sweeping?'sweeping…':(done?verdict:(running?'running…':'press Run'));
+ $('gro').textContent=`t = ${t.toFixed(1)}  (verdict at ${TEND.toFixed(0)})\ngrid ${GN} x ${GN}\nvortices found  ${vl.length}${vl.length?'  (x: '+vl.slice(0,2).map(v=>v[0].toFixed(1)).join(', ')+')':''}\nshape ${({D:'disc',V:'vertex facing',S:'arc facing'})[shape]}, gap ${gap}, width ${dw}\n${msg}`;
+ const lg=events.length?events.slice(-9).map(e=>`t=${e.t.toFixed(0).padStart(3)}  ${e.kind} ${e.n} at ${e.pos.map(p=>'('+p[0]+', '+p[1]+')').join(' ')}`).join('\n'):'(nothing yet: 2 vortices, the starting dipole)';
+ if(lg!==lastLog){$('gev').textContent=lg;lastLog=lg}}
+function reset(){running=false;$('grun').textContent='Run';setup(shape,gap,dw);drawG()}
+function frame(){if(running&&!sweeping){const n=+$('gsp').value,ck=Math.round(1.0/GDT);for(let i=0;i<n;i++){step();if(Math.round(t/GDT)%ck===0)track()}
+ if(!done&&t>=TEND){judge()}if(done&&!$('keep').checked){running=false;$('grun').textContent='Run'}}drawG();requestAnimationFrame(frame)}
+$('gs').onchange=e=>{if(sweeping)return;shape=e.target.value;reset()};
+$('gg').oninput=e=>{if(sweeping)return;gap=+e.target.value;$('ogg').textContent=gap;reset()};
+$('gd').oninput=e=>{if(sweeping)return;dw=+e.target.value;$('ogd').textContent=dw;reset()};
+$('gsp').oninput=e=>{$('ogsp').textContent=e.target.value};
+$('gr').onchange=e=>{if(sweeping)return;initGrid(+e.target.value);reset()};
+$('grun').onclick=()=>{if(sweeping)return;if(done&&!running&&!$('keep').checked)reset();running=!running;$('grun').textContent=running?'Pause':'Run'};
+$('grst').onclick=()=>{if(!sweeping)reset()};
+const snaps=[];
+$('gcap').onclick=()=>{drawG();const cap=`${({D:'disc',V:'vertex facing',S:'arc facing'})[shape]}, gap ${gap}, width ${dw}, t = ${t.toFixed(0)}, ${$('gv').value}, ${GN}²`;
+ try{cg.toBlob(b=>{if(b&&navigator.clipboard&&window.ClipboardItem)navigator.clipboard.write([new ClipboardItem({'image/png':b})]).catch(()=>{})})}catch(e){}
+ snaps.unshift({url:cg.toDataURL('image/png'),cap});if(snaps.length>12)snaps.pop();
+ const box=$('snaps');box.textContent='';for(const s of snaps){const f=document.createElement('figure'),i=document.createElement('img'),c=document.createElement('figcaption');i.src=s.url;i.alt=s.cap;c.textContent=s.cap;f.append(i,c);box.append(f)}};
+const GAPS=[8,9,10,11,12,13,14],ROWS={D:'rD',V:'rV',S:'rS'};
+function clearTable(){for(const r of Object.values(ROWS)){const tds=$(r).querySelectorAll('td');for(let i=1;i<=7;i++){tds[i].textContent='';tds[i].className=''}tds[8].textContent='–';tds[8].className='sm'}}
+$('gstop').onclick=()=>{sweeping=false};
+$('gsw').onclick=async()=>{if(sweeping)return;if(GN!==128){$('gr').value='128';initGrid(128)}sweeping=true;running=false;$('grun').textContent='Run';clearTable();
+ for(const s of ['D','V','S']){shape=s;$('gs').value=s;const tds=$(ROWS[s]).querySelectorAll('td');let found=null;
+  for(let gi=0;gi<GAPS.length&&sweeping;gi++){gap=GAPS[gi];$('gg').value=gap;$('ogg').textContent=gap;setup(s,gap,dw);
+   while(t<TEND&&sweeping){for(let i=0;i<30&&t<TEND;i++)step();vl=vort();drawG();await new Promise(r=>requestAnimationFrame(r))}
+   if(!sweeping)break;judge();tds[gi+1].textContent=ok?'yes':'no';tds[gi+1].className=ok?'yes':'no';if(ok){found=gap;break}}
+  if(!sweeping)break;tds[8].textContent=found===null?'> 14':String(found);tds[8].className=found===null?'':'yes'}
+ sweeping=false;drawG()};
+$('ogg').textContent=gap;$('ogd').textContent=dw;$('ogsp').textContent=$('gsp').value;
+window._gp={run:(s,g,d)=>{shape=s;gap=g;dw=d||4;setup(s,g,dw);const t0=performance.now();while(t<TEND)step();judge();return{v:verdict,ok,n:vl.length,ms:performance.now()-t0,vl:vl.slice(0,4)}},
+ trace:(s,g,d,Tmax)=>{shape=s;gap=g;dw=d||4;setup(s,g,dw);const ck=Math.round(1.0/GDT),cnt=[];let v0=false;while(t<Tmax){step();if(Math.round(t/GDT)%ck===0){track();cnt.push(vl.length)}if(!done&&t>=TEND)judge()}return{ok,events,cnt:cnt.filter((_,i)=>i%10===0),final:vl.slice(0,6)}},
+ grid:n=>{initGrid(n)}};
+initGrid(128);reset();requestAnimationFrame(frame);
+</script>

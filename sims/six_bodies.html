@@ -1,0 +1,227 @@
+<title>Six Bodies</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#f6f5f1;--panel:#ffffff;--fg:#1d2327;--mut:#5d686e;--line:#d9d6cc;--pos:#d6452f;--neg:#1b7f9a;--neu:#a8a291;--acc:#1fb5a6;--box:#8a8777}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161a;--panel:#1a2026;--fg:#e7eaec;--mut:#98a3aa;--line:#2c353d;--pos:#ff7a63;--neg:#4fc3de;--neu:#8f8a79;--acc:#3ed5c5;--box:#6f6c5f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12161a;--panel:#1a2026;--fg:#e7eaec;--mut:#98a3aa;--line:#2c353d;--pos:#ff7a63;--neg:#4fc3de;--neu:#8f8a79;--acc:#3ed5c5;--box:#6f6c5f;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding-block:14px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1000px;margin:0 auto;display:grid;gap:12px}
+h1{font-size:20px;margin:0}
+.sub{color:var(--mut);margin:2px 0 0}
+#stage{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);aspect-ratio:4/3;max-height:68vh;width:100%;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+#tags{position:absolute;inset:0;pointer-events:none;z-index:3}
+.tag{position:absolute;transform:translate(-50%,-50%);font:600 11px system-ui,sans-serif;padding:1px 5px;border-radius:9px;background:var(--panel);border:1px solid var(--line);color:var(--fg);white-space:nowrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.row label{display:flex;gap:6px;align-items:center;color:var(--mut);font-size:13px}
+button,select,input[type=number]{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:4px 9px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+input[type=range]{width:120px;min-width:0}
+.chg{display:flex;gap:6px;align-items:center}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.k{color:var(--mut);font-size:12px}.v{font-variant-numeric:tabular-nums;font-size:16px;font-weight:600}
+.notes{font-size:13px;color:var(--mut)}.notes b{color:var(--fg)}
+.notes ul{margin:6px 0 0;padding-left:18px}
+</style>
+<div class="wrap">
+<div><h1>Six Bodies</h1><p class="sub">Six copies of the four-ball core in a closed box. Charges sit at the centres; contact is a soft penalty on the real surface.</p></div>
+<div id="stage"><canvas id="cv"></canvas><div id="tags"></div></div>
+<div class="card"><div class="row">
+<button id="play">Pause</button><button id="rst">New start</button>
+<label>seed <input id="seed" type="number" value="1" min="1" max="9999" style="width:72px"></label>
+<label>speed <select id="spd"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select></label>
+<label>charge strength <input id="K" type="range" min="0" max="4" step="0.1" value="1.5"><span id="Kv">1.5</span></label>
+<label>contact damping <input id="CD" type="range" min="0" max="8" step="0.5" value="2"><span id="CDv">2</span></label>
+<label>zoom <input id="zm" type="range" min="4" max="14" step="0.1" value="8.2"></label>
+<label><input id="tr" type="checkbox"> trails</label>
+</div>
+<div class="row" id="chrow" style="margin-top:8px"></div></div>
+<div class="grid card" id="out"></div>
+<div class="card notes"><b>What is assumed here, not derived.</b>
+<ul>
+<li>Bodies: the Reuleaux-tetrahedron core, edge 1, mass 1, isotropic inertia 0.0916. Six bodies, two each of + (a), − (b), 0 (c), chosen by me.</li>
+<li>Charge: a point charge at each centroid, softened Coulomb, K and the 0.3 softening are free choices. Neutral bodies feel contact only.</li>
+<li>Contact: 160 points on each surface test against the other body's four balls; penalty stiffness 400 with damping. Overlaps stay under about 4% of the body width. Damping removes energy, so charged bodies can settle into permanent contact.</li>
+<li>Box: side 4, soft walls. No gravity, friction or drag.</li>
+</ul>
+<p style="margin:8px 0 0"><b>Declared comparison, 12 starts of 40 time units against the same starts with all charges off.</b> Opposite-charge pairs: mean distance 0.99 against 2.20 (positive control, attraction is built in). In contact (closest unlike pair within 1.1) for 99.7% of the time against 16%. The two + and the two − also end closer (1.40 and 1.38 against 2.16 and 2.08), which follows from both being pulled to the same partners. Charged to neutral and neutral to neutral distances did not change (|d| below 0.6). How the best-aligned vertex points at the partner fell from 0.73 to 0.52, my reading: touching pairs sit face or edge toward each other, not vertex first. Seven comparisons, five over |d| ≥ 1, about 0.1 expected by chance, but four of the five follow directly from the attraction.</p>
+<p style="margin:8px 0 0"><b>Exploratory, not counted:</b> in all 12 starts every unlike pair ended touching (a cluster of the four charged bodies), and the two neutrals stayed free in 21 of 24 cases. Whether that is special to this shape is untested; a sphere control is the check.</p></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>// Six rigid core bodies in a box. s=1 edge, mass 1. All forces are declared assumptions (see prereg file).
+(function(root){
+const K4=Math.SQRT2/4;
+const CEN=[[K4,K4,K4],[K4,-K4,-K4],[-K4,K4,-K4],[-K4,-K4,K4]];
+const IN=0.0916, NP=160;
+function mul32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function radial(n){let r=1e9;for(const c of CEN){const a=n[0]*c[0]+n[1]*c[1]+n[2]*c[2];const q=a+Math.sqrt(a*a-0.375+1);if(q<r)r=q}return r}
+function fibdirs(N){const o=[];const ga=Math.PI*(3-Math.sqrt(5));for(let i=0;i<N;i++){const z=1-2*(i+.5)/N,r=Math.sqrt(1-z*z),t=ga*i;o.push([r*Math.cos(t),r*Math.sin(t),z])}return o}
+const DIRS=fibdirs(NP), PTS=DIRS.map(d=>{const r=radial(d);return[d[0]*r,d[1]*r,d[2]*r]});
+function qmat(q){const[w,x,y,z]=q;return[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y),2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x),2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]}
+function make(seed,charges,opt){
+  opt=Object.assign({K:1.5,eps:0.3,kc:400,cd:2,kw:400,L:4,dt:1/480,v0:1.0,w0:1.0},opt||{});
+  const rnd=mul32(seed);const N=charges.length;const B=[];
+  const H=opt.L/2-0.7;
+  for(let i=0;i<N;i++){
+    let p,ok;let tries=0;
+    do{p=[(rnd()*2-1)*H,(rnd()*2-1)*H,(rnd()*2-1)*H];ok=B.every(b=>Math.hypot(b.x[0]-p[0],b.x[1]-p[1],b.x[2]-p[2])>1.4);tries++}while(!ok&&tries<2000);
+    let q=[rnd()-.5,rnd()-.5,rnd()-.5,rnd()-.5];let m=Math.hypot(...q);q=q.map(v=>v/m);
+    const dv=[rnd()-.5,rnd()-.5,rnd()-.5],dm=Math.hypot(...dv)||1;
+    const dw=[rnd()-.5,rnd()-.5,rnd()-.5],dwm=Math.hypot(...dw)||1;
+    B.push({x:p,q,v:dv.map(a=>a/dm*opt.v0),w:dw.map(a=>a/dwm*opt.w0),Q:charges[i],F:[0,0,0],T:[0,0,0],R:null});
+  }
+  return {B,opt,t:0,ovl:0};
+}
+function forces(S){
+  const{B,opt}=S;const N=B.length;
+  for(const b of B){b.F=[0,0,0];b.T=[0,0,0];b.R=qmat(b.q)}
+  for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){
+    const qq=B[i].Q*B[j].Q;if(!qq)continue;
+    const d=[B[j].x[0]-B[i].x[0],B[j].x[1]-B[i].x[1],B[j].x[2]-B[i].x[2]];
+    const r2=d[0]*d[0]+d[1]*d[1]+d[2]*d[2]+opt.eps*opt.eps;
+    const f=opt.K*qq/(r2*Math.sqrt(r2)); // positive = repulsion: j pushed along +d
+    for(let k=0;k<3;k++){B[j].F[k]+=f*d[k];B[i].F[k]-=f*d[k]}
+  }
+  // world sample points and velocities
+  let ovl=0;
+  for(let i=0;i<N;i++){
+    const bi=B[i],R=bi.R;
+    for(let p=0;p<NP;p++){
+      const s=PTS[p];
+      const wp=[R[0]*s[0]+R[1]*s[1]+R[2]*s[2]+bi.x[0],R[3]*s[0]+R[4]*s[1]+R[5]*s[2]+bi.x[1],R[6]*s[0]+R[7]*s[1]+R[8]*s[2]+bi.x[2]];
+      // walls
+      for(let a=0;a<3;a++){const e=wp[a]-opt.L/2;if(e>0){bi.F[a]-=opt.kw*e;addT(bi,wp,a,-opt.kw*e)}const e2=-opt.L/2-wp[a];if(e2>0){bi.F[a]+=opt.kw*e2;addT(bi,wp,a,opt.kw*e2)}}
+      for(let j=0;j<N;j++){if(j===i)continue;const bj=B[j];
+        const dx=wp[0]-bj.x[0],dy=wp[1]-bj.x[1],dz=wp[2]-bj.x[2];
+        if(dx*dx+dy*dy+dz*dz>0.64*0.64*1.0&&dx*dx+dy*dy+dz*dz>0.375+0.01&&Math.hypot(dx,dy,dz)>0.62)continue; // outside bounding sphere 0.612
+        const Rj=bj.R;
+        const qx=Rj[0]*dx+Rj[3]*dy+Rj[6]*dz,qy=Rj[1]*dx+Rj[4]*dy+Rj[7]*dz,qz=Rj[2]*dx+Rj[5]*dy+Rj[8]*dz;
+        let md=0,ci=0,cx=0,cy=0,cz=0;
+        for(let k=0;k<4;k++){const c=CEN[k];const ex=qx-c[0],ey=qy-c[1],ez=qz-c[2];const d=Math.sqrt(ex*ex+ey*ey+ez*ez);if(d>md){md=d;ci=k;cx=ex;cy=ey;cz=ez}}
+        if(md>=1)continue;
+        const depth=1-md;const nl=Math.hypot(cx,cy,cz)||1;cx/=nl;cy/=nl;cz/=nl;
+        const n=[Rj[0]*cx+Rj[1]*cy+Rj[2]*cz,Rj[3]*cx+Rj[4]*cy+Rj[5]*cz,Rj[6]*cx+Rj[7]*cy+Rj[8]*cz];
+        // point velocities
+        const ri=[wp[0]-bi.x[0],wp[1]-bi.x[1],wp[2]-bi.x[2]],rj=[wp[0]-bj.x[0],wp[1]-bj.x[1],wp[2]-bj.x[2]];
+        const vi=[bi.v[0]+bi.w[1]*ri[2]-bi.w[2]*ri[1],bi.v[1]+bi.w[2]*ri[0]-bi.w[0]*ri[2],bi.v[2]+bi.w[0]*ri[1]-bi.w[1]*ri[0]];
+        const vj=[bj.v[0]+bj.w[1]*rj[2]-bj.w[2]*rj[1],bj.v[1]+bj.w[2]*rj[0]-bj.w[0]*rj[2],bj.v[2]+bj.w[0]*rj[1]-bj.w[1]*rj[0]];
+        const vn=(vi[0]-vj[0])*n[0]+(vi[1]-vj[1])*n[1]+(vi[2]-vj[2])*n[2];
+        let f=opt.kc*depth-opt.cd*vn;if(f<0)f=0;
+        const F=[f*n[0],f*n[1],f*n[2]];
+        for(let a=0;a<3;a++){bi.F[a]+=F[a];bj.F[a]-=F[a]}
+        cross(ri,F,bi.T,1);cross(rj,F,bj.T,-1);
+        if(depth>ovl)ovl=depth;
+      }
+    }
+  }
+  S.ovl=Math.max(S.ovl*0.999,ovl);S.lastOvl=ovl;
+}
+function addT(b,wp,a,f){const r=[wp[0]-b.x[0],wp[1]-b.x[1],wp[2]-b.x[2]];const F=[0,0,0];F[a]=f;cross(r,F,b.T,1)}
+function cross(r,F,T,s){T[0]+=s*(r[1]*F[2]-r[2]*F[1]);T[1]+=s*(r[2]*F[0]-r[0]*F[2]);T[2]+=s*(r[0]*F[1]-r[1]*F[0])}
+function step(S){
+  const dt=S.opt.dt;forces(S);
+  for(const b of S.B){
+    for(let k=0;k<3;k++){b.v[k]+=b.F[k]*dt;b.x[k]+=b.v[k]*dt;b.w[k]+=b.T[k]/IN*dt}
+    const[w0,x0,y0,z0]=b.q,[wx,wy,wz]=b.w;
+    const dq=[0.5*dt*(-x0*wx-y0*wy-z0*wz),0.5*dt*(w0*wx+wy*z0-wz*y0),0.5*dt*(w0*wy+wz*x0-wx*z0),0.5*dt*(w0*wz+wx*y0-wy*x0)];
+    let q=[w0+dq[0],x0+dq[1],y0+dq[2],z0+dq[3]];const m=Math.hypot(...q);b.q=q.map(v=>v/m);
+  }
+  S.t+=dt;
+}
+function energy(S){let e=0;for(const b of S.B){e+=0.5*(b.v[0]**2+b.v[1]**2+b.v[2]**2)+0.5*IN*(b.w[0]**2+b.w[1]**2+b.w[2]**2)}
+  const{B,opt}=S;for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const qq=B[i].Q*B[j].Q;if(!qq)continue;const r=Math.sqrt((B[i].x[0]-B[j].x[0])**2+(B[i].x[1]-B[j].x[1])**2+(B[i].x[2]-B[j].x[2])**2+opt.eps**2);e+=opt.K*qq/r}return e}
+root.Six={make,step,energy,forces,PTS,CEN,radial,fibdirs,IN,qmat};
+if(typeof module!=='undefined')module.exports=root.Six;
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const CS={'+':1,'-':-1,'0':0},NAMES=['a1','a2','b1','b2','c1','c2'];
+let cfg=['+','+','-','-','0','0'],S,running=true,frames=0,boundT=0,totT=0;
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+const cv=$('cv'),stage=$('stage');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(40,1,.1,100);
+scene.add(new THREE.HemisphereLight(0xffffff,0x778899,.9));
+const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(3,5,4);scene.add(dl);
+const box=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(4,4,4)),new THREE.LineBasicMaterial({color:0x8a8777}));scene.add(box);
+// geometry of the core
+const base=new THREE.IcosahedronGeometry(1,4),pos=base.attributes.position;
+for(let i=0;i<pos.count;i++){const n=[pos.getX(i),pos.getY(i),pos.getZ(i)];const l=Math.hypot(...n);n[0]/=l;n[1]/=l;n[2]/=l;const r=Six.radial(n);pos.setXYZ(i,n[0]*r,n[1]*r,n[2]*r)}
+base.computeVertexNormals();
+const meshes=[],trails=[],tagEls=[];
+for(let i=0;i<6;i++){
+  const m=new THREE.Mesh(base,new THREE.MeshStandardMaterial({color:0x888888,roughness:.45,metalness:.05,transparent:true,opacity:.93}));
+  m.matrixAutoUpdate=true;scene.add(m);meshes.push(m);
+  for(const c of Six.CEN){const d=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),new THREE.MeshBasicMaterial({color:0xffffff}));d.position.set(c[0],c[1],c[2]);m.add(d)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(900),3));g.setDrawRange(0,0);
+  const t=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x888888}));t.frustumCulled=false;t.visible=false;scene.add(t);trails.push({line:t,n:0});
+  const el=document.createElement('div');el.className='tag';el.textContent=NAMES[i];$('tags').appendChild(el);tagEls.push(el);
+}
+function colours(){
+  const P=css('--pos'),N=css('--neg'),U=css('--neu');
+  for(let i=0;i<6;i++){const c=cfg[i]==='+'?P:cfg[i]==='-'?N:U;meshes[i].material.color.set(c);trails[i].line.material.color.set(c)}
+  box.material.color.set(css('--box'));
+  document.querySelectorAll('.dot').forEach((d,i)=>d.style.background=cfg[i]==='+'?P:cfg[i]==='-'?N:U);
+}
+// charge selectors
+const chrow=$('chrow');
+for(let i=0;i<6;i++){const w=document.createElement('span');w.className='chg';w.innerHTML='<span class="dot"></span><span>'+NAMES[i]+'</span><select><option value="+">+</option><option value="-">−</option><option value="0">0</option></select>';chrow.appendChild(w);
+  const sel=w.querySelector('select');sel.value=cfg[i];sel.onchange=()=>{cfg[i]=sel.value;S.B[i].Q=CS[cfg[i]];colours()}}
+function reset(){S=Six.make(+$('seed').value||1,cfg.map(c=>CS[c]),{K:+$('K').value,cd:+$('CD').value});boundT=0;totT=0;trails.forEach(t=>{t.n=0;t.line.geometry.setDrawRange(0,0)});Six.forces(S);colours()}
+// camera
+let th=0.7,ph=1.05;
+function setCam(){const r=+$('zm').value;cam.position.set(r*Math.sin(ph)*Math.sin(th),r*Math.cos(ph),r*Math.sin(ph)*Math.cos(th));cam.lookAt(0,0,0)}
+let drag=null;stage.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(!drag)return;th-=(e.clientX-drag[0])*.008;ph=Math.min(3,Math.max(.15,ph-(e.clientY-drag[1])*.008));drag=[e.clientX,e.clientY];setCam()});
+stage.addEventListener('pointerup',()=>drag=null);
+stage.addEventListener('wheel',e=>{e.preventDefault();const z=$('zm');z.value=Math.min(14,Math.max(4,+z.value+e.deltaY*.004));setCam()},{passive:false});
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',size);
+$('play').onclick=()=>{running=!running;$('play').textContent=running?'Pause':'Play'};
+$('rst').onclick=()=>{$('seed').value=Math.floor(Math.random()*9000)+1;reset()};
+$('seed').onchange=reset;
+$('K').oninput=()=>{$('Kv').textContent=$('K').value;S.opt.K=+$('K').value};
+$('CD').oninput=()=>{$('CDv').textContent=$('CD').value;S.opt.cd=+$('CD').value};
+$('zm').oninput=setCam;
+$('tr').onchange=()=>trails.forEach(t=>t.line.visible=$('tr').checked);
+const outs=[['pm','+ to − distance'],['pp','+ to + distance'],['mm','− to − distance'],['cn','charged to 0'],['nn','0 to 0'],['cl','closest + / − pair'],['bd','time in contact (+ / −)'],['ke','kinetic energy'],['ov','deepest overlap']];
+$('out').innerHTML=outs.map(o=>'<div><div class="k">'+o[1]+'</div><div class="v" id="o_'+o[0]+'">–</div></div>').join('');
+const dist=(i,j)=>Math.hypot(S.B[i].x[0]-S.B[j].x[0],S.B[i].x[1]-S.B[j].x[1],S.B[i].x[2]-S.B[j].x[2]);
+function readout(){
+  const idx=c=>[0,1,2,3,4,5].filter(i=>cfg[i]===c);const P=idx('+'),N=idx('-'),Z=idx('0');
+  const avg=(A,B,same)=>{let s=0,n=0;for(const a of A)for(const b of B){if(same&&b<=a)continue;s+=dist(a,b);n++}return n?(s/n).toFixed(2):'–'};
+  $('o_pm').textContent=avg(P,N);$('o_pp').textContent=avg(P,P,1);$('o_mm').textContent=avg(N,N,1);
+  $('o_cn').textContent=avg(P.concat(N),Z);$('o_nn').textContent=avg(Z,Z,1);
+  let best=1e9;for(const a of P)for(const b of N)best=Math.min(best,dist(a,b));
+  $('o_cl').textContent=best<1e9?best.toFixed(2):'–';
+  $('o_bd').textContent=totT>0&&best<1e9?Math.round(boundT/totT*100)+'%':'–';
+  let ke=0;for(const b of S.B)ke+=.5*(b.v[0]**2+b.v[1]**2+b.v[2]**2)+.5*Six.IN*(b.w[0]**2+b.w[1]**2+b.w[2]**2);
+  $('o_ke').textContent=ke.toFixed(2);$('o_ov').textContent=(S.ovl*100).toFixed(1)+'% of width';
+  return best;
+}
+function draw(){
+  const w=stage.clientWidth,h=stage.clientHeight,v=new THREE.Vector3();
+  for(let i=0;i<6;i++){const b=S.B[i],m=meshes[i];m.position.set(b.x[0],b.x[1],b.x[2]);m.quaternion.set(b.q[1],b.q[2],b.q[3],b.q[0]);
+    v.set(b.x[0],b.x[1],b.x[2]).project(cam);tagEls[i].style.left=((v.x+1)/2*w)+'px';tagEls[i].style.top=((1-v.y)/2*h)+'px';tagEls[i].style.display=v.z<1?'block':'none';
+    const t=trails[i];if(t.line.visible&&frames%2===0){const a=t.line.geometry.attributes.position.array;if(t.n<300){a.set(b.x,t.n*3);t.n++}else{a.copyWithin(0,3);a.set(b.x,897)}t.line.geometry.attributes.position.needsUpdate=true;t.line.geometry.setDrawRange(0,t.n)}}
+  renderer.render(scene,cam);
+}
+function loop(){
+  if(running){const n=8*(+$('spd').value);for(let i=0;i<n;i++)Six.step(S);if(frames%4===0){Six.forces(S)}}
+  frames++;
+  let best=1e9;if(frames%6===0){best=readout();if(running&&best<1e9){totT+=1;if(best<1.1)boundT+=1}}
+  draw();requestAnimationFrame(loop);
+}
+reset();size();setCam();colours();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',colours);
+new MutationObserver(colours).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+loop();
+window.__six={S:()=>S,reset,cfg};
+})();
+</script>

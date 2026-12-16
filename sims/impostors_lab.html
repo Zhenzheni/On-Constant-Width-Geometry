@@ -1,0 +1,348 @@
+<title>Impostors Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout concept: an observing bench. The image and measurement on the left, the four suspects with verdicts on the right, the observing dials and log below. */
+:root{--bg:#f3f5f7;--panel:#ffffff;--ink:#18212b;--mute:#566472;--rule:#d5dce2;--accent:#0b7f77;
+ --s1:#2a78d6;--s2:#eb6834;--n0:#dfe8f1;--n1:#184f95;--edge:rgba(24,33,43,.10);--flash:#0b7f77;--fake:#c2410c;
+ --ok:#1f7a4d;--cond:#8f6200;--chip:#e8edf1;--chip-on:#18212b;--chip-on-ink:#f3f5f7;--ana:#7a4fa0;--cmp:#0b7f77;
+ --f-sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--f-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1219;--panel:#121b25;--ink:#e4eaf0;--mute:#92a1b0;--rule:#243241;--accent:#3dd6c6;
+ --s1:#3987e5;--s2:#d95926;--n0:#26333f;--n1:#7db3f2;--edge:rgba(228,234,240,.09);--flash:#3dd6c6;--fake:#ff9a6b;
+ --ok:#5ad39b;--cond:#e0b04a;--chip:#1b2836;--chip-on:#e4eaf0;--chip-on-ink:#0c1219;--ana:#b99af0;--cmp:#3dd6c6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1219;--panel:#121b25;--ink:#e4eaf0;--mute:#92a1b0;--rule:#243241;--accent:#3dd6c6;
+ --s1:#3987e5;--s2:#d95926;--n0:#26333f;--n1:#7db3f2;--edge:rgba(228,234,240,.09);--flash:#3dd6c6;--fake:#ff9a6b;
+ --ok:#5ad39b;--cond:#e0b04a;--chip:#1b2836;--chip-on:#e4eaf0;--chip-on-ink:#0c1219;--ana:#b99af0;--cmp:#3dd6c6;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-sans);padding-block:20px 44px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px;min-width:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button.chip{font:500 13px var(--f-mono);background:var(--chip);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:6px 12px;cursor:pointer;min-height:36px}
+button.chip[aria-pressed=true]{background:var(--chip-on);color:var(--chip-on-ink);border-color:var(--chip-on)}
+button.chip.go{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+button.chip:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.spacer{flex:1}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+.imgwrap{position:relative;width:100%;max-width:520px;aspect-ratio:1/1;margin:0 auto;background:#000;border-radius:4px;overflow:hidden}
+canvas#img{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+.sbar{position:absolute;left:10px;bottom:10px;color:#fff6d8;font:11px var(--f-mono);text-shadow:0 0 3px #000}
+.sbar i{display:block;height:3px;background:#fff6d8;margin-bottom:3px;box-shadow:0 0 2px #000}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.stat{border:1px solid var(--rule);border-radius:6px;padding:8px 10px}
+.stat .l{font-size:12px;color:var(--mute)}
+.stat .v{font:600 22px/1.15 var(--f-sans);font-variant-numeric:tabular-nums}
+.stat .s{font:12px var(--f-mono);color:var(--mute)}
+.chart{position:relative;margin-top:12px}
+.chart svg{width:100%;height:auto;display:block;touch-action:none}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:6px 8px;font:12px/1.4 var(--f-mono);box-shadow:0 2px 8px rgba(0,0,0,.18);white-space:nowrap;z-index:3}
+.ax{fill:var(--mute);font:11px var(--f-mono)}
+.verd{display:grid;gap:10px}
+.v-card{border:1px solid var(--rule);border-left-width:5px;border-radius:6px;padding:10px 12px}
+.v-card h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.v-card .badge{font:600 12px var(--f-mono)}
+.v-card p{margin:4px 0 0;color:var(--mute);font-size:13px}
+.v-ok{border-left-color:var(--ok)}.v-ok .badge{color:var(--ok)}
+.v-out{border-left-color:var(--fake)}.v-out .badge{color:var(--fake)}
+.v-open,.v-untested{border-left-color:var(--cond)}.v-open .badge,.v-untested .badge{color:var(--cond)}
+.hints{margin:10px 0 0;padding-left:18px;color:var(--ink);font-size:14px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media (max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.grp{margin-bottom:12px}
+.grp .lab{font-weight:500;font-size:14px;display:flex;justify-content:space-between;gap:10px;margin-bottom:4px}
+.grp .lab output{font:13px var(--f-mono);color:var(--accent)}
+.grp p{margin:4px 0 0;color:var(--mute);font-size:12.5px}
+input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0}
+ul.notes{list-style:none;padding:0;margin:0;display:grid;gap:9px}
+ul.notes li{max-width:80ch}
+.tag{font:500 11px var(--f-mono);margin-right:6px;white-space:nowrap}
+.t-assumed{color:var(--cond)}.t-computed{color:var(--cmp)}.t-speculative{color:var(--ana)}.t-open{color:var(--mute)}
+table{border-collapse:collapse;width:100%;font:12.5px var(--f-mono)}
+th{font:500 11px var(--f-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);text-align:right;padding:4px 8px 6px}
+th:first-child,td:first-child{text-align:left}
+td{padding:3px 8px;border-top:1px solid var(--rule);text-align:right}
+.tbl{overflow-x:auto;max-height:240px;overflow-y:auto}
+.reveal{margin-top:10px;padding:8px 10px;border:1px dashed var(--rule);border-radius:6px;font-size:14px}
+details{margin-top:10px}summary{cursor:pointer;color:var(--accent);font-size:13px}
+h2{font:600 12px/1.2 var(--f-sans);letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+h3{font:600 15px/1.3 var(--f-sans);margin:0 0 2px}
+</style>
+
+<div class="wrap">
+ <header>
+  <h1>Impostors Lab</h1>
+  <p class="lede">Four different things can draw rings or stripes at one equal spacing: real standing shells, ejections that repeat, the telescope's own mesh, and the display's colour banding. Pick a hidden cause (or let the lab pick), observe it the way a real analyst could, and see which suspects your observations rule out.</p>
+ </header>
+
+ <div class="card bar" role="group" aria-label="Truth">
+  <h2 style="margin:0">Truth</h2>
+  <button class="chip" data-truth="A" type="button" aria-pressed="true">A Standing shells</button>
+  <button class="chip" data-truth="B" type="button" aria-pressed="false">B Periodic ejections</button>
+  <button class="chip" data-truth="C" type="button" aria-pressed="false">C Instrument mesh</button>
+  <button class="chip" data-truth="D" type="button" aria-pressed="false">D Display banding</button>
+  <span class="spacer"></span>
+  <button class="chip go" id="blind" type="button">New blind case</button>
+  <button class="chip" id="reveal" type="button" hidden>Reveal truth</button>
+ </div>
+
+ <div class="top">
+  <section class="card" aria-label="Observation">
+   <div class="bar" style="margin-bottom:8px"><h2 style="margin:0">What the telescope sees</h2><span class="spacer"></span>
+    <button class="chip" id="anim" type="button" aria-pressed="false">Step through frames</button></div>
+   <div class="imgwrap"><canvas id="img" width="320" height="320" role="img" aria-label="Synthetic extreme-ultraviolet image of a glowing source with an equally spaced pattern around it"></canvas>
+    <div class="sbar"><i id="sb"></i><span id="sbt"></span></div></div>
+   <div class="stats">
+    <div class="stat"><div class="l">Pattern found</div><div class="v" id="s-pat">-</div><div class="s" id="s-pat2"></div></div>
+    <div class="stat"><div class="l">Spacing</div><div class="v" id="s-sp">-</div><div class="s" id="s-sp2"></div></div>
+    <div class="stat"><div class="l">Apparent motion</div><div class="v" id="s-dr">-</div><div class="s" id="s-dr2"></div></div>
+    <div class="stat"><div class="l">Pattern strength</div><div class="v" id="s-st">-</div><div class="s" id="s-st2"></div></div>
+   </div>
+   <div class="chart"><h2 style="margin:12px 0 4px" id="ch-title">Profile left after removing the smooth glow</h2>
+    <svg id="chart" viewBox="0 0 520 180" role="img" aria-labelledby="ch-title"></svg><div class="tip" id="tip" hidden></div></div>
+  </section>
+
+  <section class="card" aria-label="Verdicts">
+   <h2>Four suspects</h2>
+   <div class="verd" id="verd"></div>
+   <ul class="hints" id="hints"></ul>
+   <div class="reveal" id="revealbox" hidden></div>
+  </section>
+ </div>
+
+ <div class="cols">
+  <section class="card" aria-label="Observing controls">
+   <h2>How you observe</h2>
+   <div class="grp"><div class="lab">Channel <output id="o-chan"></output></div><div class="bar" id="g-chan"></div></div>
+   <div class="grp"><div class="lab">Distance of the spacecraft <output id="o-dist"></output></div><div class="bar" id="g-dist"></div></div>
+   <div class="grp"><div class="lab">Colour levels <output id="o-levels"></output></div><div class="bar" id="g-levels"></div>
+     <p>Coarse levels invent contour rings from smooth glow. Real structure survives the smooth setting; banding does not.</p></div>
+   <div class="grp"><div class="lab">Intensity stretch <output id="o-stretch"></output></div><div class="bar" id="g-stretch"></div></div>
+   <div class="grp"><div class="lab">Time between frames <output id="o-cad"></output></div><div class="bar" id="g-cad"></div>
+     <p>Fast cadence catches motion. A slow one can make a moving pattern look parked.</p></div>
+   <div class="bar"><button class="chip go" id="rec" type="button">Record this observation</button><button class="chip" id="clr" type="button">Clear log</button></div>
+  </section>
+  <section class="card" aria-label="Hidden cause settings">
+   <h2>The cause (for sandbox mode)</h2>
+   <div class="grp"><div class="lab">Spacing <output id="o-spacing"></output></div><input type="range" id="spacing" min="3000" max="15000" step="100" value="8000"><p>Used by shells and ejections. The instrument mesh sets its own spacing; banding has none.</p></div>
+   <div class="grp"><div class="lab">Ejection speed <output id="o-speed"></output></div><input type="range" id="speed" min="5" max="200" step="1" value="30"><p>Only used by truth B. Spacing = speed x repeat time.</p></div>
+   <p style="margin:0;color:var(--mute);font-size:13px">Changing the cause clears the log. In blind mode these are hidden and chosen at random.</p>
+  </section>
+ </div>
+
+ <section class="card" aria-label="Log">
+  <h2>Observation log</h2>
+  <div class="tbl"><table><thead><tr><th>#</th><th>Channel</th><th>AU</th><th>Levels</th><th>Cadence</th><th>Pattern</th><th>Spacing km</th><th>Shift km</th></tr></thead><tbody id="logb"></tbody></table></div>
+  <p id="logempty" style="color:var(--mute);margin:8px 0 0;font-size:13px">Nothing recorded yet. Start with smooth colour levels, then try coarse ones.</p>
+ </section>
+
+ <section class="card" aria-label="Notes">
+  <h2>What this is and is not</h2>
+  <ul class="notes">
+   <li><span class="tag t-computed">[computed]</span>Everything on this page is synthetic. Four toy image generators draw a glowing source with an equally spaced pattern; one measuring tool and one rule-out engine treat all four the same way. The engine only sees what you record, never the hidden truth.</li>
+   <li><span class="tag t-assumed">[assumed]</span>Scale is about 725 km per arcsecond at 1 AU. The mesh pitch of 363 micrometres is recalled from memory, not checked, and the fringe model in C is schematic: straight cross-hatch stripes at a fixed angle per wavelength, fixed to the detector. Its job is to behave in the right qualitative way (spacing in arcseconds scales with wavelength, does not scale with distance in km).</li>
+   <li><span class="tag t-assumed">[assumed]</span>Ejections (B) are a ring front that moves outward at the set speed, so spacing is speed times repeat time. A cadence that matches the repeat time makes the pattern look stationary: set the speed to 26.7 km/s with 8000 km spacing and the 5-minute cadence shows no motion, while the 12-second cadence shows it clearly.</li>
+   <li><span class="tag t-open">[open]</span>The tests that separate the four are the ones a real analyst could do: two wavelengths, two spacecraft distances (for example Solar Orbiter against an Earth-orbit instrument), a fast cadence, and smooth versus coarse colour tables. The lab shows which observation does which job. It says nothing about what the real 8000 km pattern is.</li>
+   <li><span class="tag t-open">[open]</span>Real data adds things not modelled here: noise, exposure changes, spacecraft roll, and several effects at once.</li>
+  </ul>
+ </section>
+</div>
+
+<script>
+// ---- Equal-spacing impostor lab: four generators, one measuring tool, one rule-out engine ----
+const NPX=320,FOVA=120,SCALE=FOVA/NPX,PITCH=363e-6,T0=3600;
+const R_MIN=Math.round(12/SCALE),R_MAX=Math.round(58/SCALE);
+function kmPerArc(d){return 725*d;}
+function stretchF(v,m){return m==='lin'?v:m==='sqrt'?Math.sqrt(v):Math.log(1+100*v)/Math.log(101);}
+function smooth01(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);}
+function renderFrame(S,t){
+  const N=NPX,out=new Float32Array(N*N),kpa=kmPerArc(S.dist),thetaArc=S.chan*1e-10/PITCH*206265,s=S.spacing,v=S.speed,L=S.levels,TP=2*Math.PI;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+    const x=(i-N/2+0.5)*SCALE,y=(j-N/2+0.5)*SCALE,rho=Math.hypot(x,y),rkm=rho*kpa;
+    const base=Math.exp(-(rho/5)*(rho/5))+0.25*Math.pow(1+rho/20,-1.2);
+    let M=1;
+    if(S.truth==='A')M=1+0.30*Math.cos(TP*rkm/s)*Math.exp(-rkm/120000);
+    else if(S.truth==='B'){const w=smooth01((v*t-rkm)/(0.5*s)+0.5);M=1+0.30*w*Math.cos(TP*(rkm-v*t)/s)*Math.exp(-rkm/120000);}
+    else if(S.truth==='C')M=1+0.18*(Math.cos(TP*x/thetaArc)+Math.cos(TP*y/thetaArc))*Math.exp(-rho/70);
+    let val=Math.min(1,base*M/1.25*S.expo);const vs=stretchF(val,S.stretch);
+    out[j*N+i]=L>=256?vs:Math.min(L-1,Math.floor(vs*L))/(L-1);}
+  return out;}
+function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];
+  for(let r=i+1;r<n;r++){const f=A[r][i]/A[i][i];for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i];}}
+  const x=new Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=b[i];for(let c=i+1;c<n;c++)s-=A[i][c]*x[c];x[i]=s/A[i][i];}return x;}
+function polyFit(xs,ys,deg){const m=deg+1,A=Array.from({length:m},()=>new Array(m).fill(0)),b=new Array(m).fill(0);
+  for(let k=0;k<xs.length;k++){const p=[];let q=1;for(let d=0;d<m;d++){p.push(q);q*=xs[k];}for(let r=0;r<m;r++){b[r]+=p[r]*ys[k];for(let c=0;c<m;c++)A[r][c]+=p[r]*p[c];}}
+  return solve(A,b);}
+function polyEval(c,x){let s=0,q=1;for(const a of c){s+=a*q;q*=x;}return s;}
+function periodogram(a,pmin,pmax){
+  const n=a.length;let m=0;for(const v of a)m+=v;m/=n;const z=a.map(v=>v-m);let e=0;for(const v of z)e+=v*v;
+  const amp=Math.sqrt(e/n);if(e<1e-18)return {period:0,strength:0,amp:0};
+  const pw=P=>{let re=0,im=0;const w=2*Math.PI/P;for(let k=0;k<n;k++){re+=z[k]*Math.cos(w*k);im+=z[k]*Math.sin(w*k);}return 2*(re*re+im*im)/(n*e);};
+  let bp=pmin,bs=0;for(let P=pmin;P<=pmax;P+=0.25){const S=pw(P);if(S>bs){bs=S;bp=P;}}
+  for(let P=bp-0.25;P<=bp+0.25;P+=0.02){const S=pw(P);if(S>bs){bs=S;bp=P;}}
+  return {period:bp,strength:bs,amp};}
+
+function jointPeriod(xs,ys,deg,pmin,pmax,fixedP){
+  const n=ys.length;const cf0=polyFit(xs,ys,deg);const r0=ys.map((y,k)=>y-polyEval(cf0,xs[k]));let e0=0;for(const v of r0)e0+=v*v;
+  if(e0<1e-18)return {period:0,strength:0,amp:0};
+  const solve=P=>{const w=2*Math.PI/P;const m=deg+3;const A=Array.from({length:m},()=>new Array(m+1).fill(0));
+    for(let k=0;k<n;k++){const row=[];for(let d=0;d<=deg;d++)row.push(Math.pow(xs[k],d));row.push(Math.cos(w*k),Math.sin(w*k));
+      for(let i=0;i<m;i++){for(let j=0;j<m;j++)A[i][j]+=row[i]*row[j];A[i][m]+=row[i]*ys[k];}}
+    for(let i=0;i<m;i++){let p=i;for(let r=i+1;r<m;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];
+      const dv=A[i][i];if(Math.abs(dv)<1e-14)return null;for(let j=i;j<=m;j++)A[i][j]/=dv;
+      for(let r=0;r<m;r++)if(r!==i){const f=A[r][i];if(f)for(let j=i;j<=m;j++)A[r][j]-=f*A[i][j];}}
+    const c=A.map(r=>r[m]);let e=0;for(let k=0;k<n;k++){let f=0;for(let d=0;d<=deg;d++)f+=c[d]*Math.pow(xs[k],d);f+=c[deg+1]*Math.cos(w*k)+c[deg+2]*Math.sin(w*k);const d=ys[k]-f;e+=d*d;}
+    return {e,amp:Math.hypot(c[deg+1],c[deg+2]),ph:Math.atan2(-c[deg+2],c[deg+1])};};
+  let best={e:e0,P:0,amp:0,ph:0};if(fixedP){const r=solve(fixedP);return r?{period:fixedP,strength:1-r.e/e0,amp:r.amp,ph:r.ph}:{period:fixedP,strength:0,amp:0,ph:0};}
+  const scan=(a,b,st)=>{for(let P=a;P<=b;P+=st){const r=solve(P);if(r&&r.e<best.e)best={e:r.e,P,amp:r.amp,ph:r.ph};}};
+  scan(pmin,pmax,0.5);if(best.P)scan(best.P-0.5,best.P+0.5,0.02);
+  return {period:best.P,strength:1-best.e/e0,amp:best.amp,ph:best.ph};}
+function analyse(q){
+  const N=NPX,c=N/2,nb=Math.floor(c),sum=new Float64Array(nb),cnt=new Float64Array(nb);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const b=Math.floor(Math.hypot(i+0.5-c,j+0.5-c));if(b<nb){sum[b]+=q[j*N+i];cnt[b]++;}}
+  const mean=new Float64Array(nb);for(let b=0;b<nb;b++)mean[b]=cnt[b]?sum[b]/cnt[b]:0;
+  const bins=[],ys=[],xs=[];for(let b=R_MIN;b<=R_MAX;b++){bins.push(b);ys.push(mean[b]);xs.push((b-(R_MIN+R_MAX)/2)/((R_MAX-R_MIN)/2));}
+  const cf=polyFit(xs,ys,5),radRes=ys.map((y,k)=>y-polyEval(cf,xs[k]));
+  let sTot=0,sRing=0,nTot=0;const colS=new Float64Array(N),colC=new Float64Array(N);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const r=Math.hypot(i+0.5-c,j+0.5-c),b=Math.floor(r);if(b<R_MIN||b>R_MAX)continue;
+    const p=polyEval(cf,(b-(R_MIN+R_MAX)/2)/((R_MAX-R_MIN)/2)),d=q[j*N+i]-p;sTot+=d*d;nTot++;
+    const d2=q[j*N+i]-mean[b];colS[i]+=d2;colC[i]++;}
+  for(let k=0;k<radRes.length;k++){const b=bins[k];sRing+=cnt[b]*radRes[k]*radRes[k];}
+  let totCnt=0;for(const b of bins)totCnt+=cnt[b];sRing/=totCnt;sTot/=nTot;
+  const ringness=sTot>1e-18?Math.min(1,sRing/sTot):0;
+  const ring=jointPeriod(xs,ys,5,10,85);
+  const col=[];for(let i=Math.round(c-R_MAX);i<=Math.round(c+R_MAX);i++)col.push(colC[i]>20?colS[i]/colC[i]:0);
+  const stripe=periodogram(col,10,120);
+  let pattern='none',spArc=0,str=0;
+  if(ring.strength>0.3&&ring.amp>0.004&&ringness>0.5&&ring.period>0){pattern='rings';spArc=ring.period*SCALE;str=ring.strength;}
+  else if(stripe.strength>0.3&&stripe.amp>0.004&&stripe.period>0){pattern='stripes';spArc=stripe.period*SCALE;str=stripe.strength;}
+  return {pattern,spArc,strength:str,ringness,radRes,ringPeriodPx:ring.period,ringPhase:ring.ph,xs,ys,stripe:col,mean};}
+function xshift(a,b,Lmax){const cs=[];let best=0,bv=-1e18;
+  for(let l=-Lmax;l<=Lmax;l++){let sm=0;for(let k=0;k<a.length;k++){const k2=k+l;if(k2>=0&&k2<b.length)sm+=a[k]*b[k2];}cs.push(sm);if(sm>bv){bv=sm;best=l;}}
+  const i=best+Lmax;if(i>0&&i<cs.length-1){const y0=cs[i-1],y1=cs[i],y2=cs[i+1],den=y0-2*y1+y2;if(den<0)return best+0.5*(y0-y2)/den;}return best;}
+function measure(S){
+  const kpa=kmPerArc(S.dist),q0=renderFrame(S,T0),A0=analyse(q0);
+  let shiftKm=0,drift=0;
+  if(A0.pattern==='rings'){const q1=renderFrame(S,T0+S.cadence),A1=analyse(q1);
+    const Lmax=Math.max(2,Math.floor(A0.ringPeriodPx/2));const f1=jointPeriod(A0.xs,A1.ys,5,0,0,A0.ringPeriodPx);let dph=f1.ph-A0.ringPhase;dph=Math.atan2(Math.sin(dph),Math.cos(dph));const sh=-dph/(2*Math.PI)*A0.ringPeriodPx;shiftKm=sh*SCALE*kpa;drift=shiftKm/S.cadence;}
+  return {q:q0,A:A0,obs:{chan:S.chan,dist:S.dist,levels:S.levels,stretch:S.stretch,cad:S.cadence,pattern:A0.pattern,spArc:A0.spArc,spKm:A0.spArc*kpa,
+    ringness:A0.ringness,strength:A0.strength,shiftKm,drift,tolKm:0.5*SCALE*kpa}};}
+// ---- rule-out engine ----
+function wrapDist(x,s){let r=((x%s)+s)%s;return Math.min(r,s-r);}
+function evaluate(log){
+  const sm=log.filter(o=>o.levels>=128),co=log.filter(o=>o.levels<128),res={};
+  const H=['A','B','C','D'];for(const h of H)res[h]={status:'untested',why:[]};
+  const hints=[];
+  if(!log.length){return {res,hints:['Record an observation to begin.']};}
+  const smoothStruct=sm.filter(o=>o.pattern!=='none'),smoothNone=sm.filter(o=>o.pattern==='none');
+  if(!sm.length){for(const h of H){res[h].status='open';res[h].why.push('No smooth-display observation yet, so banding cannot be excluded.');}
+    hints.push('Record an observation with colour levels set to smooth (256).');return {res,hints};}
+  // D versus real structure
+  if(smoothStruct.length){res.D.status='out';res.D.why.push('A pattern is still there when the display is smooth, so banding cannot be the cause.');}
+  else{res.D.status='ok';res.D.why.push('Nothing is found once the display is smooth.');
+    for(const h of ['A','B','C']){res[h].status='out';res[h].why.push('Real structure would stay visible with a smooth display, and nothing was found.');}
+    if(!co.some(o=>o.pattern!=='none'))hints.push('Record one with coarse colour levels to confirm that the rings come back there.');
+    return {res,hints};}
+  if(smoothNone.length){for(const h of ['A','B','C']){res[h].status='out';res[h].why.push('At least one smooth observation found nothing.');}
+    res.D.status='out';res.D.why=['Smooth observations disagree with each other.'];return {res,hints:['The observations contradict each other. Clear the log and record again.']};}
+  const rings=smoothStruct.every(o=>o.pattern==='rings'),stripes=smoothStruct.every(o=>o.pattern==='stripes');
+  const kms=smoothStruct.map(o=>o.spKm),mk=kms.slice().sort((a,b)=>a-b)[Math.floor(kms.length/2)],sdk=Math.sqrt(kms.reduce((a,b)=>a+(b-mk)**2,0)/kms.length)/mk;
+  const ratio=smoothStruct.map(o=>o.spArc/o.chan),mr=ratio.reduce((a,b)=>a+b,0)/ratio.length,sdr=Math.sqrt(ratio.reduce((a,b)=>a+(b-mr)**2,0)/ratio.length)/mr;
+  const n=smoothStruct.length;
+  // A
+  {const w=res.A;w.status='ok';
+   if(!rings){w.status='out';w.why.push('The pattern looks like stripes, not rings.');}
+   if(rings&&n>=2&&sdk>0.08){w.status='out';w.why.push(`Spacing in km changed between observations (${(sdk*100).toFixed(0)}% spread).`);}
+   if(rings&&smoothStruct.some(o=>Math.abs(o.shiftKm)>2*o.tolKm)){w.status='out';w.why.push('The rings moved between frames.');}
+   if(w.status==='ok')w.why.push(`Rings stay put at the same size in km${n<2?' (only one observation so far)':''}.`);}
+  // B
+  {const w=res.B;w.status='ok';
+   if(!rings){w.status='out';w.why.push('The pattern looks like stripes, not rings.');}
+   if(rings&&n>=2&&sdk>0.08){w.status='out';w.why.push(`Spacing in km changed between observations (${(sdk*100).toFixed(0)}% spread).`);}
+   if(rings&&w.status==='ok'){let ok=false,bestv=0;for(let v=5;v<=400;v+=0.25){let good=true;for(const o of smoothStruct){const pred=wrapDist(v*o.cad,mk),meas=Math.min(Math.abs(o.shiftKm)%mk,mk-Math.abs(o.shiftKm)%mk);if(Math.abs(pred-meas)>Math.max(2*o.tolKm,0.02*mk)){good=false;break;}}if(good){ok=true;bestv=v;break;}}
+     if(!ok){w.status='out';w.why.push('No single ejection speed between 5 and 400 km/s explains the motion seen at every cadence.');}
+     else w.why.push(`A speed of about ${bestv.toFixed(0)} km/s would explain the motion seen so far (it can hide as a stationary pattern at some cadences).`);}}
+  // C
+  {const w=res.C;w.status='ok';
+   if(!stripes){w.status='out';w.why.push('The pattern is rings, not the straight fringes an instrument mesh makes.');}
+   if(stripes&&n>=2&&sdr>0.08){w.status='out';w.why.push('Spacing in arcsec does not scale with wavelength.');}
+   if(w.status==='ok')w.why.push(`Straight fringes whose spacing scales with wavelength${n<2?' (only one observation so far)':''}.`);}
+  // hints
+  const chans=new Set(smoothStruct.map(o=>o.chan)),dists=new Set(smoothStruct.map(o=>o.dist)),cads=new Set(smoothStruct.map(o=>o.cad));
+  const alive=H.filter(h=>res[h].status==='ok');
+  if(alive.length>1){
+    if(chans.size<2)hints.push('Record at a second channel (wavelength).');
+    if(dists.size<2)hints.push('Record at a second viewing distance.');
+    if(!smoothStruct.some(o=>o.cad<=60))hints.push('Record at a fast cadence (12 s or 1 min) so motion cannot hide.');}
+  return {res,hints};}
+
+(function(){
+const $=id=>document.getElementById(id);
+const NAMES={A:'Standing shells',B:'Periodic ejections',C:'Instrument mesh',D:'Display banding'};
+const BLURB={A:'Shells at a fixed distance in km, not moving.',B:'Repeated outflows: spacing = speed x repeat time, moving.',C:'Diffraction from the mesh: stripes tied to the detector, spacing in arcsec scales with wavelength.',D:'Contours from coarse colour levels on smooth glow.'};
+const OPT={chan:[171,193,211,304],dist:[1.0,0.6,0.3],levels:[8,16,32,256],stretch:['lin','sqrt','log'],cad:[12,60,300,720]};
+const LAB={chan:v=>v+' \u00c5',dist:v=>v.toFixed(1)+' AU',levels:v=>v>=256?'smooth':v,stretch:v=>v,cad:v=>v<60?v+' s':v/60+' min'};
+const st={truth:'A',blind:false,hidden:null,revealed:false,spacing:8000,speed:30,chan:171,dist:1.0,levels:256,stretch:'log',cad:300,log:[],cur:null,frame:0,play:false,timer:null};
+const trueTruth=()=>st.blind?st.hidden:st.truth;
+const LUT=[];{const stops=[[0,[8,4,3]],[.3,[96,22,8]],[.6,[214,86,22]],[.85,[255,190,100]],[1,[255,246,216]]];
+ for(let i=0;i<256;i++){const x=i/255;let k=0;while(k<stops.length-2&&x>stops[k+1][0])k++;const a=stops[k],b=stops[k+1],f=(x-a[0])/(b[0]-a[0]);LUT.push(a[1].map((v,j)=>Math.round(v+(b[1][j]-v)*f)));}}
+const cv=$('img'),ctx=cv.getContext('2d'),imgd=ctx.createImageData(NPX,NPX);
+function paint(q){for(let i=0;i<q.length;i++){const c=LUT[Math.max(0,Math.min(255,Math.round(q[i]*255)))];imgd.data[4*i]=c[0];imgd.data[4*i+1]=c[1];imgd.data[4*i+2]=c[2];imgd.data[4*i+3]=255;}ctx.putImageData(imgd,0,0);}
+function mkGroup(key){const g=$('g-'+key);g.innerHTML='';OPT[key].forEach(v=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=LAB[key](v);b.dataset.v=v;b.onclick=()=>{st[key]=typeof OPT[key][0]==='number'?+v:v;sync();schedule();};g.appendChild(b);});}
+function sync(){for(const k of Object.keys(OPT)){[...$('g-'+k).children].forEach(b=>b.setAttribute('aria-pressed',String(String(st[k])===b.dataset.v)));$('o-'+k).textContent=LAB[k](st[k]);}
+ $('o-spacing').textContent=st.blind?'hidden':st.spacing.toLocaleString()+' km';$('o-speed').textContent=st.blind?'hidden':st.speed+' km/s';
+ $('spacing').disabled=st.blind;$('speed').disabled=st.blind;
+ document.querySelectorAll('[data-truth]').forEach(b=>b.setAttribute('aria-pressed',String(!st.blind&&b.dataset.truth===st.truth)));
+ $('reveal').hidden=!st.blind||st.revealed;}
+function S(){return {truth:trueTruth(),spacing:st.spacing,speed:st.speed,chan:st.chan,dist:st.dist,levels:st.levels,stretch:st.stretch,expo:1.2,cadence:st.cad};}
+let pend=false;function schedule(){if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;refresh();});}
+const f0=(v,d)=>{let t=Number(v).toLocaleString(undefined,{maximumFractionDigits:d,minimumFractionDigits:d});return /^-0(\.0*)?$/.test(t)?t.slice(1):t;};
+function refresh(){
+ const m=measure(S());st.cur=m;const o=m.obs,kpa=725*st.dist;
+ if(!st.play)paint(m.q);
+ const wArc=20,wkm=wArc*kpa;$('sb').style.width=(wArc/FOVA*100)+'%';$('sbt').textContent=wArc+'\u2033 = '+Math.round(wkm).toLocaleString()+' km';
+ const P={rings:'Rings',stripes:'Stripes',none:'None'};
+ $('s-pat').textContent=P[o.pattern];$('s-pat2').textContent=o.pattern==='rings'?'round, centred on the source':o.pattern==='stripes'?'straight, detector-aligned':'nothing above the noise floor';
+ if(o.pattern==='none'){$('s-sp').textContent='-';$('s-sp2').textContent='';$('s-dr').textContent='-';$('s-dr2').textContent='';$('s-st').textContent='-';$('s-st2').textContent='';}
+ else{$('s-sp').textContent=f0(o.spKm,0)+' km';$('s-sp2').textContent=f0(o.spArc,1)+'\u2033 on the sky';
+  if(o.pattern==='rings'){$('s-dr').textContent=f0(o.shiftKm/o.cad,1)+' km/s';$('s-dr2').textContent='shift '+f0(o.shiftKm,0)+' km in '+(o.cad<60?o.cad+' s':o.cad/60+' min')+' (wraps at one spacing)';}
+  else{$('s-dr').textContent='fixed';$('s-dr2').textContent='stripes do not move with the sky';}
+  $('s-st').textContent=f0(o.strength*100,0)+'%';$('s-st2').textContent='of the residual variance fits one period';}
+ drawChart(m.A,o);verdicts();}
+function drawChart(A,o){const svg=$('chart'),W=520,H=180,L=40,R=10,T=10,B=26;let xs,ys,xl,title;
+ if(A.pattern==='stripes'){ys=A.stripe;xs=ys.map((_,i)=>(i-(ys.length-1)/2)*SCALE);xl='position across the image (\u2033)';title='Stripe profile: column averages after removing the radial glow';}
+ else{ys=A.radRes;xs=ys.map((_,k)=>(R_MIN+k)*SCALE);xl='distance from the source (\u2033)';title='Ring profile: radial average after removing the smooth glow';}
+ $('ch-title').textContent=title;
+ const mn=Math.min(...ys),mx=Math.max(...ys),pad=(mx-mn)*0.08||1e-3,y0=mn-pad,y1=mx+pad,x0=xs[0],x1=xs[xs.length-1];
+ const X=v=>L+(v-x0)/(x1-x0)*(W-L-R),Y=v=>T+(1-(v-y0)/(y1-y0))*(H-T-B);
+ let p='';ys.forEach((v,i)=>{p+=(i?'L':'M')+X(xs[i]).toFixed(1)+' '+Y(v).toFixed(1);});
+ let g='';for(let k=0;k<=4;k++){const xv=x0+(x1-x0)*k/4;g+=`<line x1="${X(xv)}" x2="${X(xv)}" y1="${T}" y2="${H-B}" stroke="var(--rule)" stroke-width="1"/><text class="ax" x="${X(xv)}" y="${H-8}" text-anchor="middle">${xv.toFixed(0)}</text>`;}
+ const zero=(0>y0&&0<y1)?`<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mute)" stroke-dasharray="3 3"/>`:'';
+ svg.innerHTML=g+zero+`<path d="${p}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/><text class="ax" x="${L}" y="${T+8}" text-anchor="end">${(y1).toFixed(2)}</text><text class="ax" x="${L}" y="${H-B}" text-anchor="end">${y0.toFixed(2)}</text><text class="ax" x="${(L+W-R)/2}" y="${H-0.5}" text-anchor="middle" style="display:none">${xl}</text><line id="cur" y1="${T}" y2="${H-B}" stroke="var(--accent)" stroke-width="1" visibility="hidden"/><circle id="dot" r="4" fill="var(--s1)" stroke="var(--panel)" stroke-width="2" visibility="hidden"/>`;
+ svg._d={xs,ys,X,Y,xl,W};}
+(function(){const svg=$('chart'),tip=$('tip');
+ function mv(e){const d=svg._d;if(!d)return;const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*d.W;let bi=0,bd=1e9;d.xs.forEach((x,i)=>{const dd=Math.abs(d.X(x)-px);if(dd<bd){bd=dd;bi=i;}});
+  const cx=d.X(d.xs[bi]),cy=d.Y(d.ys[bi]);const c=$('cur'),dt=$('dot');c.setAttribute('x1',cx);c.setAttribute('x2',cx);c.setAttribute('visibility','visible');dt.setAttribute('cx',cx);dt.setAttribute('cy',cy);dt.setAttribute('visibility','visible');
+  tip.hidden=false;tip.textContent=d.xs[bi].toFixed(1)+'\u2033, residual '+d.ys[bi].toFixed(3);const wr=svg.parentNode.getBoundingClientRect();tip.style.left=Math.min(wr.width-150,Math.max(0,cx/d.W*r.width+8))+'px';tip.style.top=(cy/180*r.height-34)+'px';}
+ function lv(){tip.hidden=true;const c=$('cur'),dt=$('dot');if(c)c.setAttribute('visibility','hidden');if(dt)dt.setAttribute('visibility','hidden');}
+ svg.addEventListener('pointermove',mv);svg.addEventListener('pointerleave',lv);})();
+function verdicts(){const E=evaluate(st.log);const G={ok:['\u2713 Still possible','v-ok'],out:['\u2715 Ruled out','v-out'],open:['? Open','v-open'],untested:['\u2013 Untested','v-untested']};
+ $('verd').innerHTML=['A','B','C','D'].map(h=>{const r=E.res[h],g=G[r.status];return `<div class="v-card ${g[1]}"><h3><span>${h} ${NAMES[h]}</span><span class="badge">${g[0]}</span></h3><p>${BLURB[h]}</p>${r.why.map(w=>`<p>${w}</p>`).join('')}</div>`;}).join('');
+ $('hints').innerHTML=E.hints.map(h=>`<li>${h}</li>`).join('');st.E=E;
+ if(st.revealed)showReveal();}
+function showReveal(){const t=trueTruth(),E=st.E,alive=['A','B','C','D'].filter(h=>E.res[h].status==='ok'),b=$('revealbox');b.hidden=false;
+ const hit=E.res[t].status==='ok';
+ b.innerHTML=`<strong>The cause was ${t} ${NAMES[t]}${t==='A'||t==='B'?' at '+st.spacing.toLocaleString()+' km spacing':''}${t==='B'?', moving at '+st.speed+' km/s':''}.</strong><br>`+(hit?`Your observations kept it alive${alive.length>1?', along with '+alive.filter(h=>h!==t).map(h=>NAMES[h]).join(' and ')+'. A better-chosen observation would separate them.':', and ruled out the other three.'}`:'Your observations ruled out the true cause, which should not happen. Please report the settings.');}
+function renderLog(){$('logb').innerHTML=st.log.map((o,i)=>`<tr><td>${i+1}</td><td>${o.chan}</td><td>${o.dist.toFixed(1)}</td><td>${o.levels>=256?'smooth':o.levels}</td><td>${o.cad<60?o.cad+' s':o.cad/60+' min'}</td><td>${o.pattern}</td><td>${o.pattern==='none'?'-':Math.round(o.spKm).toLocaleString()}</td><td>${o.pattern==='rings'?f0(o.shiftKm,0):'-'}</td></tr>`).join('');$('logempty').hidden=!!st.log.length;}
+function resetLog(){st.log=[];st.revealed=false;$('revealbox').hidden=true;renderLog();}
+$('rec').onclick=()=>{if(!st.cur)return;st.log.push(st.cur.obs);renderLog();verdicts();};
+$('clr').onclick=()=>{resetLog();verdicts();};
+document.querySelectorAll('[data-truth]').forEach(b=>b.onclick=()=>{st.blind=false;st.truth=b.dataset.truth;resetLog();sync();schedule();});
+$('blind').onclick=()=>{const r=Math.random;st.blind=true;st.hidden='ABCD'[Math.floor(r()*4)];st.spacing=Math.round((5000+r()*7000)/100)*100;st.speed=Math.round(10+r()*70);resetLog();sync();schedule();};
+$('reveal').onclick=()=>{st.revealed=true;sync();showReveal();};
+$('spacing').oninput=e=>{st.spacing=+e.target.value;resetLog();sync();schedule();};
+$('speed').oninput=e=>{st.speed=+e.target.value;resetLog();sync();schedule();};
+$('anim').onclick=()=>{st.play=!st.play;$('anim').setAttribute('aria-pressed',String(st.play));clearInterval(st.timer);if(st.play){st.frame=0;st.timer=setInterval(()=>{st.frame++;paint(renderFrame(S(),T0+st.frame*st.cad));},500);}else schedule();};
+Object.keys(OPT).forEach(mkGroup);sync();renderLog();refresh();
+})();
+</script>

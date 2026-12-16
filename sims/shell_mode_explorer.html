@@ -1,0 +1,299 @@
+<title>Shell Mode Explorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout concept: a symmetry ledger first (which modes exist), then the split levels beside the sphere they live on, then the fit check. */
+:root{--bg:#f3f5f7;--panel:#ffffff;--ink:#18212b;--mute:#566472;--rule:#d5dce2;--accent:#0b7f77;
+ --s1:#2a78d6;--s2:#eb6834;--n0:#dfe8f1;--n1:#184f95;--edge:rgba(24,33,43,.10);--flash:#0b7f77;--fake:#c2410c;
+ --ok:#1f7a4d;--cond:#8f6200;--chip:#e8edf1;--chip-on:#18212b;--chip-on-ink:#f3f5f7;--ana:#7a4fa0;--cmp:#0b7f77;
+ --f-sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--f-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1219;--panel:#121b25;--ink:#e4eaf0;--mute:#92a1b0;--rule:#243241;--accent:#3dd6c6;
+ --s1:#3987e5;--s2:#d95926;--n0:#26333f;--n1:#7db3f2;--edge:rgba(228,234,240,.09);--flash:#3dd6c6;--fake:#ff9a6b;
+ --ok:#5ad39b;--cond:#e0b04a;--chip:#1b2836;--chip-on:#e4eaf0;--chip-on-ink:#0c1219;--ana:#b99af0;--cmp:#3dd6c6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1219;--panel:#121b25;--ink:#e4eaf0;--mute:#92a1b0;--rule:#243241;--accent:#3dd6c6;
+ --s1:#3987e5;--s2:#d95926;--n0:#26333f;--n1:#7db3f2;--edge:rgba(228,234,240,.09);--flash:#3dd6c6;--fake:#ff9a6b;
+ --ok:#5ad39b;--cond:#e0b04a;--chip:#1b2836;--chip-on:#e4eaf0;--chip-on-ink:#0c1219;--ana:#b99af0;--cmp:#3dd6c6;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-sans);padding-block:20px 44px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px;min-width:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button.chip{font:500 13px var(--f-mono);background:var(--chip);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:6px 12px;cursor:pointer;min-height:36px}
+button.chip[aria-pressed=true]{background:var(--chip-on);color:var(--chip-on-ink);border-color:var(--chip-on)}
+button.chip.go{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+button.chip:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.spacer{flex:1}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+.imgwrap{position:relative;width:100%;max-width:520px;aspect-ratio:1/1;margin:0 auto;background:#000;border-radius:4px;overflow:hidden}
+canvas#img{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+.sbar{position:absolute;left:10px;bottom:10px;color:#fff6d8;font:11px var(--f-mono);text-shadow:0 0 3px #000}
+.sbar i{display:block;height:3px;background:#fff6d8;margin-bottom:3px;box-shadow:0 0 2px #000}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.stat{border:1px solid var(--rule);border-radius:6px;padding:8px 10px}
+.stat .l{font-size:12px;color:var(--mute)}
+.stat .v{font:600 22px/1.15 var(--f-sans);font-variant-numeric:tabular-nums}
+.stat .s{font:12px var(--f-mono);color:var(--mute)}
+.chart{position:relative;margin-top:12px}
+.chart svg{width:100%;height:auto;display:block;touch-action:none}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:6px 8px;font:12px/1.4 var(--f-mono);box-shadow:0 2px 8px rgba(0,0,0,.18);white-space:nowrap;z-index:3}
+.ax{fill:var(--mute);font:11px var(--f-mono)}
+.verd{display:grid;gap:10px}
+.v-card{border:1px solid var(--rule);border-left-width:5px;border-radius:6px;padding:10px 12px}
+.v-card h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.v-card .badge{font:600 12px var(--f-mono)}
+.v-card p{margin:4px 0 0;color:var(--mute);font-size:13px}
+.v-ok{border-left-color:var(--ok)}.v-ok .badge{color:var(--ok)}
+.v-out{border-left-color:var(--fake)}.v-out .badge{color:var(--fake)}
+.v-open,.v-untested{border-left-color:var(--cond)}.v-open .badge,.v-untested .badge{color:var(--cond)}
+.hints{margin:10px 0 0;padding-left:18px;color:var(--ink);font-size:14px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media (max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.grp{margin-bottom:12px}
+.grp .lab{font-weight:500;font-size:14px;display:flex;justify-content:space-between;gap:10px;margin-bottom:4px}
+.grp .lab output{font:13px var(--f-mono);color:var(--accent)}
+.grp p{margin:4px 0 0;color:var(--mute);font-size:12.5px}
+input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0}
+ul.notes{list-style:none;padding:0;margin:0;display:grid;gap:9px}
+ul.notes li{max-width:80ch}
+.tag{font:500 11px var(--f-mono);margin-right:6px;white-space:nowrap}
+.t-assumed{color:var(--cond)}.t-computed{color:var(--cmp)}.t-speculative{color:var(--ana)}.t-open{color:var(--mute)}
+table{border-collapse:collapse;width:100%;font:12.5px var(--f-mono)}
+th{font:500 11px var(--f-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);text-align:right;padding:4px 8px 6px}
+th:first-child,td:first-child{text-align:left}
+td{padding:3px 8px;border-top:1px solid var(--rule);text-align:right}
+.tbl{overflow-x:auto;max-height:240px;overflow-y:auto}
+.reveal{margin-top:10px;padding:8px 10px;border:1px dashed var(--rule);border-radius:6px;font-size:14px}
+details{margin-top:10px}summary{cursor:pointer;color:var(--accent);font-size:13px}
+h2{font:600 12px/1.2 var(--f-sans);letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+h3{font:600 15px/1.3 var(--f-sans);margin:0 0 2px}
+
+.imgwrap{max-width:none;aspect-ratio:auto;background:var(--panel);border:1px solid var(--rule)}
+canvas#flow{display:block;width:100%;height:auto;image-rendering:auto;border-radius:4px;margin:0 auto}
+.stat .v.big{font-size:24px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;margin:4px 0 6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.status{margin:10px 0 0;padding:8px 10px;border-radius:6px;border:1px solid var(--rule);font-size:14px}
+.status.grow{border-color:var(--fake)}.status.decay{border-color:var(--ok)}
+.sw{display:inline-block;width:70px;height:8px;border-radius:2px;background:linear-gradient(90deg,#2a78d6,#e8e8e8,#eb6834);vertical-align:middle}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sw{background:linear-gradient(90deg,#3987e5,#2a2f35,#d95926)}}
+[hidden]{display:none!important}
+
+.irr{display:inline-block;font:600 12px var(--f-mono);padding:1px 6px;border-radius:3px;border:1px solid currentColor}
+tr.sel td{background:var(--chip)}tr.row{cursor:pointer}
+td.hl{color:var(--fake);font-weight:600}
+.lvl rect.bar{cursor:pointer}
+.lvl .bar:focus-visible{outline:2px solid var(--accent)}
+canvas#sph{display:block;width:100%;max-width:420px;height:auto;margin:0 auto;border-radius:50%;touch-action:none;cursor:grab}
+.fit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:8px 0}
+@media (max-width:560px){.fit{grid-template-columns:minmax(0,1fr)}}
+.fit label{font-size:13px;color:var(--mute);display:grid;gap:3px}
+.fit input,.fit select{font:14px var(--f-mono);padding:6px 8px;border:1px solid var(--rule);border-radius:4px;background:var(--panel);color:var(--ink);min-height:36px;width:100%}
+</style>
+
+<div class="wrap">
+ <header>
+  <h1>Shell Mode Explorer</h1>
+  <p class="lede">A curved shell with tetrahedral symmetry rings in families of modes. Symmetry alone decides how many modes each family holds, which of them are locked together, and which cannot exist at low order. This page computes that ledger exactly, shows each mode on the sphere, and tests the project's two-parameter splitting fit for the l = 8 family.</p>
+ </header>
+
+ <section class="card" aria-label="Symmetry ledger">
+  <h2>Which modes exist: tetrahedral symmetry ledger (derived)</h2>
+  <p style="margin:0 0 8px;color:var(--mute);max-width:80ch">For each angular degree l the table counts the symmetry types (A1, A2 singles; E doubles; T1, T2 triples) that make up its 2l+1 modes. Click a row to study that l.</p>
+  <div class="tbl" style="max-height:none"><table><thead><tr><th>Degree</th><th>A1</th><th>A2</th><th>E (x2)</th><th>T1 (x3)</th><th>T2 (x3)</th><th>Total modes</th></tr></thead><tbody id="ledger"></tbody></table></div>
+ </section>
+
+ <div class="top">
+  <section class="card" aria-label="Levels">
+   <h2 id="lv-title">Levels</h2>
+   <div class="grp"><div class="lab"><span>Angular degree l</span><output id="o-l"></output></div><input type="range" id="l" min="1" max="14" step="1" value="8"></div>
+   <div class="grp"><div class="lab"><span>Tetrahedral anisotropy strength (l = 4 harmonic)</span><output id="o-a"></output></div><input type="range" id="a4" min="-1" max="1" step="0.01" value="0.6"><p>A weak, Td-symmetric stiffening of the shell, treated to first order. At zero every mode of one l sits at the same level.</p></div>
+   <div class="chart" style="margin-top:6px"><svg id="lv" class="lvl" viewBox="0 0 520 330" role="group" aria-label="Level diagram: one column per symmetry type, height is the shift of the mode frequency"></svg></div>
+   <div class="bar" style="margin-top:8px"><button class="chip" id="jump6" type="button">Jump to the first A2 modes (l = 6)</button></div>
+  </section>
+  <section class="card" aria-label="Mode on the sphere">
+   <h2 id="sph-title">Mode on the sphere</h2>
+   <canvas id="sph" width="300" height="300" role="img" aria-label="Selected shell mode drawn on a sphere"></canvas>
+   <div class="legend" style="justify-content:center;margin-top:8px"><span><span class="sw"></span> negative / positive displacement</span></div>
+   <div class="bar" style="margin-top:6px"><button class="chip" id="v3" type="button">Look down a 3-fold axis</button><button class="chip" id="v2" type="button">Down a 2-fold axis</button><button class="chip" id="vm" type="button">Along a mirror plane</button></div>
+   <div class="bar" style="margin-top:6px"><button class="chip" id="m-one" type="button" aria-pressed="true">One member</button><button class="chip" id="m-all" type="button" aria-pressed="false">All members together</button><button class="chip" id="m-mir" type="button" aria-pressed="true">Mirror planes</button></div>
+   <div class="grp" id="memgrp" style="margin-top:8px"><div class="lab"><span>Member</span><output id="o-mem"></output></div><input type="range" id="mem" min="1" max="1" step="1" value="1"></div>
+   <p id="sph-note" style="color:var(--mute);font-size:13px;margin:6px 0 0"></p>
+  </section>
+ </div>
+
+ <section class="card" aria-label="Fit check">
+  <h2>Test of the two-parameter fit</h2>
+  <p style="margin:0;color:var(--mute);max-width:80ch">The project's curved-shell fit for l = 8 uses a uniform shift and one l = 4 split. Here that is a0 + a4 times the level's pattern number. Pick which two levels the frequencies 8.34 and 8.60 belong to (the page cannot know) and it solves for a0 and a4, then lists what the same two numbers predict for every other level.</p>
+  <div class="fit">
+   <label>First frequency<input id="f1" type="number" step="0.01" value="8.34"></label><label>level it belongs to<select id="s1"></select></label>
+   <label>Second frequency<input id="f2" type="number" step="0.01" value="8.60"></label><label>level it belongs to<select id="s2"></select></label>
+  </div>
+  <div class="tbl" style="max-height:none"><table><thead><tr><th>Level</th><th>Symmetry</th><th>Modes</th><th>Pattern number</th><th>Predicted frequency</th></tr></thead><tbody id="fitb"></tbody></table></div>
+  <p id="fitnote" style="margin:10px 0 0;font-size:14px;max-width:80ch"></p>
+ </section>
+
+ <section class="card" aria-label="Checks">
+  <h2>Checks run on this page</h2>
+  <ul class="notes" id="checks"></ul>
+ </section>
+
+ <section class="card" aria-label="Notes">
+  <h2>What this is and is not</h2>
+  <ul class="notes">
+   <li><span class="tag t-computed">[computed]</span>Every harmonic is an exact real spherical harmonic. The symmetry counts come from the tetrahedral character table, and each count is also confirmed by building the 24 symmetry matrices in the harmonic basis and tracing them. The splitting is the exact first-order eigenproblem of the l = 4 anisotropy inside one l family, solved numerically.</li>
+   <li><span class="tag t-assumed">[assumed]</span>The shell is modelled as a sphere with a small tetrahedrally symmetric anisotropy. The project's own curved-shell calculation (radius 1.37 s, elastic modes of the Reuleaux surface) is not in the project files, so this page does not reproduce its frequencies. It reproduces the symmetry structure those frequencies must obey.</li>
+   <li><span class="tag t-computed">[computed]</span>The decomposition of l = 8 into A1 + 2E + 2T1 + 2T2 (17 modes) and the first appearance of A2 at l = 6, recurring at 9, 10 and 12, both match the project note. The l = 6 A2 mode vanishes on all six mirror planes, so it is invisible to anything sampled only on those planes.</li>
+   <li><span class="tag t-computed">[computed]</span>The l = 3 tetrahedral term (xyz) has zero effect on any level at first order, because it is odd and each mode's square is even. Only the even l = 4 term splits the families, and it already produces the full set of levels the symmetry allows (seven for l = 8). First-order spectra therefore cannot tell tetrahedral from full cubic symmetry.</li>
+   <li><span class="tag t-open">[open]</span>Fitting two frequencies with two parameters is exact by construction and so is not a test. The test is the prediction for the other five l = 8 levels above, which needs the project's shell code to compute them. Whether the 8.34 / 8.60 gap encodes the 5.69° or 0.19° register errors is untouched: no angle appears in the group theory, so any link would have to come from the shell mechanics.</li>
+  </ul>
+ </section>
+</div>
+
+<script>
+// ---- Tetrahedral (Td) symmetry bookkeeping and first-order splitting of spherical-harmonic multiplets ----
+function glNodes(n){const x=[],w=[];for(let i=0;i<n;i++){let z=Math.cos(Math.PI*(i+0.75)/(n+0.5)),pp=0;
+ for(let it=0;it<100;it++){let p1=1,p2=0;for(let j=1;j<=n;j++){const p3=p2;p2=p1;p1=((2*j-1)*z*p2-(j-1)*p3)/j;}pp=n*(z*p1-p2)/(z*z-1);const dz=p1/pp;z-=dz;if(Math.abs(dz)<1e-15)break;}
+ x.push(z);w.push(2/((1-z*z)*pp*pp));}return {x,w};}
+function makeGrid(nth,nph){const g=glNodes(nth),X=[],Y=[],Z=[],W=[];for(let i=0;i<nth;i++){const z=g.x[i],s=Math.sqrt(1-z*z);for(let j=0;j<nph;j++){const ph=2*Math.PI*(j+0.5)/nph;X.push(s*Math.cos(ph));Y.push(s*Math.sin(ph));Z.push(z);W.push(g.w[i]*2*Math.PI/nph);}}return {X,Y,Z,W,n:X.length};}
+// real orthonormal harmonics of degree l, order m=-l..l (index m+l)
+function Yl(l,x,y,z,out){const n=2*l+1,rho=Math.hypot(x,y),c=rho>1e-12?x/rho:1,s=rho>1e-12?y/rho:0;
+ const P=new Float64Array(l+1);const sinT=rho;
+ // P[m] holds normalised P_l^m(z) for the target l, built by recurrence over l for each m
+ const Pm=new Array(l+1);let pmm=Math.sqrt(1/(4*Math.PI));
+ for(let m=0;m<=l;m++){if(m>0)pmm=-Math.sqrt((2*m+1)/(2*m))*sinT*pmm;
+  let pl;if(l===m)pl=pmm;else{let p0=pmm,p1=Math.sqrt(2*m+3)*z*pmm;if(l===m+1)pl=p1;else{for(let ll=m+2;ll<=l;ll++){const a=Math.sqrt((4*ll*ll-1)/(ll*ll-m*m)),b=Math.sqrt(((ll-1)*(ll-1)-m*m)/(4*(ll-1)*(ll-1)-1));const p2=a*(z*p1-b*p0);p0=p1;p1=p2;}pl=p1;}}
+  Pm[m]=pl;}
+ out[l]=Pm[0];let cm=1,sm=0;const r2=Math.SQRT2;
+ for(let m=1;m<=l;m++){const c2=cm*c-sm*s,s2=sm*c+cm*s;cm=c2;sm=s2;out[l+m]=r2*Pm[m]*cm;out[l-m]=r2*Pm[m]*sm;}
+ return out;}
+// Td: all permutation matrices times sign changes with an even number of minus signs
+const PERMS=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+function buildTd(){const G=[];for(const p of PERMS)for(const sg of [[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]]){const M=[[0,0,0],[0,0,0],[0,0,0]];for(let i=0;i<3;i++)M[i][p[i]]=sg[i];
+  const det=M[0][0]*(M[1][1]*M[2][2]-M[1][2]*M[2][1])-M[0][1]*(M[1][0]*M[2][2]-M[1][2]*M[2][0])+M[0][2]*(M[1][0]*M[2][1]-M[1][1]*M[2][0]),tr=M[0][0]+M[1][1]+M[2][2];
+  let cls;if(tr===3)cls='E';else if(det>0&&tr===0)cls='C3';else if(det>0&&tr===-1)cls='C2';else if(det<0&&tr===-1)cls='S4';else cls='sd';G.push({M,det,tr,cls});}return G;}
+const TD=buildTd();
+const CLS=['E','C3','C2','S4','sd'],CSIZE={E:1,C3:8,C2:3,S4:6,sd:6};
+const IRR=['A1','A2','E','T1','T2'],IDIM={A1:1,A2:1,E:2,T1:3,T2:3};
+const CT={A1:[1,1,1,1,1],A2:[1,1,1,-1,-1],E:[2,-1,2,0,0],T1:[3,0,-1,1,-1],T2:[3,0,-1,-1,1]};
+function chiL(l){const cR=t=>Math.abs(Math.sin(t/2))<1e-12?2*l+1:Math.sin((2*l+1)*t/2)/Math.sin(t/2),par=l%2?-1:1;
+ return [2*l+1,cR(2*Math.PI/3),par*(l%2?-1:1)*1===0?0:cR(Math.PI),par*cR(Math.PI/2),par*cR(Math.PI)];}
+function chiAn(l){const cR=t=>Math.sin((2*l+1)*t/2)/Math.sin(t/2),par=l%2?-1:1;return [2*l+1,cR(2*Math.PI/3),cR(Math.PI),par*cR(Math.PI/2),par*cR(Math.PI)];}
+function decompose(chi){const o={};for(const ir of IRR){let s=0;CLS.forEach((c,i)=>{s+=CSIZE[c]*CT[ir][i]*chi[i];});o[ir]=Math.round(s/24*1e6)/1e6;}return o;}
+function decomposeL(l){return decompose(chiAn(l));}
+// ---- per-l data ----
+const GR=makeGrid(24,50);const CACHE={};
+function jacobi(A,n){A=A.map(r=>Float64Array.from(r));const V=Array.from({length:n},(_,i)=>{const r=new Float64Array(n);r[i]=1;return r;});
+ for(let sweep=0;sweep<60;sweep++){let off=0;for(let p=0;p<n;p++)for(let q=p+1;q<n;q++)off+=A[p][q]*A[p][q];if(off<1e-26)break;
+  for(let p=0;p<n;p++)for(let q=p+1;q<n;q++){if(Math.abs(A[p][q])<1e-300)continue;const th=(A[q][q]-A[p][p])/(2*A[p][q]),t=Math.sign(th||1)/(Math.abs(th)+Math.sqrt(th*th+1)),c=1/Math.sqrt(t*t+1),s=t*c;
+   for(let k=0;k<n;k++){const akp=A[k][p],akq=A[k][q];A[k][p]=c*akp-s*akq;A[k][q]=s*akp+c*akq;}
+   for(let k=0;k<n;k++){const apk=A[p][k],aqk=A[q][k];A[p][k]=c*apk-s*aqk;A[q][k]=s*apk+c*aqk;}
+   for(let k=0;k<n;k++){const vkp=V[k][p],vkq=V[k][q];V[k][p]=c*vkp-s*vkq;V[k][q]=s*vkp+c*vkq;}}}
+ const ev=[];for(let i=0;i<n;i++)ev.push({val:A[i][i],vec:Float64Array.from({length:n},(_,k)=>V[k][i])});ev.sort((a,b)=>a.val-b.val);return ev;}
+function f3(x,y,z){return Math.sqrt(105)*x*y*z;}
+let F4N=null;function f4raw(x,y,z){return x**4+y**4+z**4-0.6;}
+function f4(x,y,z){if(F4N===null){let s=0,wt=0;for(let k=0;k<GR.n;k++){s+=GR.W[k]*f4raw(GR.X[k],GR.Y[k],GR.Z[k])**2;wt+=GR.W[k];}F4N=Math.sqrt(s/wt);}return f4raw(x,y,z)/F4N;}
+function dataFor(l){if(CACHE[l])return CACHE[l];const n=2*l+1,K=GR.n;const A=[];for(let k=0;k<K;k++){const o=new Float64Array(n);Yl(l,GR.X[k],GR.Y[k],GR.Z[k],o);A.push(o);}
+ const wt=GR.W;const M3=Array.from({length:n},()=>new Float64Array(n)),M4=Array.from({length:n},()=>new Float64Array(n));
+ for(let k=0;k<K;k++){const a=A[k],v3=wt[k]*f3(GR.X[k],GR.Y[k],GR.Z[k]),v4=wt[k]*f4(GR.X[k],GR.Y[k],GR.Z[k]);for(let i=0;i<n;i++){const ai=a[i];if(ai===0)continue;for(let j=i;j<n;j++){const t=ai*a[j];M3[i][j]+=v3*t;M4[i][j]+=v4*t;}}}
+ for(let i=0;i<n;i++)for(let j=0;j<i;j++){M3[i][j]=M3[j][i];M4[i][j]=M4[j][i];}
+ const D=TD.map(g=>{const Dm=Array.from({length:n},()=>new Float64Array(n)),B=new Float64Array(n);const Mx=g.M;
+  for(let k=0;k<K;k++){const x=GR.X[k],y=GR.Y[k],z=GR.Z[k];const px=Mx[0][0]*x+Mx[1][0]*y+Mx[2][0]*z,py=Mx[0][1]*x+Mx[1][1]*y+Mx[2][1]*z,pz=Mx[0][2]*x+Mx[1][2]*y+Mx[2][2]*z; // g^T x = g^-1 x
+   Yl(l,px,py,pz,B);const a=A[k],w=wt[k];for(let i=0;i<n;i++){const wa=w*a[i];if(wa===0)continue;const r=Dm[i];for(let j=0;j<n;j++)r[j]+=wa*B[j];}}
+  return Dm;});
+ return CACHE[l]={l,n,A,M3,M4,D};}
+function levelsFor(l,a3,a4){const d=dataFor(l),n=d.n;const V=Array.from({length:n},(_,i)=>Float64Array.from({length:n},(_,j)=>a3*d.M3[i][j]+a4*d.M4[i][j]));
+ const ev=jacobi(V,n);const tol=1e-7*(1+Math.abs(a3)+Math.abs(a4));const clusters=[];
+ for(const e of ev){const c=clusters[clusters.length-1];if(c&&Math.abs(e.val-c.val)<tol){c.vecs.push(e.vec);c.val=(c.val*(c.vecs.length-1)+e.val)/c.vecs.length;}else clusters.push({val:e.val,vecs:[e.vec]});}
+ for(const c of clusters){const chi=CLS.map(()=>0);TD.forEach((g,gi)=>{const ci=CLS.indexOf(g.cls);let tr=0;for(const v of c.vecs){for(let i=0;i<n;i++){let s=0;const Di=d.D[gi][i];for(let j=0;j<n;j++)s+=Di[j]*v[j];tr+=v[i]*s;}}chi[ci]+=tr/CSIZE[g.cls];});
+  c.dim=c.vecs.length;c.irreps=decompose(chi);}
+ return clusters;}
+function evalMode(l,vec,x,y,z,buf){Yl(l,x,y,z,buf);let s=0;for(let i=0;i<buf.length;i++)s+=vec[i]*buf[i];return s;}
+
+(function(){
+const $=id=>document.getElementById(id);
+const COLV={A1:'var(--s1)',A2:'var(--s2)',E:'var(--ok)',T1:'var(--ana)',T2:'var(--cmp)'};
+const st={l:8,a:0.6,sel:0,mem:1,all:false,mir:true,ex:[1,0,0],ey:[0,1,0],ez:[0,0,1]};
+const f2=(v,d)=>{let t=Number(v).toFixed(d);return /^-0(\.0*)?$/.test(t)?t.slice(1):t;};
+function nrm(v){const n=Math.hypot(...v);return v.map(x=>x/n);}
+function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function setView(ez,ex){ez=nrm(ez);ex=nrm(ex);st.ez=ez;st.ex=ex;st.ey=cross(ez,ex);}
+function rot(v,ax,ang){const c=Math.cos(ang),s=Math.sin(ang),k=cross(ax,v),d=ax[0]*v[0]+ax[1]*v[1]+ax[2]*v[2];return [0,1,2].map(i=>v[i]*c+k[i]*s+ax[i]*d*(1-c));}
+setView([1,1,1],[1,-1,0]);
+function irrLabel(c){const parts=IRR.filter(ir=>c.irreps[ir]>0.01).map(ir=>c.irreps[ir]>1.01?Math.round(c.irreps[ir])+ir:ir);return parts.join(' + ');}
+function lvls(){return levelsFor(st.l,0,st.a);}
+function drawLedger(){$('ledger').innerHTML=Array.from({length:14},(_,i)=>i+1).map(l=>{const d=decomposeL(l);return `<tr class="row ${l===st.l?'sel':''}" data-l="${l}" tabindex="0"><td>${l}</td><td>${d.A1}</td><td class="${d.A2>0?'hl':''}">${d.A2}</td><td>${d.E}</td><td>${d.T1}</td><td>${d.T2}</td><td>${2*l+1} = ${d.A1+d.A2+2*d.E+3*d.T1+3*d.T2}</td></tr>`;}).join('');
+ document.querySelectorAll('#ledger tr').forEach(r=>{const go=()=>{st.l=+r.dataset.l;st.sel=0;st.mem=1;$('l').value=st.l;all();};r.onclick=go;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};});}
+function drawLevels(){const L=lvls();const W=520,H=330,Lm=52,R=14,T=14,B=40;const cols=IRR;const cw=(W-Lm-R)/cols.length;
+ let mn=Math.min(...L.map(c=>c.val)),mx=Math.max(...L.map(c=>c.val));if(mx-mn<1e-6){mn-=1;mx+=1;}const pad=(mx-mn)*0.12;mn-=pad;mx+=pad;
+ const Y=v=>T+(1-(v-mn)/(mx-mn))*(H-T-B);let g='';
+ for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4;g+=`<line x1="${Lm}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text class="ax" x="${Lm-6}" y="${Y(v)+4}" text-anchor="end">${f2(v,2)}</text>`;}
+ cols.forEach((ir,i)=>{g+=`<text class="ax" x="${Lm+cw*(i+.5)}" y="${H-18}" text-anchor="middle" style="fill:${COLV[ir]};font-weight:600">${ir}</text><text class="ax" x="${Lm+cw*(i+.5)}" y="${H-5}" text-anchor="middle">${IDIM[ir]}-fold</text>`;});
+ g+=`<text class="ax" x="12" y="${(T+H-B)/2}" transform="rotate(-90 12 ${(T+H-B)/2})" text-anchor="middle">shift of mode frequency (pattern units)</text>`;
+ L.forEach((c,ci)=>{IRR.forEach((ir,i)=>{if(c.irreps[ir]<0.01)return;const x=Lm+cw*i+cw*0.14,w=cw*0.72,y=Y(c.val);const sel=ci===st.sel;
+  g+=`<g class="bar" tabindex="0" role="button" data-ci="${ci}" aria-label="${irrLabel(c)} level, ${c.dim} modes, shift ${f2(c.val,3)}"><rect class="bar" x="${x}" y="${y-7}" width="${w}" height="14" rx="3" fill="${COLV[ir]}" opacity="${sel?1:0.55}" stroke="${sel?'var(--ink)':'none'}" stroke-width="2"/><text class="ax" x="${x+w/2}" y="${y-10}" text-anchor="middle">\u00d7${c.dim}</text></g>`;});});
+ const svg=$('lv');svg.innerHTML=g;svg.querySelectorAll('g.bar').forEach(b=>{const go=()=>{st.sel=+b.dataset.ci;st.mem=1;all(true);};b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};});
+ $('lv-title').textContent='Levels for l = '+st.l+' ('+L.length+' distinct level'+(L.length>1?'s':'')+')';}
+function pickMode(){const L=lvls();if(st.sel>=L.length)st.sel=0;const c=L[st.sel];return c;}
+const buf=new Float64Array(40);
+function drawSphere(){const l=st.l,c=pickMode(),N=300,cv=$('sph');const ctx=cv.getContext('2d'),img=ctx.createImageData(N,N);const n=2*l+1;
+ const mem=$('mem');mem.max=c.dim;if(st.mem>c.dim)st.mem=1;mem.value=st.mem;$('o-mem').textContent=st.all?'all '+c.dim:st.mem+' of '+c.dim;$('memgrp').style.opacity=st.all||c.dim===1?0.5:1;mem.disabled=st.all||c.dim===1;
+ const vec=c.vecs[st.mem-1],vals=new Float32Array(N*N).fill(NaN),pts=[];let vmax=1e-12;
+ for(let py=0;py<N;py++){const v=1-2*(py+.5)/N;for(let px=0;px<N;px++){const u=2*(px+.5)/N-1,r2=u*u+v*v;if(r2>1)continue;const w=Math.sqrt(1-r2);
+  const x=u*st.ex[0]+v*st.ey[0]+w*st.ez[0],y=u*st.ex[1]+v*st.ey[1]+w*st.ez[1],z=u*st.ex[2]+v*st.ey[2]+w*st.ez[2];Yl(l,x,y,z,buf);let s;
+  if(st.all){s=0;for(const ve of c.vecs){let t=0;for(let i=0;i<n;i++)t+=ve[i]*buf[i];s+=t*t;}}else{s=0;for(let i=0;i<n;i++)s+=vec[i]*buf[i];}
+  vals[py*N+px]=s;if(Math.abs(s)>vmax)vmax=Math.abs(s);
+  // mirror plane distance
+  let mir=false;if(st.mir){const nrm=[[1,-1,0],[1,1,0],[0,1,-1],[0,1,1],[1,0,-1],[1,0,1]];for(const q of nrm){if(Math.abs(x*q[0]+y*q[1]+z*q[2])/Math.SQRT2<0.011){mir=true;break;}}}
+  pts.push([py*N+px,w,mir]);}}
+ const dark=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light')||document.documentElement.dataset.theme==='dark';
+ const neu=dark?[40,50,62]:[240,240,240],hot=dark?[217,89,38]:[235,104,52],cold=dark?[57,135,229]:[42,120,214];
+ for(const [i,w,mir] of pts){const s=vals[i]/vmax;let col;
+  if(st.all){const a=Math.min(1,s);col=[0,1,2].map(k=>neu[k]+(hot[k]-neu[k])*a);}else{const a=Math.min(1,Math.abs(s));const tg=s>=0?hot:cold;col=[0,1,2].map(k=>neu[k]+(tg[k]-neu[k])*a);}
+  const sh=0.55+0.45*Math.pow(w,0.5);col=col.map(x=>x*sh);if(mir)col=dark?[235,235,235]:[30,36,43];
+  const o=4*i;img.data[o]=col[0];img.data[o+1]=col[1];img.data[o+2]=col[2];img.data[o+3]=255;}
+ ctx.putImageData(img,0,0);
+ const lab=irrLabel(c);$('sph-title').textContent='Mode on the sphere: l = '+st.l+', '+lab+(c.dim>1?', '+c.dim+'-fold':'');
+ let note='';if(c.irreps.A2>0.5&&c.dim===1)note='This is an A2 mode: antisymmetric under every mirror, so it vanishes on all six mirror planes (the dark lines) and has no weight there at all.';
+ else if(c.dim>1&&!st.all)note='One member of a '+c.dim+'-fold level. The others are the same pattern turned by the symmetry operations; "all members together" shows their combined intensity, which has the full symmetry.';
+ else if(st.all)note='Combined intensity of all '+c.dim+' members. It has the full tetrahedral symmetry.';
+ else note='A single mode, so it is itself fully symmetric (A1) or fully antisymmetric (A2) under the mirrors.';
+ $('sph-note').textContent=note;$('m-one').setAttribute('aria-pressed',String(!st.all));$('m-all').setAttribute('aria-pressed',String(st.all));$('m-mir').setAttribute('aria-pressed',String(st.mir));}
+function drawFit(){const L=lvls();const base=levelsFor(st.l,0,1);const s1=$('s1'),s2=$('s2');
+ if(s1.options.length!==base.length||s1.dataset.l!==String(st.l)){const opts=base.map((c,i)=>`<option value="${i}">${irrLabel(c)} \u00d7${c.dim} (#${i+1})</option>`).join('');s1.innerHTML=opts;s2.innerHTML=opts;s1.dataset.l=String(st.l);
+  let ie=base.findIndex(c=>c.irreps.E>0.5),je=base.length-1-[...base].reverse().findIndex(c=>c.irreps.E>0.5);if(ie<0||je<0||ie===je){ie=0;je=base.length-1;}s1.value=ie;s2.value=je;}
+ const i=+s1.value,j=+s2.value,F1=+$('f1').value,F2=+$('f2').value,li=base[i].val,lj=base[j].val;
+ const note=$('fitnote');let rows='';
+ if(Math.abs(li-lj)<1e-6){note.textContent='These two levels have the same pattern number, so the two frequencies cannot be told apart by this model. Choose levels with different symmetry types.';
+  $('fitb').innerHTML=base.map((c,k)=>`<tr><td>#${k+1}</td><td>${irrLabel(c)}</td><td>${c.dim}</td><td>${f2(c.val,4)}</td><td>-</td></tr>`).join('');return;}
+ const a4=(F2-F1)/(lj-li),a0=F1-a4*li;
+ rows=base.map((c,k)=>{const pred=a0+a4*c.val,pick=k===i||k===j;return `<tr${pick?' class="sel"':''}><td>#${k+1}</td><td>${irrLabel(c)}</td><td>${c.dim}</td><td>${f2(c.val,4)}</td><td>${f2(pred,3)}${pick?' (input)':''}</td></tr>`;}).join('');
+ $('fitb').innerHTML=rows;
+ const preds=base.map(c=>a0+a4*c.val),lo=Math.min(...preds),hi=Math.max(...preds);
+ note.textContent=`With these assignments a0 = ${f2(a0,3)} and a4 = ${f2(a4,3)}. Two numbers and two parameters always fit, so the check is the other ${base.length-2} rows: the model says the l = ${st.l} family spans ${f2(lo,2)} to ${f2(hi,2)}. If the project's shell code gives levels outside that pattern, the one-parameter anisotropy is not the whole story.`;}
+function drawChecks(){const d8=decomposeL(8),lA2=[];for(let l=1;l<=14;l++)if(decomposeL(l).A2>0)lA2.push(l);let ok=true;for(let l=1;l<=14;l++){const d=decomposeL(l);if(Math.abs(d.A1+d.A2+2*d.E+3*d.T1+3*d.T2-(2*l+1))>1e-9)ok=false;}
+ const dt=dataFor(st.l);let err=0;TD.forEach((g,gi)=>{let tr=0;for(let i=0;i<dt.n;i++)tr+=dt.D[gi][i][i];err=Math.max(err,Math.abs(tr-chiAn(st.l)[CLS.indexOf(g.cls)]));});
+ const L6=levelsFor(6,0,st.a),a2=L6.find(c=>c.irreps.A2>0.5);let mx=0,mp=0;if(a2){const v=a2.vecs[0],b=new Float64Array(13);const nm=[[1,-1,0],[1,1,0],[0,1,-1],[0,1,1],[1,0,-1],[1,0,1]];
+  for(let t=0;t<600;t++){const zz=1-2*(t+0.5)/600,rr=Math.sqrt(1-zz*zz),ph=t*2.399963;let x=rr*Math.cos(ph),y=rr*Math.sin(ph),z=zz,r;mp=Math.max(mp,Math.abs(evalMode(6,v,x,y,z,b)));
+   const q=nm[t%6],qn=Math.hypot(...q),dd=(x*q[0]+y*q[1]+z*q[2])/qn;x-=dd*q[0]/qn;y-=dd*q[1]/qn;z-=dd*q[2]/qn;r=Math.hypot(x,y,z);if(r>1e-3)mx=Math.max(mx,Math.abs(evalMode(6,v,x/r,y/r,z/r,b)));}}
+ const li=[`<li><span class="tag t-computed">[computed]</span>l = 8 decomposes into A1 ${d8.A1}, A2 ${d8.A2}, E ${d8.E}, T1 ${d8.T1}, T2 ${d8.T2}: ${d8.A1+2*d8.E+3*d8.T1+3*d8.T2} modes in all. Project note: A1 + 2E + 2T1 + 2T2 = 17. ${d8.A1===1&&d8.A2===0&&d8.E===2&&d8.T1===2&&d8.T2===2?'Match.':'MISMATCH.'}</li>`,
+ `<li><span class="tag t-computed">[computed]</span>A2 modes first appear at l = ${lA2[0]} and recur at l = ${lA2.slice(1).join(', ')} (up to 14). Project note: first at 6, then 9, 10, 12. ${lA2[0]===6&&[9,10,12].every(x=>lA2.includes(x))?'Match.':'MISMATCH.'}</li>`,
+ `<li><span class="tag t-computed">[computed]</span>Mode counts add up to 2l+1 for every l from 1 to 14: ${ok?'yes':'NO'}. Traces of the 24 symmetry matrices for l = ${st.l} differ from the closed-form characters by at most ${err.toExponential(1)}.</li>`,
+ `<li><span class="tag t-computed">[computed]</span>The l = 6 A2 mode has largest value ${f2(mp,3)} on the sphere and largest value ${mx.toExponential(1)} on 600 sample points of the six mirror planes.</li>`];
+ $('checks').innerHTML=li.join('');}
+function all(skipLedger){$('o-l').textContent=st.l;$('o-a').textContent=f2(st.a,2);if(!skipLedger)drawLedger();else{document.querySelectorAll('#ledger tr').forEach(r=>r.classList.toggle('sel',+r.dataset.l===st.l));}
+ drawLevels();drawSphere();drawFit();drawChecks();}
+$('l').oninput=e=>{st.l=+e.target.value;st.sel=0;st.mem=1;all();};$('a4').oninput=e=>{st.a=+e.target.value;all(true);};
+$('jump6').onclick=()=>{st.l=6;$('l').value=6;if(Math.abs(st.a)<0.05){st.a=0.6;$('a4').value=0.6;}const L=levelsFor(6,0,st.a);st.sel=Math.max(0,L.findIndex(c=>c.irreps.A2>0.5));st.mem=1;all();};
+$('v3').onclick=()=>{setView([1,1,1],[1,-1,0]);drawSphere();};$('v2').onclick=()=>{setView([0,0,1],[1,0,0]);drawSphere();};$('vm').onclick=()=>{setView([1,-1,0],[0,0,1]);drawSphere();};
+$('m-one').onclick=()=>{st.all=false;drawSphere();};$('m-all').onclick=()=>{st.all=true;drawSphere();};$('m-mir').onclick=()=>{st.mir=!st.mir;drawSphere();};
+$('mem').oninput=e=>{st.mem=+e.target.value;drawSphere();};
+['f1','f2','s1','s2'].forEach(id=>$(id).addEventListener('input',drawFit));
+(function(){const cv=$('sph');let dr=null,pend=false;cv.addEventListener('pointerdown',e=>{dr={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';});
+ cv.addEventListener('pointermove',e=>{if(!dr)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;dr={x:e.clientX,y:e.clientY};const ey=st.ey.slice(),ex=st.ex.slice();
+  st.ex=rot(st.ex,ey,-dx*0.012);st.ez=rot(st.ez,ey,-dx*0.012);st.ey=rot(st.ey,ex,-dy*0.012);st.ez=rot(st.ez,ex,-dy*0.012);setView(st.ez,st.ex);
+  if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;drawSphere();});}});
+ const up=()=>{dr=null;cv.style.cursor='grab';};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);})();
+all();
+})();
+</script>

@@ -1,0 +1,142 @@
+<title>Vortex Raft Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#f6f3ee;--panel:#ffffff;--fg:#1d2127;--mute:#5b6470;--line:#d9d3c8;--plus:#c2410c;--minus:#1d4ed8;--neu:#6b7280;--accent:#0f766e;--tracer:#0f766e;--shell:#a8a29e;--core:#e7e1d6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171c;--panel:#1c2128;--fg:#e8e6e1;--mute:#98a1ad;--line:#2f3640;--plus:#fb923c;--minus:#60a5fa;--neu:#9ca3af;--accent:#2dd4bf;--tracer:#2dd4bf;--shell:#57534e;--core:#2a2f37;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171c;--panel:#1c2128;--fg:#e8e6e1;--mute:#98a1ad;--line:#2f3640;--plus:#fb923c;--minus:#60a5fa;--neu:#9ca3af;--accent:#2dd4bf;--tracer:#2dd4bf;--shell:#57534e;--core:#2a2f37;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto;display:grid;gap:16px}
+h1{font:600 22px/1.2 "IBM Plex Sans",system-ui,sans-serif;margin:0;text-wrap:balance}
+.sub{color:var(--mute);margin:4px 0 0;max-width:65ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+canvas{width:100%;aspect-ratio:1/1;display:block;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+label{display:grid;grid-template-columns:7.5em 1fr 3.2em;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+label b{font-weight:500}
+input[type=range]{width:100%;accent-color:var(--accent)}
+output{font-variant-numeric:tabular-nums;color:var(--mute);text-align:right}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{font:inherit;font-size:13px;padding:6px 12px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+button:hover{border-color:var(--accent)}
+.ro{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12.5px;line-height:1.7;margin:0;white-space:pre-wrap}
+h2{font:600 12px/1 "IBM Plex Sans",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:0 0 8px}
+.k{display:inline-block;padding:0 6px;border-radius:4px;border:1px solid var(--line);font-size:11px;color:var(--mute)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+ul{margin:0;padding-left:18px}li{margin:3px 0}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:8px}
+select{font:inherit;font-size:13px;padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);min-width:0;width:100%}
+#c3{aspect-ratio:16/10;cursor:grab;touch-action:none}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<div class="wrap">
+<div><h1>Vortex Raft Lab</h1>
+<p class="sub">Stages 1 to 4. Each parent is a vortex core with heart points A (+), B (−), C (neutral). D adds all three channels at once, Z is its mirror, and the 3D panel shows the lift. Parents are pushed by the flow of every vortex and by the overlap attraction of their shells. [assumed model, not derived]</p></div>
+<div class="grid">
+<div class="card"><canvas id="cv"></canvas></div>
+<div style="display:grid;gap:16px;align-content:start;min-width:0">
+<div class="card"><h2>Controls</h2>
+<label><b>Parents N</b><input id="N" type="range" min="2" max="19" step="1" value="7"><output id="oN"></output></label>
+<label><b>Circulation Γ</b><input id="G" type="range" min="0" max="3" step="0.05" value="0.6"><output id="oG"></output></label>
+<label><b>Overlap ε</b><input id="E" type="range" min="0" max="3" step="0.05" value="1"><output id="oE"></output></label>
+<label><b>Trap k</b><input id="K" type="range" min="0" max="0.2" step="0.005" value="0.02"><output id="oK"></output></label>
+<label><b>Lift h</b><input id="H" type="range" min="0" max="1" step="0.05" value="1"><output id="oH"></output></label>
+<label><b>D (stage 2)</b><select id="D"><option value="off">off</option><option value="ab">one pair, along AB</option><option value="c3" selected>all three, C3</option></select><span></span></label>
+<label><b>Z (stage 3)</b><select id="Z"><option value="off" selected>off</option><option value="plane">mirror in plane z</option><option value="line">mirror in a line</option></select><span></span></label>
+<div class="chk"><input id="tr" type="checkbox" checked><span>show flow tracers</span></div>
+<div class="row"><button id="pause">Pause</button><button id="reset">Reset</button><button id="kick">Shake</button></div></div>
+<div class="card"><h2>Readout</h2><p class="ro" id="ro"></p></div>
+</div></div>
+<div class="card"><h2>Stage 4: the lift in 3D (view only, drag to turn)</h2><canvas id="c3"></canvas>
+<p class="sub" style="margin-top:8px">A, B, C sit in the heart plane. D is at height 0.8165·h above the centroid (apex of the unit tetrahedron at h = 1). Z is its mirror at the same distance below, drawn dashed when Z is on. Each ball has radius 1 (edge 1). 3D dynamics are not built.</p></div>
+<div class="grid">
+<div class="card"><h2>Key</h2>
+<ul><li><span class="dot" style="background:var(--plus)"></span>A: + circulation (a)</li>
+<li><span class="dot" style="background:var(--minus)"></span>B: − circulation (b)</li>
+<li><span class="dot" style="background:var(--neu)"></span>C: neutral (c), carried, induces nothing</li>
+<li><span class="dot" style="background:var(--plus);width:6px;height:6px"></span><span class="dot" style="background:var(--minus);width:6px;height:6px"></span>D: tiny ± pairs at the centroid, size set by lift h. Z: ringed.</li>
+<li>Faint ring: shell reach (range 2 between centres). Filled disc: hard core (range 1).</li>
+<li><span class="k">derived, in this model</span> a mirror in the plane z leaves the vortex component along z unchanged, so Z doubles D in this view. A mirror in a line flips circulation and cancels the C3 pattern of D exactly, since A and B swap and C stays.</li></ul></div>
+<div class="card"><h2>Model and next steps</h2>
+<ul><li><span class="k">assumed</span> point vortices with softened core, 2D, overdamped parents (rigid heart, velocity = mean of vortex velocities, rotation from the rigid fit).</li>
+<li><span class="k">assumed</span> overlap force ε·√(4−d²) attractive for d&lt;2, core repulsion 80(1−d) for d&lt;1.</li>
+<li><span class="k">assumed</span> D = + and − pairs at the centroid, separation 0.3·h, either one pair along AB or three at 120° (all channels, no net charge). Z = D reflected, in the plane z or in the median through C.</li>
+<li><span class="k">open</span> 3D flow (vortex rings, helicity) is not built; the 3D panel is geometry only.</li></ul></div>
+</div></div>
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d');
+const RHO=0.3,SGN=[1,-1,0],AN=[90,210,330].map(a=>a*Math.PI/180),AO=AN.map(a=>[RHO*Math.cos(a),RHO*Math.sin(a)]);
+let BODY=[];
+function buildBody(){BODY=[];for(let k=0;k<3;k++)BODY.push({x:AO[k][0],y:AO[k][1],s:SGN[k],k});
+ const h=P_.H,dm=P_.D,zm=P_.Z;if(h<=0)return;const sep=0.3*h,dip=[];
+ if(dm==='ab'){const u=[AO[0][0]-AO[1][0],AO[0][1]-AO[1][1]],l=Math.hypot(u[0],u[1]);dip.push([u[0]/l,u[1]/l])}
+ else if(dm==='c3'){for(let m=0;m<3;m++)dip.push([Math.cos(AN[m]),Math.sin(AN[m])])}
+ for(const u of dip){BODY.push({x:u[0]*sep/2,y:u[1]*sep/2,s:1,k:3});BODY.push({x:-u[0]*sep/2,y:-u[1]*sep/2,s:-1,k:3})}
+ if(zm!=='off'&&dip.length){const a=AN[2],c2=Math.cos(2*a),s2=Math.sin(2*a);
+  for(const u of dip)for(const e of [1,-1]){const px=e*u[0]*sep/2,py=e*u[1]*sep/2;
+   if(zm==='line')BODY.push({x:c2*px+s2*py,y:s2*px-c2*py,s:-e,k:4});else BODY.push({x:px,y:py,s:e,k:4})}}}
+const DEL=0.08,KC=80,MU=1;
+let P=[],T=[],paused=false,scale=60,tvis=4,steps=0,ker=0;
+const P_={N:7,G:.6,E:1,K:.02,H:1,D:'c3',Z:'off'};
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function reset(){const n=P_.N;P=[];let i=0,ring=0;
+ const pts=[[0,0]];for(let r=1;pts.length<n;r++){const m=6*r;for(let j=0;j<m&&pts.length<n;j++){const a=2*Math.PI*j/m+r;pts.push([1.15*r*Math.cos(a),1.15*r*Math.sin(a)])}}
+ for(let p=0;p<n;p++)P.push({x:pts[p][0]+(Math.random()-.5)*.1,y:pts[p][1]+(Math.random()-.5)*.1,th:Math.random()*6.283});
+ T=[];for(let i=0;i<500;i++)T.push(rt());}
+function rt(){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*tvis*1.1;return {x:r*Math.cos(a),y:r*Math.sin(a),age:Math.random()*200|0}}
+function sites(){const S=[];for(let p=0;p<P.length;p++){const c=Math.cos(P[p].th),s=Math.sin(P[p].th);for(let k=0;k<BODY.length;k++){const a=BODY[k];S.push({p,k:a.k,x:P[p].x+c*a.x-s*a.y,y:P[p].y+s*a.x+c*a.y,g:P_.G*a.s})}}return S}
+function vel(x,y,S,skip){let vx=0,vy=0;for(const q of S){if(q===skip||q.g===0)continue;const dx=x-q.x,dy=y-q.y,r2=dx*dx+dy*dy+DEL*DEL,f=q.g/(6.2832*r2);vx+=-dy*f;vy+=dx*f}return[vx,vy]}
+function step(dt){const S=sites(),n=P.length,U=[],W=[];
+ const nb=BODY.length;
+ for(let p=0;p<n;p++){let ux=0,uy=0;const v=[];for(let k=0;k<nb;k++){const q=S[nb*p+k],w=vel(q.x,q.y,S,q);v.push(w);ux+=w[0];uy+=w[1]}ux/=nb;uy/=nb;
+  let num=0,den=0;for(let k=0;k<nb;k++){const q=S[nb*p+k],rx=q.x-P[p].x,ry=q.y-P[p].y;num+=rx*(v[k][1]-uy)-ry*(v[k][0]-ux);den+=rx*rx+ry*ry}
+  U.push([ux,uy]);W.push(num/den)}
+ const F=P.map(q=>[-P_.K*q.x,-P_.K*q.y]);
+ for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const dx=P[i].x-P[j].x,dy=P[i].y-P[j].y,d=Math.hypot(dx,dy)||1e-6;if(d>=2)continue;
+  let f=-P_.E*Math.sqrt(4-d*d);if(d<1)f+=KC*(1-d);const fx=f*dx/d,fy=f*dy/d;F[i][0]+=fx;F[i][1]+=fy;F[j][0]-=fx;F[j][1]-=fy}
+ for(let p=0;p<n;p++){P[p].x+=(U[p][0]+MU*F[p][0])*dt;P[p].y+=(U[p][1]+MU*F[p][1])*dt;P[p].th+=W[p]*dt}
+ const mv=T.length?1:0;if($('tr').checked){for(const t of T){const w=vel(t.x,t.y,S,null);t.x+=w[0]*dt;t.y+=w[1]*dt;t.age++;if(t.age>260||Math.hypot(t.x,t.y)>tvis*1.6){Object.assign(t,rt());t.age=0}}}
+ return{U,W}}
+function draw(){const dpr=devicePixelRatio||1,w=cv.clientWidth;if(cv.width!==w*dpr){cv.width=w*dpr;cv.height=w*dpr}
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle=css('--bg');cx.fillRect(0,0,w,w);
+ let ext=3.5;for(const q of P)ext=Math.max(ext,Math.hypot(q.x,q.y)+1.5);tvis+=(ext-tvis)*.05;scale=w/(2*tvis);
+ const X=x=>w/2+x*scale,Y=y=>w/2-y*scale;
+ if($('tr').checked){cx.fillStyle=css('--tracer');cx.globalAlpha=.55;for(const t of T){cx.fillRect(X(t.x),Y(t.y),1.6,1.6)}cx.globalAlpha=1}
+ cx.strokeStyle=css('--shell');cx.lineWidth=1;const core=css('--core');
+ for(const q of P){cx.beginPath();cx.arc(X(q.x),Y(q.y),1*scale,0,6.283);cx.stroke()}
+ for(const q of P){cx.beginPath();cx.arc(X(q.x),Y(q.y),.5*scale,0,6.283);cx.fillStyle=core;cx.fill()}
+ const S=sites(),cols=[css('--plus'),css('--minus'),css('--neu')],nb=BODY.length;
+ for(let p=0;p<P.length;p++){cx.strokeStyle=css('--mute');cx.lineWidth=1;cx.beginPath();for(let k=0;k<3;k++){const q=S[nb*p+k];k?cx.lineTo(X(q.x),Y(q.y)):cx.moveTo(X(q.x),Y(q.y))}cx.closePath();cx.stroke()}
+ for(const q of S){cx.beginPath();if(q.k<3){cx.arc(X(q.x),Y(q.y),Math.max(3,.07*scale*(q.k==2?.7:1)),0,6.283);cx.fillStyle=cols[q.k];cx.fill()}
+  else{const c=BODY[0]&&q.g>0?cols[0]:q.g<0?cols[1]:cols[2];cx.arc(X(q.x),Y(q.y),Math.max(2,.035*scale),0,6.283);if(q.k==3){cx.fillStyle=c;cx.fill()}else{cx.strokeStyle=c;cx.lineWidth=1.5;cx.stroke()}}}}
+const c3=$('c3'),x3=c3.getContext('2d');let yaw=.6,pit=.45,drag=null;
+c3.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];c3.setPointerCapture(e.pointerId)});
+c3.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.01;pit=Math.max(-1.4,Math.min(1.4,pit+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY]});
+c3.addEventListener('pointerup',()=>{drag=null});
+function draw3(){const dpr=devicePixelRatio||1,w=c3.clientWidth,hh=c3.clientHeight;if(c3.width!==Math.round(w*dpr)||c3.height!==Math.round(hh*dpr)){c3.width=Math.round(w*dpr);c3.height=Math.round(hh*dpr)}
+ x3.setTransform(dpr,0,0,dpr,0,0);x3.fillStyle=css('--bg');x3.fillRect(0,0,w,hh);if(!drag)yaw+=.004;
+ const sc=hh/3.9,H=P_.H*0.8165,cyaw=Math.cos(yaw),syaw=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit);
+ const pr=p=>{const x1=cyaw*p[0]-syaw*p[1],y1=syaw*p[0]+cyaw*p[1];return[w/2+x1*sc,hh/2-(p[2]*cp-y1*sp)*sc,y1*cp+p[2]*sp]};
+ const R=.57735,ABC=AN.map(a=>[R*Math.cos(a),R*Math.sin(a),0]),D=[0,0,H],Z=[0,0,-H],zon=P_.Z!=='off';
+ const pa=ABC.map(pr),pd=pr(D),pz=pr(Z),pc=pr([0,0,0]);
+ const cols=[css('--plus'),css('--minus'),css('--neu')],acc=css('--accent'),mu=css('--mute');
+ const ball=(q,c,dash)=>{x3.beginPath();x3.arc(q[0],q[1],sc,0,6.283);x3.globalAlpha=.06;x3.fillStyle=c;x3.fill();x3.globalAlpha=.8;x3.strokeStyle=c;x3.lineWidth=1.2;x3.setLineDash(dash?[5,4]:[]);x3.stroke();x3.setLineDash([]);x3.globalAlpha=1};
+ ball(pa[0],cols[0]);ball(pa[1],cols[1]);ball(pa[2],cols[2]);ball(pd,acc);if(zon)ball(pz,mu,true);
+ x3.beginPath();pa.forEach((q,i)=>i?x3.lineTo(q[0],q[1]):x3.moveTo(q[0],q[1]));x3.closePath();x3.globalAlpha=.12;x3.fillStyle=mu;x3.fill();x3.globalAlpha=1;x3.strokeStyle=mu;x3.lineWidth=1.5;x3.stroke();
+ const ln=(a,b,c,dash)=>{x3.beginPath();x3.moveTo(a[0],a[1]);x3.lineTo(b[0],b[1]);x3.strokeStyle=c;x3.lineWidth=1.5;x3.setLineDash(dash?[4,4]:[]);x3.stroke();x3.setLineDash([])};
+ for(const q of pa)ln(pd,q,acc);if(zon)for(const q of pa)ln(pz,q,mu,true);ln(pd,pc,acc,true);if(zon)ln(pz,pc,mu,true);
+ const dot=(q,c,t,r)=>{x3.beginPath();x3.arc(q[0],q[1],r||5,0,6.283);x3.fillStyle=c;x3.fill();x3.fillStyle=css('--fg');x3.font='600 12px "IBM Plex Sans",system-ui,sans-serif';x3.fillText(t,q[0]+8,q[1]-8)};
+ dot(pa[0],cols[0],'A +');dot(pa[1],cols[1],'B −');dot(pa[2],cols[2],'C 0');dot(pd,acc,'D all',6);if(zon)dot(pz,mu,'Z mirror',5)}
+function readout(U,W){const n=P.length;let con=0,nn=0;for(let i=0;i<n;i++){let m=9;for(let j=0;j<n;j++){if(i===j)continue;const d=Math.hypot(P[i].x-P[j].x,P[i].y-P[j].y);if(d<1.05&&j>i)con++;if(d<m)m=d}nn+=m}
+ const hmax=Math.floor(3*n-Math.sqrt(12*n-3)),sp=U.reduce((s,u)=>s+Math.hypot(u[0],u[1]),0)/n,om=W.reduce((s,w)=>s+Math.abs(w),0)/n;
+ let rg=0;for(const q of P)rg+=q.x*q.x+q.y*q.y;rg=Math.sqrt(rg/n);const net=BODY.reduce((s,b)=>s+b.s,0);
+ $('ro').textContent=`contacts (d<1.05)   ${con}\nhard-disc maximum   ${hmax}\nmean nearest gap    ${(nn/n).toFixed(3)}\nmean drift speed    ${sp.toFixed(3)}\nmean spin |ω|       ${om.toFixed(3)}\ncluster radius      ${rg.toFixed(2)}\nvortex sites/parent ${BODY.length} (net ${net})`}
+let last=0,rtm=0;function loop(ts){if(!paused){let o;for(let i=0;i<3;i++)o=step(.004);if(ts-rtm>250){readout(o.U,o.W);rtm=ts}}draw();draw3();requestAnimationFrame(loop)}
+function bind(id,key,o,f){const e=$(id);const u=()=>{P_[key]=+e.value;$(o).textContent=f(+e.value);buildBody()};e.addEventListener('input',()=>{u();if(key==='N')reset()});u()}
+bind('N','N','oN',v=>v);bind('G','G','oG',v=>v.toFixed(2));bind('E','E','oE',v=>v.toFixed(2));bind('K','K','oK',v=>v.toFixed(3));bind('H','H','oH',v=>v.toFixed(2));
+$('D').addEventListener('change',e=>{P_.D=e.target.value;buildBody()});$('Z').addEventListener('change',e=>{P_.Z=e.target.value;buildBody()});buildBody();
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'};
+$('reset').onclick=reset;$('kick').onclick=()=>{for(const q of P){q.x+=(Math.random()-.5)*.6;q.y+=(Math.random()-.5)*.6}};
+reset();requestAnimationFrame(loop);
+</script>

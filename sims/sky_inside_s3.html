@@ -1,0 +1,316 @@
+<title>Sky Inside S³</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout concept: an atlas plate (dark Mollweide map) above a controls column and a ledger column. */
+:root{--bg:#f3f5f7;--panel:#ffffff;--ink:#18212b;--mute:#566472;--rule:#d5dce2;--accent:#0b7f77;--plate:#0b1118;--plate-ink:#c9d4de;
+ --ok:#1f7a4d;--cond:#8f6200;--cmp:#0b7f77;--nul:#b0412e;--ana:#7a4fa0;--chip:#e8edf1;--chip-on:#18212b;--chip-on-ink:#f3f5f7;
+ --f-sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--f-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1219;--panel:#121b25;--ink:#e4eaf0;--mute:#92a1b0;--rule:#243241;--accent:#3dd6c6;--plate:#070c11;--plate-ink:#c9d4de;
+ --ok:#5ad39b;--cond:#e0b04a;--cmp:#3dd6c6;--nul:#ff8d77;--ana:#b99af0;--chip:#1b2836;--chip-on:#e4eaf0;--chip-on-ink:#0c1219;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1219;--panel:#121b25;--ink:#e4eaf0;--mute:#92a1b0;--rule:#243241;--accent:#3dd6c6;--plate:#070c11;--plate-ink:#c9d4de;
+ --ok:#5ad39b;--cond:#e0b04a;--cmp:#3dd6c6;--nul:#ff8d77;--ana:#b99af0;--chip:#1b2836;--chip-on:#e4eaf0;--chip-on-ink:#0c1219;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-sans);padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font:600 28px/1.15 var(--f-sans);margin:0 0 4px;letter-spacing:-.01em;text-wrap:balance}
+.lede{margin:0;color:var(--mute);max-width:68ch}
+h2{font:600 12px/1.2 var(--f-sans);letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+.plate{background:var(--plate);border-radius:6px;padding:10px 10px 8px;border:1px solid var(--rule)}
+.status{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:space-between;color:var(--plate-ink);font:12px/1.4 var(--f-mono);padding:2px 4px 8px}
+.status b{font-weight:500;color:#fff}
+.skywrap{position:relative;width:100%;aspect-ratio:2/1}
+canvas#sky{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:manipulation;display:block}
+.legend{display:flex;align-items:center;gap:8px;color:var(--plate-ink);font:11px var(--f-mono);padding:8px 4px 2px}
+.ramp{height:8px;flex:0 1 220px;border-radius:2px;background:linear-gradient(90deg,#17306b,#3f7cc4,#eef0f2,#e9a54a,#a8321c)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px;min-width:0}
+.ctl{display:grid;gap:4px;margin-bottom:14px}
+.ctl label,.ctl .lab{font-weight:500;display:flex;justify-content:space-between;gap:10px}
+.ctl output{font:13px var(--f-mono);color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button.chip,label.chip{font:500 13px var(--f-mono);background:var(--chip);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:5px 10px;cursor:pointer;min-height:34px}
+button.chip[aria-pressed=true],label.chip.on{background:var(--chip-on);color:var(--chip-on-ink);border-color:var(--chip-on)}
+button.chip:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hint{color:var(--mute);font-size:13px;margin:2px 0 0}
+dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:14px}
+dt{color:var(--mute)}dd{margin:0;font-family:var(--f-mono);font-size:13px;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font:13px var(--f-mono)}
+th{font:500 11px var(--f-sans);letter-spacing:.07em;text-transform:uppercase;color:var(--mute);text-align:left;padding:4px 6px 6px}
+td{padding:4px 6px;border-top:1px solid var(--rule)}
+.sw{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.4)}
+.tbl{overflow-x:auto}
+.tag{font:500 11px var(--f-mono);margin-right:6px;white-space:nowrap}
+.t-derived{color:var(--ok)}.t-computed{color:var(--cmp)}.t-conditional,.t-assumed{color:var(--cond)}.t-null{color:var(--nul)}.t-cited,.t-open,.t-observation{color:var(--mute)}.t-speculative{color:var(--ana)}
+ul.notes{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+ul.notes li{max-width:78ch}
+a{color:var(--accent)}
+.probe{font:13px/1.5 var(--f-mono);color:var(--ink);min-height:3.2em}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<div class="wrap">
+ <header>
+  <h1>Sky Inside S³</h1>
+  <p class="lede">A standing wave on the three-sphere, summed over the 120 vertices of the 600-cell, seen from a point inside it. The 120 vertices act as copies of the same place, so the sky repeats along circles.</p>
+ </header>
+
+ <section class="plate" aria-label="Sky map">
+  <div class="status" id="status"><span id="st-a"></span><span id="st-b"></span></div>
+  <div class="skywrap"><canvas id="sky" role="img" aria-label="Mollweide sky map of the field on a sphere of radius chi around the observer"></canvas></div>
+  <div class="legend"><span id="lmin">min</span><span class="ramp"></span><span id="lmax">max</span><span id="st-scale" style="margin-left:auto"></span></div>
+ </section>
+
+ <div class="cols">
+  <section class="card" aria-label="Controls">
+   <h2>Controls</h2>
+   <div class="ctl"><div class="lab"><span>Wave degree ℓ</span><output id="o-l"></output></div>
+    <input id="l" type="range" min="2" max="40" step="1" value="12">
+    <div class="chips" id="lchips"></div>
+    <p class="hint">Only some degrees survive the sum over the 120 copies. Try 10, 11 or 14.</p></div>
+   <div class="ctl"><div class="lab"><label for="chi" style="display:inline">Shell radius χ</label><output id="o-chi"></output></div>
+    <input id="chi" type="range" min="8" max="85" step="0.5" value="20">
+    <p class="hint">Distance from you to the shell being mapped. Matching circles start at 18°.</p></div>
+   <div class="ctl"><div class="lab"><label for="t" style="display:inline">Move off the vertex</label><output id="o-t"></output></div>
+    <input id="t" type="range" min="0" max="18" step="0.25" value="0">
+    <p class="hint">0° sits on a vertex. 18° is halfway to the neighbouring vertex.</p></div>
+   <div class="ctl"><div class="lab"><span>Space</span></div>
+    <div class="chips" id="modes">
+     <button class="chip" type="button" data-mode="group" aria-pressed="true">Repeats 120 times (S³/I*)</button>
+     <button class="chip" type="button" data-mode="single" aria-pressed="false">Plain S³, one source</button></div></div>
+   <div class="ctl"><div class="lab"><span>Wave seed</span></div>
+    <div class="chips">
+     <button class="chip" type="button" id="seedV" aria-pressed="true">Symmetric (vertex)</button>
+     <button class="chip" type="button" id="seedR" aria-pressed="false">New random seed</button></div></div>
+   <div class="ctl" style="margin-bottom:0"><div class="lab"><span>Show</span></div>
+    <div class="chips"><button class="chip" type="button" id="tCirc" aria-pressed="true">Matching circles</button>
+     <button class="chip" type="button" id="tGrid" aria-pressed="true">Grid</button></div></div>
+  </section>
+
+  <section class="card" aria-label="Readout">
+   <h2>Readout</h2>
+   <dl>
+    <dt>Wave</dt><dd id="r-wave"></dd>
+    <dt>Eigenvalue</dt><dd id="r-eig"></dd>
+    <dt>Cell inradius</dt><dd>18.0° (half the 36° edge)</dd>
+    <dt>Circles</dt><dd id="r-circ"></dd>
+    <dt>Match test</dt><dd id="r-test"></dd>
+   </dl>
+   <div class="tbl" style="margin-top:12px"><table id="pairs"><thead><tr><th>Pair</th><th>Image at</th><th>Circle radius</th></tr></thead><tbody></tbody></table></div>
+   <h2 style="margin-top:14px">Probe</h2>
+   <div class="probe" id="probe">Click the map. If you click on a circle, the matching point on its partner circle is marked and both field values are compared.</div>
+  </section>
+ </div>
+
+ <section class="card" aria-label="What this does and does not say">
+  <h2>What this does and does not say</h2>
+  <ul class="notes">
+   <li><span class="tag t-computed">[computed]</span>The 120 vertices form the binary icosahedral group, acting on S³ by quaternion multiplication. The sum of a degree-ℓ zonal wave over that group is unchanged by the group. It is non-zero at ℓ = 12, 20, 24, 30, 32, 36, 40 and zero to rounding at ℓ = 2, 6, 10, 11, 14 (4,000 random points each). These are the degrees found earlier in the vertex spectrum.</li>
+   <li><span class="tag t-null">[null]</span>ℓ = 10 gives no field. The register number 10 does not appear in the harmonic content of the 120 vertices.</li>
+   <li><span class="tag t-cited">[cited]</span>The space S³ divided by this group is the Poincaré dodecahedral space, whose lowest invariant degree is 12 (<a href="https://arxiv.org/abs/gr-qc/0410094" target="_blank" rel="noopener">Kramer, gr-qc/0410094</a>).</li>
+   <li><span class="tag t-assumed">[assumed]</span>That the space is S³/I* at all. The geometry needs S³ to close the ring. It does not say the space repeats in this way.</li>
+   <li><span class="tag t-observation">[observation]</span>Searches of the real microwave sky found no matched circles. The Planck 2013 abstract (<a href="https://arxiv.org/abs/1303.5086" target="_blank" rel="noopener">paper XXVI</a>) reports no detection of compact topology below the diameter of the last-scattering surface, and a limit of R<sub>i</sub> &gt; 1.03 χ<sub>rec</sub> for the dodecahedral space. On this map that reads as a shell radius under the 18° inradius, where no circles appear. This is my reading of the abstract, not checked against the paper.</li>
+   <li><span class="tag t-speculative">[speculative]</span>That this has anything to do with the substrate. The map shows the 120-element group only. It does not show the 12° and 132° ring structure, and angles are on a unit S³ with no physical size.</li>
+  </ul>
+ </section>
+</div>
+
+<script>
+// ---- core maths: S3, binary icosahedral group as unit quaternions, invariant fields ----
+const PHI=(1+Math.sqrt(5))/2, RAD=Math.PI/180;
+function qmul(a,b){return [a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],
+  a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],
+  a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],
+  a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];}
+function qconj(a){return [a[0],-a[1],-a[2],-a[3]];}
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];}
+function norm(a){return Math.sqrt(dot(a,a));}
+function scale(a,s){return a.map(v=>v*s);}
+function add(a,b){return a.map((v,i)=>v+b[i]);}
+function sub(a,b){return a.map((v,i)=>v-b[i]);}
+function perms4(){const out=[];(function rec(p,rest){if(!rest.length){out.push(p);return;}
+  rest.forEach((r,i)=>rec(p.concat(r),rest.filter((_,j)=>j!==i)));})([],[0,1,2,3]);return out;}
+function parity(p){let s=0;for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)if(p[i]>p[j])s++;return s%2;}
+function buildGroup(){
+  const V=[];
+  for(let i=0;i<4;i++)for(const s of[1,-1]){const v=[0,0,0,0];v[i]=s;V.push(v);}
+  for(let m=0;m<16;m++)V.push([0,1,2,3].map(k=>(m>>k&1)?-0.5:0.5));
+  const base=[PHI/2,0.5,1/(2*PHI),0];
+  for(const p of perms4()){ if(parity(p))continue;
+    const v=[0,0,0,0];for(let k=0;k<4;k++)v[p[k]]=base[k];
+    const nz=[0,1,2,3].filter(k=>v[k]!==0);
+    for(let m=0;m<8;m++){const w=v.slice();nz.forEach((k,idx)=>{if(m>>idx&1)w[k]=-w[k];});V.push(w);}}
+  return V; // 8 + 16 + 96 = 120
+}
+const G=buildGroup();
+const E=[1,0,0,0];
+function nearestIndex(q){let b=0,bd=-2;for(let i=0;i<G.length;i++){const d=dot(q,G[i]);if(d>bd){bd=d;b=i;}}return b;}
+const INV=G.map(g=>nearestIndex(qconj(g)));
+// Chebyshev U_l(cos t) = sin((l+1)t)/sin t
+function U(l,c){if(l===0)return 1;let a=1,b=2*c;for(let k=2;k<=l;k++){const n=2*c*b-a;a=b;b=n;}return b;}
+function orbit(p){return G.map(g=>qmul(g,p));}
+function fieldGroup(y,Q,l){let s=0;for(let i=0;i<Q.length;i++)s+=U(l,dot(y,Q[i]));return s;}
+function fieldSingle(y,p,l){return U(l,dot(y,p));}
+function randomPoint(rng){const v=[0,0,0,0].map(()=>{let u=0,w=0;while(u===0)u=rng();w=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*w);});return scale(v,1/norm(v));}
+// observer: x(t) on the geodesic from the identity toward its neighbour vertex at 36 degrees
+function neighbourDir(){const v=[PHI/2,0.5,1/(2*PHI),0];const n=sub(v,scale(E,dot(v,E)));return scale(n,1/norm(n));}
+function observer(tDeg){const t=tDeg*RAD,n=neighbourDir();
+  const x=add(scale(E,Math.cos(t)),scale(n,Math.sin(t)));
+  const T0=add(scale(E,-Math.sin(t)),scale(n,Math.cos(t)));
+  const basis=[T0];
+  for(let a=0;a<4&&basis.length<3;a++){let v=[0,0,0,0];v[a]=1;v=sub(v,scale(x,dot(v,x)));
+    for(const b of basis)v=sub(v,scale(b,dot(v,b)));
+    const nv=norm(v);if(nv>0.3)basis.push(scale(v,1/nv));}
+  return {x,basis};}
+function tangentToSky(w,basis){return [dot(w,basis[0]),dot(w,basis[1]),dot(w,basis[2])];}
+function skyToPoint(u,x,basis,chi){const t=add(add(scale(basis[0],u[0]),scale(basis[1],u[1])),scale(basis[2],u[2]));
+  return add(scale(x,Math.cos(chi)),scale(t,Math.sin(chi)));}
+function pointToSky(z,x,basis,chi){const t=scale(sub(z,scale(x,Math.cos(chi))),1/Math.sin(chi));return tangentToSky(t,basis);}
+function lonlat(u){return [Math.atan2(u[1],u[0]),Math.asin(Math.max(-1,Math.min(1,u[2])))];}
+function fromLonLat(lon,lat){return [Math.cos(lat)*Math.cos(lon),Math.cos(lat)*Math.sin(lon),Math.sin(lat)];}
+// images of the observer under the group and their matching circles at shell radius chi (radians)
+function images(x,basis,chi,count){
+  const list=[];
+  for(let i=0;i<G.length;i++){const gx=qmul(G[i],x);const c=Math.max(-1,Math.min(1,dot(x,gx)));const d=Math.acos(c);
+    if(d<1e-9)continue;
+    const w=sub(gx,scale(x,c));const u=tangentToSky(w,basis);const nu=Math.hypot(u[0],u[1],u[2]);
+    list.push({i,d,u:[u[0]/nu,u[1]/nu,u[2]/nu]});}
+  list.sort((a,b)=>a.d-b.d);
+  const near=list.slice(0,count);
+  for(const m of near){const r=Math.tan(m.d/2)/Math.tan(chi);m.alpha=(r<=1&&r>=-1)?Math.acos(r):null;m.partner=INV[m.i];}
+  return near;}
+function circlePoints(u,alpha,n){ // points on the sky sphere at angular distance alpha from direction u
+  let a=Math.abs(u[2])<0.9?[0,0,1]:[1,0,0];
+  let e1=[u[1]*a[2]-u[2]*a[1],u[2]*a[0]-u[0]*a[2],u[0]*a[1]-u[1]*a[0]];const l1=Math.hypot(...e1);e1=e1.map(v=>v/l1);
+  const e2=[u[1]*e1[2]-u[2]*e1[1],u[2]*e1[0]-u[0]*e1[2],u[0]*e1[1]-u[1]*e1[0]];
+  const out=[];for(let k=0;k<=n;k++){const f=2*Math.PI*k/n;
+    out.push([0,1,2].map(j=>Math.cos(alpha)*u[j]+Math.sin(alpha)*(Math.cos(f)*e1[j]+Math.sin(f)*e2[j])));}
+  return out;}
+// Mollweide
+function mollTheta(phi){let th=phi;if(Math.abs(Math.abs(phi)-Math.PI/2)<1e-9)return phi;
+  for(let k=0;k<30;k++){const f=2*th+Math.sin(2*th)-Math.PI*Math.sin(phi);const d=2+2*Math.cos(2*th);if(Math.abs(d)<1e-12)break;th-=f/d;}return th;}
+function mollFwd(lon,lat){const th=mollTheta(lat);return [(2*Math.SQRT2/Math.PI)*lon*Math.cos(th),Math.SQRT2*Math.sin(th)];}
+function mollInv(X,Y){const s=Y/Math.SQRT2;if(Math.abs(s)>1)return null;const th=Math.asin(s);
+  const lat=Math.asin((2*th+Math.sin(2*th))/Math.PI);const c=Math.cos(th);if(c<1e-9)return null;
+  const lon=Math.PI*X/(2*Math.SQRT2*c);if(Math.abs(lon)>Math.PI)return null;return [lon,lat];}
+
+(function(){
+const S={l:12,chi:20,t:0,mode:'group',seedV:true,p:E,circ:true,grid:true,click:null};
+const P1=(()=>{const v=[0.55,0.35,-0.45,0.6];return scale(v,1/norm(v));})();
+const PAIRC=['#1fd18b','#e052e8','#f2e03a','#38d4f0','#9a7bff','#ff8f6b'];
+const $=id=>document.getElementById(id);
+const cv=$('sky'),ctx=cv.getContext('2d'),fc=document.createElement('canvas');
+let obs=observer(0),Q=orbit(E),field={vals:null,w:0,h:0,max:0},tests={rel:0,n:0},idleT=0,raf=0,timer=0;
+const LUT=(()=>{const st=[[23,48,107],[63,124,196],[238,240,242],[233,165,74],[168,50,28]],out=[];
+ for(let i=0;i<256;i++){const f=i/255*4,k=Math.min(3,Math.floor(f)),u=f-k;out.push(st[k].map((c,j)=>Math.round(c+(st[k+1][j]-c)*u)));}return out;})();
+function src(){return S.seedV?P1:S.p;}
+function F(y){return S.mode==='group'?fieldGroup(y,Q,S.l):fieldSingle(y,src(),S.l);}
+function recompute(fast){
+  const RW=fast?120:240,RH=RW/2;fc.width=RW;fc.height=RH;
+  const c2=fc.getContext('2d'),img=c2.createImageData(RW,RH),vals=new Float32Array(RW*RH).fill(NaN),chi=S.chi*RAD;
+  let mx=0,lo=Infinity,hi=-Infinity;
+  for(let j=0;j<RH;j++)for(let i=0;i<RW;i++){
+    const X=((i+.5)/RW*2-1)*2*Math.SQRT2,Y=(1-(j+.5)/RH*2)*Math.SQRT2,ll=mollInv(X,Y);if(!ll)continue;
+    const y=skyToPoint(fromLonLat(ll[0],ll[1]),obs.x,obs.basis,chi),f=F(y);vals[j*RW+i]=f;const a=Math.abs(f);if(a>mx)mx=a;if(f<lo)lo=f;if(f>hi)hi=f;}
+  const dead=mx<1e-6;
+  for(let k=0;k<vals.length;k++){const f=vals[k];if(f!==f)continue;
+    const c=dead?[120,128,136]:LUT[Math.max(0,Math.min(255,Math.round((f-lo)/(hi-lo||1)*255)))];
+    img.data[k*4]=c[0];img.data[k*4+1]=c[1];img.data[k*4+2]=c[2];img.data[k*4+3]=255;}
+  c2.putImageData(img,0,0);field={vals,w:RW,h:RH,max:mx,lo,hi,dead};
+  // matching test on every circle
+  const im=images(obs.x,obs.basis,chi,12);let worst=0,n=0;
+  for(const m of im){if(m.alpha===null)continue;
+    for(const u of circlePoints(m.u,m.alpha,40)){const y=skyToPoint(u,obs.x,obs.basis,chi),z=qmul(qconj(G[m.i]),y);
+      worst=Math.max(worst,Math.abs(F(y)-F(z)));n++;}}
+  tests={rel:dead?0:worst/mx,n,dead};
+  draw();readout();
+}
+function schedule(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>recompute(true));clearTimeout(timer);timer=setTimeout(()=>recompute(false),180);}
+function size(){const r=cv.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);const w=Math.max(300,Math.round(r.width*d));
+  if(cv.width!==w){cv.width=w;cv.height=Math.round(w/2);}return d;}
+function px(lon,lat){const p=mollFwd(lon,lat);return [(p[0]/(2*Math.SQRT2)*.5+.5)*cv.width,(.5-p[1]/Math.SQRT2*.5)*cv.height];}
+function strokePath(pts,col,w){ // pts in sky unit vectors; split at the map edge
+  const segs=[];let cur=[],prev=null;
+  for(const u of pts){const ll=lonlat(u);if(prev!==null&&Math.abs(ll[0]-prev)>Math.PI){segs.push(cur);cur=[];}cur.push(px(ll[0],ll[1]));prev=ll[0];}
+  segs.push(cur);
+  for(const [col2,w2] of [['rgba(5,9,13,.8)',w+2.6],[col,w]]){ctx.strokeStyle=col2;ctx.lineWidth=w2;ctx.lineJoin='round';
+    for(const s of segs){if(s.length<2)continue;ctx.beginPath();ctx.moveTo(s[0][0],s[0][1]);for(let k=1;k<s.length;k++)ctx.lineTo(s[k][0],s[k][1]);ctx.stroke();}}
+}
+function marker(u,col,label,filled){const ll=lonlat(u),p=px(ll[0],ll[1]),r=cv.width/150;
+  ctx.fillStyle='rgba(5,9,13,.85)';ctx.beginPath();ctx.arc(p[0],p[1],r+2,0,7);ctx.fill();
+  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);filled?ctx.fill():ctx.stroke();
+  if(label){ctx.font=`500 ${Math.round(cv.width/62)}px IBM Plex Mono, monospace`;ctx.textBaseline='middle';
+    ctx.lineWidth=4;ctx.strokeStyle='rgba(5,9,13,.85)';ctx.strokeText(label,p[0]+r+5,p[1]);ctx.fillStyle=col;ctx.fillText(label,p[0]+r+5,p[1]);}}
+function pairInfo(chi){
+  const im=images(obs.x,obs.basis,chi,12),idx={},pairs=[];
+  im.forEach(m=>{const key=Math.min(m.i,m.partner);if(idx[key]===undefined){idx[key]=pairs.length;pairs.push([]);}pairs[idx[key]].push(m);m.pair=idx[key];m.primed=pairs[idx[key]].length>1;});
+  return {im,pairs};}
+function draw(){
+  size();const W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(fc,0,0,W,H);
+  if(S.grid){ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=1;
+    for(let la=-60;la<=60;la+=30){ctx.beginPath();for(let lo=-180;lo<=180;lo+=3){const p=px(lo*RAD,la*RAD);lo===-180?ctx.moveTo(p[0],p[1]):ctx.lineTo(p[0],p[1]);}ctx.stroke();}
+    for(let lo=-150;lo<=150;lo+=30){ctx.beginPath();for(let la=-90;la<=90;la+=3){const p=px(lo*RAD,la*RAD);la===-90?ctx.moveTo(p[0],p[1]):ctx.lineTo(p[0],p[1]);}ctx.stroke();}}
+  ctx.strokeStyle='rgba(201,212,222,.55)';ctx.lineWidth=1.2;ctx.beginPath();
+  for(let k=0;k<=240;k++){const th=Math.PI*(k/120)-Math.PI/2*0;const a=k/240*2*Math.PI;const p=[Math.cos(a)*2*Math.SQRT2,Math.sin(a)*Math.SQRT2];
+    const q=[(p[0]/(2*Math.SQRT2)*.5+.5)*W,(.5-p[1]/Math.SQRT2*.5)*H];k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);}ctx.stroke();
+  const chi=S.chi*RAD,info=pairInfo(chi);cv._info=info;
+  if(S.circ){const lw=Math.max(1.6,W/520);
+    for(const m of info.im){if(m.alpha===null)continue;const col=PAIRC[m.pair%PAIRC.length];
+      strokePath(circlePoints(m.u,m.alpha,160),col,lw);}
+    for(const m of info.im){const col=PAIRC[m.pair%PAIRC.length];marker(m.u,col,String.fromCharCode(65+m.pair)+(m.primed?'′':''),false);}}
+  if(S.click){const u=S.click;marker(u,'#ffffff','',true);
+    const y=skyToPoint(u,obs.x,obs.basis,chi),f=F(y);let html=`here: lon ${(lonlat(u)[0]/RAD).toFixed(1)}°, lat ${(lonlat(u)[1]/RAD).toFixed(1)}°, field ${field.dead?'0':f.toFixed(2)}`;
+    if(S.circ){let hit=null;for(const m of info.im){if(m.alpha===null)continue;const a=Math.acos(Math.max(-1,Math.min(1,u[0]*m.u[0]+u[1]*m.u[1]+u[2]*m.u[2])));
+        const tol=3*RAD;if(Math.abs(a-m.alpha)<tol&&(!hit||Math.abs(a-m.alpha)<hit.e))hit={m,e:Math.abs(a-m.alpha)};}
+      if(hit){const z=qmul(qconj(G[hit.m.i]),y),zu=pointToSky(z,obs.x,obs.basis,chi),col=PAIRC[hit.m.pair%PAIRC.length];
+        marker(zu,col,'match',true);const fz=F(z);
+        html+=`<br>circle ${String.fromCharCode(65+hit.m.pair)+(hit.m.primed?'′':'')}: the same point appears again at lon ${(lonlat(zu)[0]/RAD).toFixed(1)}°, lat ${(lonlat(zu)[1]/RAD).toFixed(1)}°, field ${field.dead?'0':fz.toFixed(2)}`;
+        html+=S.mode==='group'?' (equal, as the repeat requires)':' (differs: this field does not repeat)';}
+      else html+='<br>Not on a circle, so no second copy of this point lies on this shell.';}
+    $('probe').innerHTML=html;}
+  cv.setAttribute('aria-label',`Sky map, degree ${S.l}, shell radius ${S.chi} degrees`);
+}
+function readout(){
+  const l=S.l,chi=S.chi,pi=cv._info||pairInfo(chi*RAD);
+  $('o-l').textContent=l;$('o-chi').textContent=chi.toFixed(1)+'°';$('o-t').textContent=S.t.toFixed(2)+'°';
+  const gl=S.mode==='group';
+  $('st-a').innerHTML=gl?(field.dead?`<b>ℓ = ${l}: no field.</b> The 120 copies cancel (max |F| = ${field.max.toExponential(1)}, rounding).`
+     :`<b>ℓ = ${l}</b> repeated over the 120 vertices`):`<b>ℓ = ${l}</b> from one source on plain S³`;
+  $('st-b').innerHTML=`observer ${S.t===0?'on a vertex':S.t.toFixed(1)+'° off it'} · shell χ = ${chi.toFixed(1)}°`;
+  $('st-scale').textContent=field.dead?'':`lowest to highest on this shell`;
+  $('lmin').textContent=field.dead?'':field.lo.toFixed(1);$('lmax').textContent=field.dead?'':field.hi.toFixed(1);
+  $('r-wave').textContent=`degree ${l}, ${(360/(l+1)).toFixed(1)}° along a geodesic`;
+  $('r-eig').textContent=`ℓ(ℓ+2) = ${l*(l+2)} per R²`;
+  const nc=pi.im.filter(m=>m.alpha!==null).length,a0=pi.im.find(m=>m.alpha!==null);
+  $('r-circ').textContent=nc?`${nc} circles, radius ${(pi.im.filter(m=>m.alpha!==null).map(m=>m.alpha/RAD).reduce((a,b)=>a+b,0)/nc).toFixed(1)}° on average`:`none: shell fits inside one cell (needs χ > ${(pi.im[0].d/2/RAD).toFixed(1)}°)`;
+  $('r-test').textContent=!tests.n?'no circles to test':tests.dead?'no field to compare':(gl?`${tests.n} points: relative mismatch ${tests.rel.toExponential(1)} (match)`:`${tests.n} points: relative mismatch ${tests.rel.toFixed(2)} (no match)`);
+  const tb=document.querySelector('#pairs tbody');tb.innerHTML='';
+  pi.pairs.forEach((pr,k)=>{const m=pr[0];const tr=document.createElement('tr');const col=PAIRC[k%PAIRC.length];
+    tr.innerHTML=`<td><span class="sw" style="background:${col}"></span>${String.fromCharCode(65+k)} / ${String.fromCharCode(65+k)}′</td><td>${(m.d/RAD).toFixed(2)}°</td><td>${m.alpha===null?'none':(m.alpha/RAD).toFixed(2)+'°'}</td>`;tb.appendChild(tr);});
+}
+// controls
+const chipsL=$('lchips');[10,12,20,24,30,32].forEach(v=>{const b=document.createElement('button');b.className='chip';b.type='button';b.textContent='ℓ '+v;b.dataset.l=v;
+  b.addEventListener('click',()=>{S.l=v;$('l').value=v;sync();recompute(false);});chipsL.appendChild(b);});
+function sync(){document.querySelectorAll('#lchips .chip').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.l===S.l)));
+  document.querySelectorAll('#modes .chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===S.mode)));
+  $('seedV').setAttribute('aria-pressed',String(S.seedV));$('seedR').setAttribute('aria-pressed',String(!S.seedV));
+  $('tCirc').setAttribute('aria-pressed',String(S.circ));$('tGrid').setAttribute('aria-pressed',String(S.grid));
+  $('o-l').textContent=S.l;$('o-chi').textContent=S.chi.toFixed(1)+'°';$('o-t').textContent=S.t.toFixed(2)+'°';}
+$('l').addEventListener('input',e=>{S.l=+e.target.value;sync();schedule();});
+$('chi').addEventListener('input',e=>{S.chi=+e.target.value;sync();schedule();});
+$('t').addEventListener('input',e=>{S.t=+e.target.value;obs=observer(S.t);sync();schedule();});
+document.querySelectorAll('#modes .chip').forEach(b=>b.addEventListener('click',()=>{S.mode=b.dataset.mode;sync();recompute(false);}));
+$('seedV').addEventListener('click',()=>{S.seedV=true;S.p=E;Q=orbit(S.p);sync();recompute(false);});
+$('seedR').addEventListener('click',()=>{S.seedV=false;S.p=randomPoint(Math.random);Q=orbit(S.p);sync();recompute(false);});
+$('tCirc').addEventListener('click',()=>{S.circ=!S.circ;sync();draw();});
+$('tGrid').addEventListener('click',()=>{S.grid=!S.grid;sync();draw();});
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
+  const ll=mollInv((fx*2-1)*2*Math.SQRT2,(1-fy*2)*Math.SQRT2);if(!ll){S.click=null;draw();return;}S.click=fromLonLat(ll[0],ll[1]);draw();});
+new ResizeObserver(()=>draw()).observe(cv);
+sync();recompute(false);
+window.__sky={S,get tests(){return tests},get field(){return field},recompute,draw};
+})();
+</script>

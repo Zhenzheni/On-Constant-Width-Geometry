@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reuleaux Dual Structure — Stella Octangula Explorer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; background: #06060e; color: #e0ddd4; font-family: Georgia, serif; overflow: hidden; }
+#c { position: absolute; inset: 0; }
+
+/* ── Pull tab + panel ── */
+#ui {
+  position: absolute; top: 0; left: 0; width: 252px; height: 100%;
+  background: rgba(5,5,14,0.93); border-right: 1px solid rgba(255,255,255,0.07);
+  display: flex; flex-direction: column; overflow-y: auto; z-index: 20;
+  backdrop-filter: blur(12px);
+  transform: translateX(0); transition: transform 0.26s cubic-bezier(.4,0,.2,1);
+}
+#ui.hidden { transform: translateX(-252px); }
+#tab {
+  position: absolute; top: 50%; left: 0; z-index: 21; transform: translateY(-50%);
+  transition: left 0.26s cubic-bezier(.4,0,.2,1);
+}
+#tab.open { left: 252px; }
+#tab-btn {
+  width: 16px; height: 52px; background: rgba(5,5,14,0.9);
+  border: 1px solid rgba(255,255,255,0.1); border-left: none;
+  border-radius: 0 4px 4px 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: rgba(255,255,255,0.3); font-size: 9px; backdrop-filter: blur(8px);
+  transition: color 0.15s, background 0.15s;
+}
+#tab-btn:hover { color: #7ab; background: rgba(100,150,180,0.15); }
+
+#ui h1 { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: #7ab; padding: 15px 14px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); font-weight: normal; }
+#ui h2 { font-size: 8px; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(255,255,255,0.24); padding: 9px 14px 3px; font-weight: normal; }
+.sec { border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 3px; }
+.cr { display: flex; align-items: center; padding: 3px 14px; gap: 6px; }
+.cr label { font-size: 9px; color: rgba(255,255,255,0.38); min-width: 100px; }
+.cr input[type=range] { flex:1; -webkit-appearance:none; height:2px; background:rgba(255,255,255,0.1); border-radius:1px; outline:none; cursor:pointer; }
+.cr input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:11px; height:11px; border-radius:50%; background:#7ab; cursor:pointer; }
+.cr .v { font-size:9px; color:#7ab; min-width:34px; text-align:right; font-family:monospace; }
+.tr { display:flex; align-items:center; justify-content:space-between; padding:3px 14px; }
+.tr label { font-size:9px; color:rgba(255,255,255,0.38); }
+.tog { position:relative; width:28px; height:15px; flex-shrink:0; }
+.tog input { opacity:0; width:0; height:0; position:absolute; }
+.tt { position:absolute; inset:0; background:rgba(255,255,255,0.1); border-radius:8px; cursor:pointer; transition:background 0.2s; }
+.tog input:checked + .tt { background:#7ab; }
+.tt::after { content:''; position:absolute; top:2px; left:2px; width:11px; height:11px; border-radius:50%; background:#fff; transition:transform 0.2s; }
+.tog input:checked + .tt::after { transform:translateX(13px); }
+#btns { padding:10px 14px; display:flex; flex-direction:column; gap:5px; margin-top:auto; }
+.btn { width:100%; padding:7px 0; border-radius:4px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.02); color:rgba(255,255,255,0.58); font-size:9px; letter-spacing:0.1em; text-transform:uppercase; cursor:pointer; transition:all 0.15s; font-family:Georgia,serif; }
+.btn:hover { background:rgba(100,150,180,0.14); border-color:#7ab; color:#fff; }
+.btn.on { background:rgba(100,150,180,0.2); border-color:#7ab; color:#7ab; }
+
+/* ── Floating overlays ── */
+#info {
+  position:absolute; bottom:14px; right:14px;
+  padding:7px 13px; background:rgba(5,5,14,0.8);
+  border:1px solid rgba(255,255,255,0.07); border-radius:5px;
+  display:flex; gap:18px; z-index:10; flex-wrap:wrap;
+  backdrop-filter:blur(8px); pointer-events:none;
+}
+.ii { display:flex; flex-direction:column; gap:1px; }
+.ii .l { font-size:7px; letter-spacing:0.14em; text-transform:uppercase; color:rgba(255,255,255,0.2); }
+.ii .v { font-size:10px; color:#7ab; font-family:monospace; }
+
+#legend {
+  position:absolute; top:14px; right:14px; z-index:10;
+  background:rgba(5,5,14,0.82); border:1px solid rgba(255,255,255,0.07);
+  border-radius:5px; padding:9px 13px; backdrop-filter:blur(8px);
+  font-size:9px; line-height:2; color:rgba(255,255,255,0.45);
+  pointer-events:none;
+}
+.leg { display:flex; align-items:center; gap:7px; }
+.dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+#hint { position:absolute; bottom:52px; right:14px; z-index:10; font-size:8px; color:rgba(255,255,255,0.14); letter-spacing:0.05em; text-align:right; pointer-events:none; line-height:2; }
+</style>
+</head>
+<body>
+<div id="c"></div>
+
+<div id="tab" class="open">
+  <button id="tab-btn" onclick="togglePanel()">◀</button>
+</div>
+
+<div id="ui">
+  <h1>Dual Structure Explorer</h1>
+
+  <div class="sec">
+    <h2>Scale</h2>
+    <div class="cr"><label>Side length s</label><input type="range" id="s-s" min="0.4" max="2.2" step="0.01" value="1.2"><span class="v" id="v-s">1.20</span></div>
+  </div>
+
+  <div class="sec">
+    <h2>Inner tetrahedron (scale s)</h2>
+    <div class="cr"><label>Opacity</label><input type="range" id="s-io" min="0" max="100" step="1" value="70"><span class="v" id="v-io">70%</span></div>
+    <div class="cr"><label>Membrane opacity</label><input type="range" id="s-imo" min="0" max="100" step="1" value="14"><span class="v" id="v-imo">14%</span></div>
+    <div class="cr"><label>Rotate X</label><input type="range" id="s-irx" min="-180" max="180" step="1" value="0"><span class="v" id="v-irx">0°</span></div>
+    <div class="cr"><label>Rotate Y</label><input type="range" id="s-iry" min="-180" max="180" step="1" value="0"><span class="v" id="v-iry">0°</span></div>
+    <div class="cr"><label>Rotate Z</label><input type="range" id="s-irz" min="-180" max="180" step="1" value="0"><span class="v" id="v-irz">0°</span></div>
+  </div>
+
+  <div class="sec">
+    <h2>Outer tetrahedron (scale 2s)</h2>
+    <div class="cr"><label>Opacity</label><input type="range" id="s-oo" min="0" max="100" step="1" value="50"><span class="v" id="v-oo">50%</span></div>
+    <div class="cr"><label>Membrane opacity</label><input type="range" id="s-omo" min="0" max="100" step="1" value="8"><span class="v" id="v-omo">8%</span></div>
+    <div class="cr"><label>Rotate X</label><input type="range" id="s-orx" min="-180" max="180" step="1" value="0"><span class="v" id="v-orx">0°</span></div>
+    <div class="cr"><label>Rotate Y</label><input type="range" id="s-ory" min="-180" max="180" step="1" value="0"><span class="v" id="v-ory">0°</span></div>
+    <div class="cr"><label>Rotate Z</label><input type="range" id="s-orz" min="-180" max="180" step="1" value="0"><span class="v" id="v-orz">0°</span></div>
+  </div>
+
+  <div class="sec">
+    <h2>2D base plane</h2>
+    <div class="cr"><label>Plane opacity</label><input type="range" id="s-po" min="0" max="100" step="1" value="60"><span class="v" id="v-po">60%</span></div>
+  </div>
+
+  <div class="sec">
+    <h2>Visibility</h2>
+    <div class="tr"><label>Inner tetrahedron</label><label class="tog"><input type="checkbox" id="t-it" checked><span class="tt"></span></label></div>
+    <div class="tr"><label>Inner membrane</label><label class="tog"><input type="checkbox" id="t-im" checked><span class="tt"></span></label></div>
+    <div class="tr"><label>Outer tetrahedron</label><label class="tog"><input type="checkbox" id="t-ot" checked><span class="tt"></span></label></div>
+    <div class="tr"><label>Outer membrane</label><label class="tog"><input type="checkbox" id="t-om" checked><span class="tt"></span></label></div>
+    <div class="tr"><label>Stella octangula</label><label class="tog"><input type="checkbox" id="t-so" checked><span class="tt"></span></label></div>
+    <div class="tr"><label>2D hexagram base</label><label class="tog"><input type="checkbox" id="t-hex" checked><span class="tt"></span></label></div>
+    <div class="tr"><label>Reuleaux triangle</label><label class="tog"><input type="checkbox" id="t-rt" checked><span class="tt"></span></label></div>
+    <div class="tr"><label>Vertex labels</label><label class="tog"><input type="checkbox" id="t-lbl" checked><span class="tt"></span></label></div>
+    <div class="tr"><label>Between-shell region</label><label class="tog"><input type="checkbox" id="t-bsr"><span class="tt"></span></label></div>
+    <div class="tr"><label>True SO (equal tets)</label><label class="tog"><input type="checkbox" id="t-tso"><span class="tt"></span></label></div>
+  </div>
+
+  <div id="btns">
+    <button class="btn" id="btn-anim">▶  Animate dual rotation</button>
+    <button class="btn" id="btn-sep">⇅  Separate tetrahedra</button>
+    <button class="btn" id="btn-xray">◎  X-ray shells</button>
+    <button class="btn" id="btn-2d">▽  View 2D base</button>
+    <button class="btn" id="btn-rst">↺  Reset</button>
+  </div>
+</div>
+
+<div id="legend">
+  <div class="leg"><div class="dot" style="background:#e05555"></div> Inner tet — vertices A B C D (scale s)</div>
+  <div class="leg"><div class="dot" style="background:#44aaff"></div> Outer tet — vertices P<sub>AB</sub> P<sub>AC</sub> P<sub>BC</sub> D′ (scale 2s)</div>
+  <div class="leg"><div class="dot" style="background:#cc88ff"></div> Inner membrane spheres (r = s)</div>
+  <div class="leg"><div class="dot" style="background:#44ffcc"></div> Outer membrane spheres (r = 2s)</div>
+  <div class="leg"><div class="dot" style="background:#ffcc44"></div> External intersection points</div>
+  <div class="leg"><div class="dot" style="background:#44ff88"></div> True SO — equal tets (edge s, both)</div>
+</div>
+
+<div id="info">
+  <div class="ii"><span class="l">Inner scale</span><span class="v" id="i-is">—</span></div>
+  <div class="ii"><span class="l">Outer scale</span><span class="v" id="i-os">—</span></div>
+  <div class="ii"><span class="l">Ratio</span><span class="v" id="i-r">2.000</span></div>
+  <div class="ii"><span class="l">Inner mem r</span><span class="v" id="i-imr">—</span></div>
+  <div class="ii"><span class="l">Outer mem r</span><span class="v" id="i-omr">—</span></div>
+  <div class="ii"><span class="l">Shell gap</span><span class="v" id="i-gap">—</span></div>
+</div>
+
+<div id="hint">Left-drag: orbit · Right-drag: pan · Scroll: zoom</div>
+
+<script>
+const DEG = Math.PI/180, RAD = 180/Math.PI;
+const sq3 = Math.sqrt(3), sq23 = Math.sqrt(2/3), sq13 = Math.sqrt(1/3);
+
+// ── Renderer ────────────────────────────────────────────────────────────
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x06060e);
+document.getElementById('c').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x06060e, 0.018);
+
+const camera = new THREE.PerspectiveCamera(46, 1, 0.01, 300);
+
+// Lights
+scene.add(new THREE.AmbientLight(0x223355, 1.6));
+const d1 = new THREE.DirectionalLight(0x7799cc, 1.8); d1.position.set(6,10,8); scene.add(d1);
+const d2 = new THREE.DirectionalLight(0x446688, 0.8); d2.position.set(-5,3,-4); scene.add(d2);
+const p1 = new THREE.PointLight(0x8844cc, 1.2, 60); p1.position.set(0,8,0); scene.add(p1);
+const p2 = new THREE.PointLight(0x44aaff, 0.8, 40); p2.position.set(0,-8,0); scene.add(p2);
+
+// Grid
+const grid = new THREE.GridHelper(30, 60, 0x0d0d20, 0x0a0a1a);
+grid.position.y = -4; scene.add(grid);
+
+// ── Orbit ────────────────────────────────────────────────────────────────
+let orb = { th: 0.4, ph: 0.9, r: 12, px: 0, py: 0 };
+let mb = { dn: false, rt: false, x: 0, y: 0 };
+const cvs = renderer.domElement;
+
+function camUpdate() {
+  camera.position.set(
+    orb.r*Math.sin(orb.ph)*Math.sin(orb.th)+orb.px,
+    orb.r*Math.cos(orb.ph)+orb.py,
+    orb.r*Math.sin(orb.ph)*Math.cos(orb.th)
+  );
+  camera.lookAt(orb.px, orb.py, 0);
+}
+camUpdate();
+
+cvs.addEventListener('mousedown', e => { mb.dn=true; mb.rt=e.button===2; mb.x=e.clientX; mb.y=e.clientY; });
+cvs.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('mouseup', () => mb.dn=false);
+window.addEventListener('mousemove', e => {
+  if (!mb.dn) return;
+  const dx=e.clientX-mb.x, dy=e.clientY-mb.y; mb.x=e.clientX; mb.y=e.clientY;
+  if (mb.rt) { orb.px-=dx*0.012; orb.py+=dy*0.012; }
+  else { orb.th-=dx*0.009; orb.ph=Math.max(0.04,Math.min(Math.PI-0.04,orb.ph+dy*0.009)); }
+  camUpdate();
+});
+cvs.addEventListener('wheel', e => { orb.r=Math.max(2,Math.min(50,orb.r+e.deltaY*0.015)); camUpdate(); });
+let lt=null;
+cvs.addEventListener('touchstart', e => { lt={x:e.touches[0].clientX,y:e.touches[0].clientY}; });
+cvs.addEventListener('touchmove', e => {
+  if(!lt) return;
+  const dx=e.touches[0].clientX-lt.x, dy=e.touches[0].clientY-lt.y;
+  lt={x:e.touches[0].clientX,y:e.touches[0].clientY};
+  orb.th-=dx*0.009; orb.ph=Math.max(0.04,Math.min(Math.PI-0.04,orb.ph+dy*0.009)); camUpdate();
+});
+
+// ── State ────────────────────────────────────────────────────────────────
+let S = {
+  s: 1.2,
+  io: 0.70, imo: 0.14, irx:0, iry:0, irz:0,
+  oo: 0.50, omo: 0.08, orx:0, ory:0, orz:0,
+  po: 0.60,
+  showIT:true, showIM:true, showOT:true, showOM:true,
+  showSO:true, showHex:true, showRT:true, showLbl:true, showBSR:false, showTSO:false,
+  animating:false, separated:false, xray:false, view2d:false,
+  sepOffset:0, tick:0
+};
+
+// ── Groups ───────────────────────────────────────────────────────────────
+const gInner = new THREE.Group(); // inner tet + membrane
+const gOuter = new THREE.Group(); // outer tet + membrane
+const gBase  = new THREE.Group(); // 2D hexagram + RT
+const gSO    = new THREE.Group(); // stella octangula compound lines
+const gTSO   = new THREE.Group(); // true stella octangula (equal tets, edge s)
+scene.add(gInner); scene.add(gOuter); scene.add(gBase); scene.add(gSO); scene.add(gTSO);
+
+// ── Helpers ──────────────────────────────────────────────────────────────
+function ln(pts, col, op) {
+  return new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({color:col, transparent:op<1, opacity:op})
+  );
+}
+function sp(v, r, col, op, em) {
+  const m = new THREE.Mesh(
+    new THREE.SphereGeometry(r,32,24),
+    new THREE.MeshPhongMaterial({color:col,transparent:op<1,opacity:op,
+      emissive:em||0,emissiveIntensity:0.25,shininess:70,depthWrite:op>0.5})
+  );
+  m.position.copy(v); return m;
+}
+function wsp(v, r, col, op) {
+  const m = new THREE.Mesh(
+    new THREE.SphereGeometry(r,28,20),
+    new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,wireframe:true})
+  );
+  m.position.copy(v); return m;
+}
+function arc2(cx,cy,r,a1,a2,n) {
+  const pts=[];
+  for(let i=0;i<=n;i++){const a=a1+(i/n)*(a2-a1); pts.push(new THREE.Vector3(cx+r*Math.cos(a),cy+r*Math.sin(a),0));}
+  return pts;
+}
+function circ2(cx,cy,r,n){return arc2(cx,cy,r,0,Math.PI*2,n);}
+
+// Tetrahedron vertices given base triangle in XY plane and apex up Z
+function tetVerts(s) {
+  // Base equilateral triangle centred at origin, apex at +z
+  const cx=s/2, cy=s*sq3/6;
+  const A = new THREE.Vector3(-cx,       -cy,        0);
+  const B = new THREE.Vector3(s-cx,      -cy,        0);
+  const C = new THREE.Vector3(s/2-cx,    s*sq3/2-cy, 0);
+  const D = new THREE.Vector3(0,         0,          s*sq23);
+  return [A,B,C,D];
+}
+
+// ── Build ────────────────────────────────────────────────────────────────
+function build() {
+  [gInner,gOuter,gBase,gSO,gTSO].forEach(g => { while(g.children.length) g.remove(g.children[0]); });
+
+  const s = S.s;
+  const s2 = s * 2; // outer scale
+
+  // ── Inner tetrahedron vertices (scale s) ──
+  const [A,B,C,D] = tetVerts(s);
+
+  // ── Outer tetrahedron vertices (scale 2s, inverted) ──
+  // Regular tetrahedron side 2s, inverted: base = inner base negated×2, apex down.
+  const cx=s/2, cy=s*sq3/6;
+  const PAB = new THREE.Vector3( cx*2,             cy*2,              0);
+  const PAC = new THREE.Vector3(-(s-cx)*2,         cy*2,              0);
+  const PBC = new THREE.Vector3(-(s/2-cx)*2,  -(s*sq3/2-cy)*2,       0);
+  const Do  = new THREE.Vector3(0, 0, -s2*sq23); // apex down
+
+  const innerVerts = [A,B,C,D];
+  const outerVerts = [PAB,PAC,PBC,Do];
+
+  // ── Inner tetrahedron edges ──
+  if (S.showIT) {
+    const iEdges = [[0,1],[0,2],[1,2],[0,3],[1,3],[2,3]];
+    iEdges.forEach(([i,j]) => {
+      const l = ln([innerVerts[i],innerVerts[j]], 0xe05555, S.io);
+      l.userData.inner=true; gInner.add(l);
+    });
+    const iCols = [0xe05555,0x4a9e6b,0x4a7abf,0xcc88ff];
+    innerVerts.forEach((v,i) => {
+      const dot = sp(v, s*0.055, iCols[i], S.io, iCols[i]);
+      dot.userData.inner=true; gInner.add(dot);
+    });
+  }
+
+  // ── Inner membrane (4 spheres of radius s) ──
+  if (S.showIM) {
+    innerVerts.forEach(v => {
+      const sm = sp(v, s, 0xaa66ff, S.imo, 0x220044);
+      sm.userData.innerMem=true; gInner.add(sm);
+      const sw = wsp(v, s, 0xcc88ff, Math.min(S.imo*0.6,0.18));
+      sw.userData.innerMem=true; gInner.add(sw);
+    });
+  }
+
+  // ── Outer tetrahedron edges ──
+  if (S.showOT) {
+    const oEdges = [[0,1],[0,2],[1,2],[0,3],[1,3],[2,3]];
+    oEdges.forEach(([i,j]) => {
+      const l = ln([outerVerts[i],outerVerts[j]], 0x44aaff, S.oo);
+      l.userData.outer=true; gOuter.add(l);
+    });
+    const oCols = [0xffcc44,0xffcc44,0xffcc44,0x44ffcc];
+    outerVerts.forEach((v,i) => {
+      const dot = sp(v, s2*0.04, oCols[i], S.oo, oCols[i]);
+      dot.userData.outer=true; gOuter.add(dot);
+    });
+  }
+
+  // ── Outer membrane (4 spheres of radius 2s) ──
+  if (S.showOM) {
+    outerVerts.forEach(v => {
+      const sm = sp(v, s2, 0x22aacc, S.omo, 0x001122);
+      sm.userData.outerMem=true; gOuter.add(sm);
+      const sw = wsp(v, s2, 0x44ffcc, Math.min(S.omo*0.5,0.12));
+      sw.userData.outerMem=true; gOuter.add(sw);
+    });
+  }
+
+  // ── Between-shell region indicator ──
+  if (S.showBSR) {
+    // A thin shell between radius s*0.46 and s2*1.37 from origin
+    // Visualise as concentric wireframe spheres
+    [s*0.46, s*1.37, s2*0.46, s2*1.37].forEach((r,i) => {
+      const cols = [0x884488, 0xcc44cc, 0x224488, 0x4488cc];
+      const bm = new THREE.Mesh(
+        new THREE.SphereGeometry(r,36,24),
+        new THREE.MeshBasicMaterial({color:cols[i],transparent:true,opacity:0.08,wireframe:true})
+      );
+      gSO.add(bm);
+    });
+  }
+
+  // ── Stella octangula compound ──
+  // The SO is the compound of two tetrahedra — draw the 8 triangular faces
+  if (S.showSO) {
+    // Inner tet faces (4 triangles)
+    [[A,B,C],[A,B,D],[A,C,D],[B,C,D]].forEach(([p1,p2,p3]) => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute([
+        p1.x,p1.y,p1.z, p2.x,p2.y,p2.z, p3.x,p3.y,p3.z
+      ],3));
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({
+        color:0xe05555, transparent:true, opacity:0.10,
+        side:THREE.DoubleSide, shininess:30, depthWrite:false
+      }));
+      gSO.add(m);
+    });
+    // Outer tet faces
+    [[PAB,PAC,PBC],[PAB,PAC,Do],[PAB,PBC,Do],[PAC,PBC,Do]].forEach(([p1,p2,p3]) => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute([
+        p1.x,p1.y,p1.z, p2.x,p2.y,p2.z, p3.x,p3.y,p3.z
+      ],3));
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({
+        color:0x44aaff, transparent:true, opacity:0.08,
+        side:THREE.DoubleSide, shininess:30, depthWrite:false
+      }));
+      gSO.add(m);
+    });
+  }
+
+  // ── True Stella Octangula (both tets edge s, properly centred) ──
+  // For a true SO: both tets same edge length s, circumradius = s*sqrt(6)/4
+  // Each tet centred at origin — base at z = -h/4, apex at z = +3h/4 (and mirrored)
+  if (S.showTSO) {
+    const h    = s * sq23;               // tet height = s*sqrt(2/3)
+    const bR   = s / sq3;               // base circumradius = s/sqrt(3)
+    const cz   = h / 4;                 // centroid sits h/4 from base
+    // Inner (pointing up): base at z=-cz, apex at z=+(h-cz)=3h/4
+    const tA = new THREE.Vector3( bR,           0,          -cz);
+    const tB = new THREE.Vector3(-bR/2,  bR*sq3/2,          -cz);
+    const tC = new THREE.Vector3(-bR/2, -bR*sq3/2,          -cz);
+    const tD = new THREE.Vector3(0,     0,                 3*h/4);
+    // Outer (pointing down, rotated 60° about Z): base at z=+cz, apex at z=-3h/4
+    const tP1 = new THREE.Vector3(-bR,           0,          cz);
+    const tP2 = new THREE.Vector3( bR/2, -bR*sq3/2,          cz);
+    const tP3 = new THREE.Vector3( bR/2,  bR*sq3/2,          cz);
+    const tDo = new THREE.Vector3(0,     0,               -3*h/4);
+
+    const tInner = [tA,tB,tC,tD];
+    const tOuter = [tP1,tP2,tP3,tDo];
+    const edges  = [[0,1],[0,2],[1,2],[0,3],[1,3],[2,3]];
+
+    // Inner tet edges — green
+    edges.forEach(([i,j]) => gTSO.add(ln([tInner[i],tInner[j]], 0x44ff88, 0.7)));
+    tInner.forEach(v => gTSO.add(sp(v, s*0.05, 0x44ff88, 0.9, 0x004422)));
+
+    // Outer tet edges — gold
+    edges.forEach(([i,j]) => gTSO.add(ln([tOuter[i],tOuter[j]], 0xffaa22, 0.7)));
+    tOuter.forEach(v => gTSO.add(sp(v, s*0.05, 0xffaa22, 0.9, 0x442200)));
+
+    // Face shading — inner green, outer gold, very faint
+    [[tA,tB,tC],[tA,tB,tD],[tA,tC,tD],[tB,tC,tD]].forEach(([p1,p2,p3]) => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute([
+        p1.x,p1.y,p1.z, p2.x,p2.y,p2.z, p3.x,p3.y,p3.z],3));
+      geo.computeVertexNormals();
+      gTSO.add(new THREE.Mesh(geo, new THREE.MeshPhongMaterial({
+        color:0x44ff88, transparent:true, opacity:0.09,
+        side:THREE.DoubleSide, depthWrite:false})));
+    });
+    [[tP1,tP2,tP3],[tP1,tP2,tDo],[tP1,tP3,tDo],[tP2,tP3,tDo]].forEach(([p1,p2,p3]) => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute([
+        p1.x,p1.y,p1.z, p2.x,p2.y,p2.z, p3.x,p3.y,p3.z],3));
+      geo.computeVertexNormals();
+      gTSO.add(new THREE.Mesh(geo, new THREE.MeshPhongMaterial({
+        color:0xffaa22, transparent:true, opacity:0.07,
+        side:THREE.DoubleSide, depthWrite:false})));
+    });
+
+    // Common circumsphere — all 8 vertices equidistant, r = s*sqrt(6)/4
+    const csr = s * Math.sqrt(6) / 4;
+    gTSO.add(new THREE.Mesh(
+      new THREE.SphereGeometry(csr, 36, 28),
+      new THREE.MeshBasicMaterial({color:0x88ffaa, transparent:true, opacity:0.05, wireframe:true})
+    ));
+  }
+
+  // ── 2D base plane ──
+  if (S.showHex || S.showRT) {
+    // Centred vertices
+    const cx = s/2, cy = s*sq3/6;
+    // Inner triangle vertices (scale s, centred)
+    const a  = new THREE.Vector3(-cx,          -cy,              0);
+    const b  = new THREE.Vector3(s-cx,         -cy,              0);
+    const c  = new THREE.Vector3(s/2-cx,        s*sq3/2-cy,      0);
+    // Outer triangle vertices (scale 2s, inverted) — exactly matches outer tet base
+    const pab = new THREE.Vector3( cx*2,              cy*2,             0);
+    const pac = new THREE.Vector3(-(s-cx)*2,          cy*2,             0);
+    const pbc = new THREE.Vector3(-(s/2-cx)*2,  -(s*sq3/2-cy)*2,       0);
+
+    if (S.showHex) {
+      // Inner triangle outline
+      gBase.add(ln([a,b,c,a], 0xe05555, S.po*0.9));
+      // Outer (inverted) triangle outline
+      gBase.add(ln([pab,pac,pbc,pab], 0x44aaff, S.po*0.9));
+      // Hexagram connecting lines (vertex to opposite external point)
+      [[a,pbc],[b,pac],[c,pab]].forEach(([p1,p2]) =>
+        gBase.add(ln([p1,p2], 0xb060c0, S.po*0.5))
+      );
+      // Full generating circles (faint)
+      [a,b,c].forEach((v,i) => {
+        const cols=[0xe05555,0x4a9e6b,0x4a7abf];
+        gBase.add(ln(circ2(v.x,v.y,s,100), cols[i], S.po*0.18));
+      });
+      // Inner vertex dots
+      [a,b,c].forEach(v => gBase.add(sp(v, s*0.04, 0xffffff, S.po, 0x223366)));
+      // Outer vertex dots + rings
+      [pab,pac,pbc].forEach(v => {
+        gBase.add(sp(v, s*0.055, 0xffcc44, S.po, 0x443300));
+        const rg = new THREE.Mesh(
+          new THREE.RingGeometry(s*0.065,s*0.09,24),
+          new THREE.MeshBasicMaterial({color:0xffcc44,transparent:true,opacity:S.po*0.4,side:THREE.DoubleSide})
+        );
+        rg.position.set(v.x,v.y,0.002); gBase.add(rg);
+      });
+    }
+
+    if (S.showRT) {
+      // Reuleaux triangle arcs
+      const aAB = Math.atan2(b.y-a.y,b.x-a.x);
+      const aAC = Math.atan2(c.y-a.y,c.x-a.x);
+      let a1=aAB,a2=aAC; if(a2<a1)a2+=2*Math.PI;
+      gBase.add(ln(arc2(a.x,a.y,s,a1,a2,80),0xe05555,S.po));
+      const aBa=Math.atan2(a.y-b.y,a.x-b.x), aBc=Math.atan2(c.y-b.y,c.x-b.x);
+      let b1=aBa,b2=aBc; if(b2>b1)b2-=2*Math.PI;
+      gBase.add(ln(arc2(b.x,b.y,s,b1,b2,80),0x4a9e6b,S.po));
+      const aCa=Math.atan2(a.y-c.y,a.x-c.x), aCb=Math.atan2(b.y-c.y,b.x-c.x);
+      let c1=aCa,c2=aCb; if(c2<c1)c2+=2*Math.PI;
+      gBase.add(ln(arc2(c.x,c.y,s,c1,c2,80),0x4a7abf,S.po));
+    }
+  }
+
+  // ── Separation offset (button) ──
+  if (S.separated) {
+    gInner.position.y = S.sepOffset;
+    gOuter.position.y = -S.sepOffset;
+  } else {
+    gInner.position.y = 0;
+    gOuter.position.y = 0;
+  }
+
+  updateReadouts();
+}
+
+function syncRot() {
+  gInner.rotation.set(S.irx*DEG, S.iry*DEG, S.irz*DEG);
+  // Outer tet rotates independently but starts inverted (already baked in vertex positions)
+  gOuter.rotation.set(S.orx*DEG, S.ory*DEG, S.orz*DEG);
+}
+
+function updateReadouts() {
+  const s=S.s, s2=s*2;
+  document.getElementById('i-is').textContent  = s.toFixed(3);
+  document.getElementById('i-os').textContent  = s2.toFixed(3);
+  document.getElementById('i-imr').textContent = (s*1.37).toFixed(3);
+  document.getElementById('i-omr').textContent = (s2*1.37).toFixed(3);
+  document.getElementById('i-gap').textContent = ((s2*0.46)-(s*1.37)).toFixed(3);
+}
+
+// ── Controls ─────────────────────────────────────────────────────────────
+function wr(id,vid,prop,dec,suf,rebuild) {
+  document.getElementById(id).addEventListener('input', function() {
+    S[prop]=parseFloat(this.value);
+    document.getElementById(vid).textContent=S[prop].toFixed(dec)+suf;
+    if(rebuild) build(); else syncRot();
+    updateReadouts();
+  });
+}
+
+wr('s-s',  'v-s',  's',   2,'',true);
+wr('s-io', 'v-io', 'io',  0,'%',true);
+wr('s-imo','v-imo','imo', 0,'%',true);
+wr('s-irx','v-irx','irx', 0,'°',false);
+wr('s-iry','v-iry','iry', 0,'°',false);
+wr('s-irz','v-irz','irz', 0,'°',false);
+wr('s-oo', 'v-oo', 'oo',  0,'%',true);
+wr('s-omo','v-omo','omo', 0,'%',true);
+wr('s-orx','v-orx','orx', 0,'°',false);
+wr('s-ory','v-ory','ory', 0,'°',false);
+wr('s-orz','v-orz','orz', 0,'°',false);
+wr('s-po', 'v-po', 'po',  0,'%',true);
+
+const togMap = {
+  't-it':['showIT',true],'t-im':['showIM',true],
+  't-ot':['showOT',true],'t-om':['showOM',true],
+  't-so':['showSO',true],'t-hex':['showHex',true],
+  't-rt':['showRT',true],'t-lbl':['showLbl',false],
+  't-bsr':['showBSR',true],'t-tso':['showTSO',true],
+};
+Object.entries(togMap).forEach(([id,[prop,rb]]) => {
+  document.getElementById(id).addEventListener('change',function(){
+    S[prop]=this.checked; if(rb) build();
+  });
+});
+
+// Buttons
+const bAnim = document.getElementById('btn-anim');
+bAnim.addEventListener('click',()=>{
+  S.animating=!S.animating;
+  bAnim.classList.toggle('on',S.animating);
+  bAnim.textContent=S.animating?'⏸  Pause animation':'▶  Animate dual rotation';
+});
+
+const bSep = document.getElementById('btn-sep');
+bSep.addEventListener('click',()=>{
+  S.separated=!S.separated;
+  bSep.classList.toggle('on',S.separated);
+  bSep.textContent=S.separated?'⇅  Recombine':'⇅  Separate tetrahedra';
+  if(!S.separated){S.sepOffset=0; gInner.position.y=0; gOuter.position.y=0;}
+});
+
+const bXray = document.getElementById('btn-xray');
+bXray.addEventListener('click',()=>{
+  S.xray=!S.xray;
+  bXray.classList.toggle('on',S.xray);
+  bXray.textContent=S.xray?'◎  Normal view':'◎  X-ray shells';
+  if(S.xray){S.imo=0.06;S.omo=0.04;} else {S.imo=0.14;S.omo=0.08;}
+  document.getElementById('s-imo').value=Math.round(S.imo*100);
+  document.getElementById('v-imo').textContent=Math.round(S.imo*100)+'%';
+  document.getElementById('s-omo').value=Math.round(S.omo*100);
+  document.getElementById('v-omo').textContent=Math.round(S.omo*100)+'%';
+  build();
+});
+
+const b2d = document.getElementById('btn-2d');
+b2d.addEventListener('click',()=>{
+  S.view2d=!S.view2d;
+  b2d.classList.toggle('on',S.view2d);
+  b2d.textContent=S.view2d?'△  View 3D':'▽  View 2D base';
+  if(S.view2d){orb.ph=0.08;orb.r=14;}
+  else{orb.ph=0.9;orb.r=12;}
+  camUpdate();
+});
+
+document.getElementById('btn-rst').addEventListener('click',()=>{
+  S={s:1.2,io:0.70,imo:0.14,irx:0,iry:0,irz:0,oo:0.50,omo:0.08,orx:0,ory:0,orz:0,po:0.60,
+    showIT:true,showIM:true,showOT:true,showOM:true,showSO:true,showHex:true,showRT:true,showLbl:true,showBSR:false,showTSO:false,
+    animating:false,separated:false,xray:false,view2d:false,sepOffset:0,tick:0};
+  [['s-s',1.2,'v-s','1.20'],['s-io',70,'v-io','70%'],['s-imo',14,'v-imo','14%'],
+   ['s-irx',0,'v-irx','0°'],['s-iry',0,'v-iry','0°'],['s-irz',0,'v-irz','0°'],
+   ['s-oo',50,'v-oo','50%'],['s-omo',8,'v-omo','8%'],
+   ['s-orx',0,'v-orx','0°'],['s-ory',0,'v-ory','0°'],['s-orz',0,'v-orz','0°'],
+   ['s-po',60,'v-po','60%']
+  ].forEach(([id,val,vid,txt])=>{document.getElementById(id).value=val;document.getElementById(vid).textContent=txt;});
+  ['t-it','t-im','t-ot','t-om','t-so','t-hex','t-rt','t-lbl'].forEach(id=>document.getElementById(id).checked=true);
+  document.getElementById('t-bsr').checked=false;
+  document.getElementById('t-tso').checked=false;
+  [bAnim,bSep,bXray,b2d].forEach(b=>{b.classList.remove('on');});
+  bAnim.textContent='▶  Animate dual rotation';
+  bSep.textContent='⇅  Separate tetrahedra';
+  bXray.textContent='◎  X-ray shells';
+  b2d.textContent='▽  View 2D base';
+  orb={th:0.4,ph:0.9,r:12,px:0,py:0}; camUpdate();
+  build(); syncRot();
+});
+
+function togglePanel(){
+  const ui=document.getElementById('ui'), tab=document.getElementById('tab'), btn=document.getElementById('tab-btn');
+  const open=!ui.classList.contains('hidden');
+  ui.classList.toggle('hidden',open); tab.classList.toggle('open',!open);
+  btn.textContent=open?'▶':'◀';
+}
+
+// ── Resize ───────────────────────────────────────────────────────────────
+function resize(){
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize',resize); resize();
+
+// ── Loop ────────────────────────────────────────────────────────────────
+let tick=0;
+function loop(){
+  requestAnimationFrame(loop);
+  tick+=0.006;
+
+  if(S.animating){
+    // Counter-rotate the two tetrahedra — inner clockwise, outer anti
+    S.iry=(S.iry+0.35)%360;
+    S.ory=(S.ory-0.35+360)%360;
+    S.irx=Math.sin(tick*0.4)*18;
+    S.orx=Math.sin(tick*0.4+Math.PI)*18;
+    syncRot();
+    document.getElementById('s-iry').value=S.iry;
+    document.getElementById('v-iry').textContent=Math.round(S.iry)+'°';
+    document.getElementById('s-ory').value=S.ory;
+    document.getElementById('v-ory').textContent=Math.round(S.ory)+'°';
+  }
+
+  if(S.separated){
+    S.sepOffset=Math.min(S.sepOffset+0.04, S.s*2.2);
+    gInner.position.y=S.sepOffset;
+    gOuter.position.y=-S.sepOffset;
+  }
+
+  // Pulse the PointLight to suggest the shell interaction
+  p1.intensity = 1.0 + 0.4*Math.sin(tick*1.8);
+  p2.intensity = 0.6 + 0.3*Math.sin(tick*1.8+Math.PI);
+
+  renderer.render(scene,camera);
+}
+
+// ── Init ────────────────────────────────────────────────────────────────
+build(); syncRot(); loop();
+</script>
+</body>
+</html>

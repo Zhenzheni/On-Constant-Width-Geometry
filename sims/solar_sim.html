@@ -1,0 +1,291 @@
+<title>Solar Sim</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout concept: two telescopes side by side on one Sun, the clock and geometry beneath, the hypotheses table last. */
+:root{--bg:#f3f5f7;--panel:#ffffff;--ink:#18212b;--mute:#566472;--rule:#d5dce2;--accent:#0b7f77;
+ --s1:#2a78d6;--s2:#eb6834;--n0:#dfe8f1;--n1:#184f95;--edge:rgba(24,33,43,.10);--flash:#0b7f77;--fake:#c2410c;
+ --ok:#1f7a4d;--cond:#8f6200;--chip:#e8edf1;--chip-on:#18212b;--chip-on-ink:#f3f5f7;--ana:#7a4fa0;--cmp:#0b7f77;
+ --f-sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--f-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1219;--panel:#121b25;--ink:#e4eaf0;--mute:#92a1b0;--rule:#243241;--accent:#3dd6c6;
+ --s1:#3987e5;--s2:#d95926;--n0:#26333f;--n1:#7db3f2;--edge:rgba(228,234,240,.09);--flash:#3dd6c6;--fake:#ff9a6b;
+ --ok:#5ad39b;--cond:#e0b04a;--chip:#1b2836;--chip-on:#e4eaf0;--chip-on-ink:#0c1219;--ana:#b99af0;--cmp:#3dd6c6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1219;--panel:#121b25;--ink:#e4eaf0;--mute:#92a1b0;--rule:#243241;--accent:#3dd6c6;
+ --s1:#3987e5;--s2:#d95926;--n0:#26333f;--n1:#7db3f2;--edge:rgba(228,234,240,.09);--flash:#3dd6c6;--fake:#ff9a6b;
+ --ok:#5ad39b;--cond:#e0b04a;--chip:#1b2836;--chip-on:#e4eaf0;--chip-on-ink:#0c1219;--ana:#b99af0;--cmp:#3dd6c6;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-sans);padding-block:20px 44px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px;min-width:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button.chip{font:500 13px var(--f-mono);background:var(--chip);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:6px 12px;cursor:pointer;min-height:36px}
+button.chip[aria-pressed=true]{background:var(--chip-on);color:var(--chip-on-ink);border-color:var(--chip-on)}
+button.chip.go{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+button.chip:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.spacer{flex:1}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+.imgwrap{position:relative;width:100%;max-width:520px;aspect-ratio:1/1;margin:0 auto;background:#000;border-radius:4px;overflow:hidden}
+canvas#img{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+.sbar{position:absolute;left:10px;bottom:10px;color:#fff6d8;font:11px var(--f-mono);text-shadow:0 0 3px #000}
+.sbar i{display:block;height:3px;background:#fff6d8;margin-bottom:3px;box-shadow:0 0 2px #000}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.stat{border:1px solid var(--rule);border-radius:6px;padding:8px 10px}
+.stat .l{font-size:12px;color:var(--mute)}
+.stat .v{font:600 22px/1.15 var(--f-sans);font-variant-numeric:tabular-nums}
+.stat .s{font:12px var(--f-mono);color:var(--mute)}
+.chart{position:relative;margin-top:12px}
+.chart svg{width:100%;height:auto;display:block;touch-action:none}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:6px 8px;font:12px/1.4 var(--f-mono);box-shadow:0 2px 8px rgba(0,0,0,.18);white-space:nowrap;z-index:3}
+.ax{fill:var(--mute);font:11px var(--f-mono)}
+.verd{display:grid;gap:10px}
+.v-card{border:1px solid var(--rule);border-left-width:5px;border-radius:6px;padding:10px 12px}
+.v-card h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.v-card .badge{font:600 12px var(--f-mono)}
+.v-card p{margin:4px 0 0;color:var(--mute);font-size:13px}
+.v-ok{border-left-color:var(--ok)}.v-ok .badge{color:var(--ok)}
+.v-out{border-left-color:var(--fake)}.v-out .badge{color:var(--fake)}
+.v-open,.v-untested{border-left-color:var(--cond)}.v-open .badge,.v-untested .badge{color:var(--cond)}
+.hints{margin:10px 0 0;padding-left:18px;color:var(--ink);font-size:14px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media (max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.grp{margin-bottom:12px}
+.grp .lab{font-weight:500;font-size:14px;display:flex;justify-content:space-between;gap:10px;margin-bottom:4px}
+.grp .lab output{font:13px var(--f-mono);color:var(--accent)}
+.grp p{margin:4px 0 0;color:var(--mute);font-size:12.5px}
+input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0}
+ul.notes{list-style:none;padding:0;margin:0;display:grid;gap:9px}
+ul.notes li{max-width:80ch}
+.tag{font:500 11px var(--f-mono);margin-right:6px;white-space:nowrap}
+.t-assumed{color:var(--cond)}.t-computed{color:var(--cmp)}.t-speculative{color:var(--ana)}.t-open{color:var(--mute)}
+table{border-collapse:collapse;width:100%;font:12.5px var(--f-mono)}
+th{font:500 11px var(--f-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);text-align:right;padding:4px 8px 6px}
+th:first-child,td:first-child{text-align:left}
+td{padding:3px 8px;border-top:1px solid var(--rule);text-align:right}
+.tbl{overflow-x:auto;max-height:240px;overflow-y:auto}
+.reveal{margin-top:10px;padding:8px 10px;border:1px dashed var(--rule);border-radius:6px;font-size:14px}
+details{margin-top:10px}summary{cursor:pointer;color:var(--accent);font-size:13px}
+h2{font:600 12px/1.2 var(--f-sans);letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+h3{font:600 15px/1.3 var(--f-sans);margin:0 0 2px}
+
+.imgwrap{max-width:none;aspect-ratio:auto;background:var(--panel);border:1px solid var(--rule)}
+canvas#flow{display:block;width:100%;height:auto;image-rendering:auto;border-radius:4px;margin:0 auto}
+.stat .v.big{font-size:24px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;margin:4px 0 6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.status{margin:10px 0 0;padding:8px 10px;border-radius:6px;border:1px solid var(--rule);font-size:14px}
+.status.grow{border-color:var(--fake)}.status.decay{border-color:var(--ok)}
+.sw{display:inline-block;width:70px;height:8px;border-radius:2px;background:linear-gradient(90deg,#2a78d6,#e8e8e8,#eb6834);vertical-align:middle}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sw{background:linear-gradient(90deg,#3987e5,#2a2f35,#d95926)}}
+[hidden]{display:none!important}
+
+.irr{display:inline-block;font:600 12px var(--f-mono);padding:1px 6px;border-radius:3px;border:1px solid currentColor}
+tr.sel td{background:var(--chip)}tr.row{cursor:pointer}
+td.hl{color:var(--fake);font-weight:600}
+.lvl rect.bar{cursor:pointer}
+.lvl .bar:focus-visible{outline:2px solid var(--accent)}
+canvas#sph{display:block;width:100%;max-width:420px;height:auto;margin:0 auto;border-radius:50%;touch-action:none;cursor:grab}
+.fit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:8px 0}
+@media (max-width:560px){.fit{grid-template-columns:minmax(0,1fr)}}
+.fit label{font-size:13px;color:var(--mute);display:grid;gap:3px}
+.fit input,.fit select{font:14px var(--f-mono);padding:6px 8px;border:1px solid var(--rule);border-radius:4px;background:var(--panel);color:var(--ink);min-height:36px;width:100%}
+
+.chart svg{width:100%;height:auto;display:block;touch-action:none}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+@media (max-width:700px){.kv{grid-template-columns:minmax(0,1fr)}}
+.verdict{border:1px solid var(--rule);border-left:5px solid var(--cond);border-radius:6px;padding:10px 12px;margin-top:12px;font-size:14px}
+
+.views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:760px){.views{grid-template-columns:minmax(0,1fr)}}
+.vwrap{position:relative;background:#000;border-radius:4px;overflow:hidden;aspect-ratio:1/1}
+.vwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+.vcap{display:flex;flex-wrap:wrap;gap:2px 12px;font:12.5px var(--f-mono);color:var(--mute);margin-top:6px}
+.vtitle{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.vtitle h3{margin:0}
+svg#geo{width:100%;height:auto;display:block;max-width:340px;margin:0 auto}
+.sb{position:absolute;left:10px;bottom:10px;color:#fff6d8;font:11px var(--f-mono);text-shadow:0 0 3px #000}
+.sb i{display:block;height:3px;background:#fff6d8;margin-bottom:3px;box-shadow:0 0 2px #000}
+td.agree{color:var(--ok);font-weight:600}td.differ{color:var(--fake);font-weight:600}
+</style>
+
+<div class="wrap">
+ <header>
+  <h1>Solar Sim</h1>
+  <p class="lede">One synthetic Sun, seen by two telescopes at once. It carries a rotating set of active regions with glowing loops, and one eruption with equally spaced shells around its vent. Move the second spacecraft, change the clock, the colour table or the cause of the shells, and see what each hypothesis predicts from each viewpoint.</p>
+ </header>
+
+ <section class="card" aria-label="Views">
+  <div class="views">
+   <div><div class="vtitle"><h3 id="tA">Earth view</h3><span class="clock" id="cA"></span></div><div class="vwrap"><canvas id="vA" width="300" height="300" role="img" aria-label="Sun as seen from Earth"></canvas><div class="sb"><i id="sbA"></i><span id="sbAt"></span></div></div><div class="vcap" id="capA"></div></div>
+   <div><div class="vtitle"><h3 id="tB">Spacecraft B view</h3><span class="clock" id="cB"></span></div><div class="vwrap"><canvas id="vB" width="300" height="300" role="img" aria-label="Sun as seen from the second spacecraft"></canvas><div class="sb"><i id="sbB"></i><span id="sbBt"></span></div></div><div class="vcap" id="capB"></div></div>
+  </div>
+ </section>
+
+ <div class="top">
+  <section class="card" aria-label="Clock">
+   <h2>Clock and eruption</h2>
+   <div class="bar"><button class="chip go" id="play" type="button">Play</button><button class="chip" id="trig" type="button">Trigger a new eruption</button></div>
+   <div class="grp" style="margin-top:12px"><div class="lab"><span>Playback speed</span><output id="o-spd"></output></div><div class="bar" id="g-spd"></div></div>
+   <div class="grp"><div class="lab"><span>Time between frames (cadence)</span><output id="o-cad"></output></div><div class="bar" id="g-cad"></div><p>The telescopes only record one frame per cadence. A slow cadence can hide moving rings.</p></div>
+   <div class="grp"><div class="lab"><span>Eruption age at Earth (min)</span><output id="o-age"></output></div><input type="range" id="age" min="0" max="120" step="1" value="40"><p>Drag to scrub through the event. Playing moves it on from here.</p></div>
+   <div class="grp"><div class="lab"><span>Vent longitude from Earth's central meridian</span><output id="o-vl"></output></div><input type="range" id="vl" min="-85" max="85" step="1" value="72"></div>
+   <div class="grp"><div class="lab"><span>Vent latitude</span><output id="o-vb"></output></div><input type="range" id="vb" min="-60" max="60" step="1" value="16"><p>Longitude and latitude apply to the next eruption you trigger.</p></div>
+  </section>
+  <section class="card" aria-label="Geometry">
+   <h2>Where everything is (seen from above the north pole)</h2>
+   <svg id="geo" viewBox="0 0 300 300" role="img" aria-label="Top-down diagram of the Sun, Earth, spacecraft B and the vent"></svg>
+   <div class="grp" style="margin-top:10px"><div class="lab"><span>Spacecraft B: angle from Earth</span><output id="o-psi"></output></div><input type="range" id="psi" min="-150" max="150" step="1" value="50"><p>Positive angles put B counter-clockwise from Earth in the diagram, which is further along the Sun's own rotation direction.</p></div>
+   <div class="grp"><div class="lab"><span>Spacecraft B: distance from the Sun</span><output id="o-dist"></output></div><input type="range" id="dist" min="0.28" max="1.3" step="0.01" value="0.6"></div>
+  </section>
+ </div>
+
+ <section class="card" aria-label="Scene settings">
+  <h2>What is in the scene</h2>
+  <div class="grp"><div class="lab"><span>Cause of the equally spaced shells</span><output id="o-truth"></output></div><div class="bar" id="g-truth"></div><p id="truthnote" style="max-width:80ch"></p></div>
+  <div class="cols">
+   <div>
+    <div class="grp"><div class="lab"><span>Shell spacing</span><output id="o-sp"></output></div><input type="range" id="sp" min="3000" max="15000" step="100" value="8000"></div>
+    <div class="grp"><div class="lab"><span>Ejection speed (truth B only)</span><output id="o-ej"></output></div><input type="range" id="ej" min="5" max="200" step="1" value="30"></div>
+   </div>
+   <div>
+    <div class="grp"><div class="lab"><span>Channel</span><output id="o-ch"></output></div><div class="bar" id="g-ch"></div></div>
+    <div class="grp"><div class="lab"><span>Colour levels</span><output id="o-lv"></output></div><div class="bar" id="g-lv"></div><p>Coarse levels draw contour rings around any smooth glow, in every scenario.</p></div>
+    <div class="grp"><div class="lab"><span>Field of view</span><output id="o-fov"></output></div><div class="bar" id="g-fov"></div></div>
+    <div class="bar"><button class="chip" id="loops" type="button" aria-pressed="true">Active-region loops</button><button class="chip" id="light" type="button" aria-pressed="true">Light-travel delay</button></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="card" aria-label="Predictions">
+  <h2>What each hypothesis predicts at these two viewpoints (from the model's settings, not measured from the images)</h2>
+  <div class="tbl" style="max-height:none"><table><thead><tr><th>Hypothesis</th><th>Earth view</th><th>Spacecraft B view</th><th>Same in</th></tr></thead><tbody id="pred"></tbody></table></div>
+  <p id="predread" style="margin:10px 0 0;font-size:14px;max-width:80ch"></p>
+ </section>
+
+ <section class="card" aria-label="Notes">
+  <h2>What this is and is not</h2>
+  <ul class="notes">
+   <li><span class="tag t-computed">[computed]</span>Everything is synthetic. Each view is rendered from the same 3D scene: the Sun (radius 695,700 km) is drawn with limb darkening, active regions that rotate differentially, loops as arcs between paired footpoints, and the vent glow, jet and shells integrated along each line of sight. The telescope scale is about 725 km per arcsecond at 1 AU and scales with distance.</li>
+   <li><span class="tag t-assumed">[assumed]</span>Shells are thin spherical layers centred on the vent, seen through optically thin emission and hidden where the Sun is in the way. Standing shells light up one after another outward, which is a toy version of the sequential illumination in your papers. Periodic ejections are the same layers launched at regular times and moving outward. The mesh stripes are straight, fixed to the detector and scale with wavelength. Colour banding comes from the level setting alone.</li>
+   <li><span class="tag t-assumed">[assumed]</span>The Sun's differential rotation uses the standard three-term form (14.713, −2.396, −1.787 degrees per day), recalled and not checked here, with Earth's own motion taken off. The mesh pitch of 363 micrometres is recalled and not checked. Both spacecraft are drawn from the Sun's equatorial plane and treated as stationary during an event, and perspective is ignored.</li>
+   <li><span class="tag t-computed">[computed]</span>Light-travel delay is 499 seconds per AU, so two views at different distances see the same eruption at different ages. At 0.6 AU against 1 AU the gap is about 3 minutes, which is a real effect when you compare frames from two spacecraft.</li>
+   <li><span class="tag t-open">[open]</span>The sim does not say what the real 8,000 km pattern is. It shows which observable (km or arcsec, same or different between views, moving or still, surviving a smooth colour table or not) belongs to which cause. Measuring spacing from real frames is the job of the impostors lab and your own data.</li>
+  </ul>
+ </section>
+</div>
+
+<script>
+// ---- Solar sim: rotating Sun with active regions and loops, one eruption with shells, two spacecraft views ----
+const RS=695700,AUKM=149597870.7,LT_AU=499.005,PITCH=363e-6,NP=300,EV_DUR=7200;
+const kmPerArc=d=>d*AUKM/206264.806;
+function omega(latRad){const s=Math.sin(latRad),s2=s*s;return (14.713-2.396*s2-1.787*s2*s2-0.9856)*Math.PI/180;} // rad/day, synodic (recalled Snodgrass form)
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+function makeARs(seed){const r=rng(seed),L=[];for(let i=0;i<6;i++){L.push({lon:(r()*360-180)*Math.PI/180,lat:(r()<0.5?-1:1)*(6+r()*18)*Math.PI/180,str:0.5+0.5*r(),half:(2.5+r()*3)*Math.PI/180});}return L;}
+const LUTS={171:[[0,[6,3,2]],[.35,[110,40,8]],[.65,[230,130,30]],[.9,[255,215,120]],[1,[255,248,224]]],193:[[0,[3,5,3]],[.35,[60,70,10]],[.65,[190,175,40]],[.9,[235,235,140]],[1,[255,255,235]]],211:[[0,[6,3,10]],[.35,[70,25,110]],[.65,[170,80,200]],[.9,[235,175,240]],[1,[255,240,255]]],304:[[0,[8,2,2]],[.35,[120,15,15]],[.65,[225,60,30]],[.9,[255,160,110]],[1,[255,235,220]]]};
+const LUTC={};function lut(ch){if(LUTC[ch])return LUTC[ch];const st=LUTS[ch],o=[];for(let i=0;i<256;i++){const x=i/255;let k=0;while(k<st.length-2&&x>st[k+1][0])k++;const a=st[k],b=st[k+1],f=(x-a[0])/(b[0]-a[0]);o.push(a[1].map((v,j)=>Math.round(v+(b[1][j]-v)*f)));}return LUTC[ch]=o;}
+const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+function ventState(S,Tem){const Td=Tem/86400,la=S.vent.lat,Lv=S.vent.lon+omega(la)*Td;return [RS*Math.cos(la)*Math.cos(Lv),RS*Math.cos(la)*Math.sin(Lv),RS*Math.sin(la)];}
+function shellList(S,age){const out=[],D=S.spacing,w=0.12*D,env=r=>Math.exp(-r/80000);
+ if(S.truth==='A'){const tau=150;for(let j=1;j*D<=120000;j++){const a=smooth((age-j*tau)/tau);if(a>0)out.push({r:j*D,w,a:0.26*a*env(j*D)});}}
+ else if(S.truth==='B'){const P=D/S.speed;for(let k=0;k<40;k++){const t=age-k*P;if(t<=0)break;const r=S.speed*t;if(r>120000)continue;out.push({r,w,a:0.26*smooth(r/(1.2*D))*env(r)});}}
+ return out;}
+function renderView(V,Tobs,S,out){const N=NP,cps=Math.cos(V.psi),sps=Math.sin(V.psi),eu=[-sps,cps,0],ev=[0,0,1],ew=[cps,sps,0];
+ const kpa=kmPerArc(V.dist),Tem=Tobs-(S.light?V.dist*LT_AU:0),Td=Tem/86400,age=Tem-S.Ttrig,active=age>0&&age<EV_DUR;
+ const P=ventState(S,Tem),Pu=P[0]*eu[0]+P[1]*eu[1],Pv=P[2],Pw=P[0]*ew[0]+P[1]*ew[1];
+ const half=V.fov==='disc'?1.25*RS:60*kpa,cu=V.fov==='disc'?0:Pu,cv=V.fov==='disc'?0:Pv,pxkm=2*half/N;
+ const ramp=active?smooth(age/240)*(age>5400?Math.exp(-(age-5400)/1500):1):0;
+ const shells=active?shellList(S,age):[];const ARs=S.ARs;
+ out.fill(0);
+ // per-AR rotation: AR centre direction in the inertial frame, dotted with view axes
+ const arLon=ARs.map(a=>a.lon+omega(a.lat)*Td),nA=ARs.length,AU_=new Float64Array(nA),AV_=new Float64Array(nA),AW_=new Float64Array(nA),AS_=new Float64Array(nA);
+ ARs.forEach((a,k)=>{const cx=Math.cos(a.lat)*Math.cos(arLon[k]),cy=Math.cos(a.lat)*Math.sin(arLon[k]),cz=Math.sin(a.lat);AU_[k]=cx*eu[0]+cy*eu[1];AV_[k]=cz;AW_[k]=cx*ew[0]+cy*ew[1];AS_[k]=a.str;});
+ const nS=shells.length,SR=new Float64Array(nS),SW=new Float64Array(nS),SA=new Float64Array(nS),SL=new Float64Array(nS);let rmax=0;
+ shells.forEach((sh,k)=>{SR[k]=sh.r;SW[k]=sh.w;SA[k]=sh.a;SL[k]=(sh.r+4*sh.w)*(sh.r+4*sh.w);if(SL[k]>rmax)rmax=SL[k];});
+ const sigH=14000,sigC=3000,RS2=RS*RS,iH=1/(2*sigH*sigH),iC=1/(2*sigC*sigC),farSide=Pw<0;
+ for(let j=0;j<N;j++){const v=cv+(N/2-(j+.5))*pxkm;for(let i=0;i<N;i++){const u=cu+((i+.5)-N/2)*pxkm,rho2=u*u+v*v;let I=0,wd=0;
+  if(rho2<RS2){const w=Math.sqrt(RS2-rho2),mu=w/RS;wd=w;I=0.15*(0.30+0.70*Math.sqrt(mu));
+   for(let k=0;k<nA;k++){const cg=(u*AU_[k]+v*AV_[k]+w*AW_[k])/RS;if(cg>0.939){const g=Math.acos(Math.min(1,cg));I+=0.45*AS_[k]*Math.exp(-(g/0.065)*(g/0.065))*(0.5+0.5*mu);}}}
+  else{I=0.10*Math.exp(-(Math.sqrt(rho2)-RS)/(0.075*RS));}
+  if(ramp>0&&!(rho2<RS2&&farSide)){const dx=u-Pu,dy=v-Pv,d2=dx*dx+dy*dy;
+   if(d2<9e8)I+=ramp*(0.10*Math.exp(-d2*iH)+0.16*Math.exp(-d2*iC));}
+  out[j*N+i]=I;}}
+
+ // shell layer at half resolution, bilinearly upsampled (rings are many pixels wide, so nothing is lost)
+ if(nS>0&&ramp>0){const M=N>>1,half2=new Float32Array(M*M),px2=2*pxkm;
+  for(let j=0;j<M;j++){const v=cv+(M/2-(j+.5))*px2;for(let i=0;i<M;i++){const u=cu+((i+.5)-M/2)*px2,rho2=u*u+v*v;if(rho2<RS2&&farSide)continue;const dx=u-Pu,dy=v-Pv,d2=dx*dx+dy*dy;if(d2>rmax)continue;
+   let I=0,wd=rho2<RS2?Math.sqrt(RS2-rho2):0;
+   for(let s=0;s<nS;s++){if(d2>SL[s])continue;const r=SR[s],rr=r*r-d2,sq=rr>0?Math.sqrt(rr):0,den=Math.sqrt((rr>0?rr:0)+2*SW[s]*r);let add=2;
+    if(rho2<RS2){add=0;if(Pw+sq>wd)add++;if(Pw-sq>wd)add++;}
+    I+=SA[s]*(add*0.5)*Math.min(3,r/den);}
+   half2[j*M+i]=0.5*(1-Math.exp(-0.35*I/0.5));}}
+  for(let j=0;j<N;j++){const fy=Math.max(0,Math.min(M-1.001,j/2-0.25)),j0=fy|0,ty=fy-j0;for(let i=0;i<N;i++){const fx=Math.max(0,Math.min(M-1.001,i/2-0.25)),i0=fx|0,tx=fx-i0;const a=half2[j0*M+i0],b=half2[j0*M+i0+1],c=half2[(j0+1)*M+i0],d=half2[(j0+1)*M+i0+1];out[j*N+i]+=(a*(1-tx)+b*tx)*(1-ty)+(c*(1-tx)+d*tx)*ty;}}}
+ // splat helper
+ const splat=(x,y,amp,rad)=>{const r3=Math.min(12,Math.ceil(3*rad));const x0=Math.max(0,Math.floor(x-r3)),x1=Math.min(N-1,Math.ceil(x+r3)),y0=Math.max(0,Math.floor(y-r3)),y1=Math.min(N-1,Math.ceil(y+r3));for(let yy=y0;yy<=y1;yy++)for(let xx=x0;xx<=x1;xx++){const dx=xx+.5-x,dy=yy+.5-y;out[yy*N+xx]+=amp*Math.exp(-(dx*dx+dy*dy)/(2*rad*rad));}};
+ const proj=(q)=>{const u=q[0]*eu[0]+q[1]*eu[1],v=q[2],w=q[0]*ew[0]+q[1]*ew[1];if(w<0&&u*u+v*v<RS*RS)return null;return [(u-cu)/pxkm+N/2,N/2-(v-cv)/pxkm];};
+ if(S.loops){for(let k=0;k<ARs.length;k++){const a=ARs[k];const K=7;for(let m=0;m<K;m++){const f=0.3+0.7*m/(K-1),d=a.half*f;const l1=arLon[k]-d,l2=arLon[k]+d,la=a.lat;
+   const n1=[Math.cos(la)*Math.cos(l1),Math.cos(la)*Math.sin(l1),Math.sin(la)],n2=[Math.cos(la)*Math.cos(l2),Math.cos(la)*Math.sin(l2),Math.sin(la)];const om=Math.acos(Math.max(-1,Math.min(1,n1[0]*n2[0]+n1[1]*n2[1]+n1[2]*n2[2])));
+   for(let s=0;s<=36;s++){const t=s/36,A=Math.sin((1-t)*om)/Math.sin(om),B=Math.sin(t*om)/Math.sin(om);const q=[A*n1[0]+B*n2[0],A*n1[1]+B*n2[1],A*n1[2]+B*n2[2]];const rr=RS*(1+0.9*d*Math.sin(Math.PI*t)*1.2);const p=proj([q[0]*rr,q[1]*rr,q[2]*rr]);if(p)splat(p[0],p[1],0.06*a.str,Math.max(0.9,1400/pxkm));}}}}
+ // jet along local radial
+ if(ramp>0){const nr=[P[0]/RS,P[1]/RS,P[2]/RS],Hj=Math.min(70000,60*age);for(let s=0;s<=40;s++){const h=Hj*s/40,q=[P[0]+nr[0]*h,P[1]+nr[1]*h,P[2]+nr[2]*h],p=proj(q);if(p)splat(p[0],p[1],ramp*0.22*Math.exp(-h/40000),Math.max(1.0,1200/pxkm));}}
+ // instrument mesh fringes (truth C): fixed to the detector, spacing in arcsec proportional to wavelength
+ if(S.truth==='C'&&ramp>0){const th=V.chan*1e-10/PITCH*206265,pxa=pxkm/kpa;let px0=(Pu-cu)/pxkm+N/2,py0=N/2-(Pv-cv)/pxkm;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const dx=(i-px0)*pxa,dy=(j-py0)*pxa,env=Math.exp(-(dx*dx+dy*dy)/(2*45*45));const x=(i-N/2)*pxa,y=(j-N/2)*pxa;out[j*N+i]*=1+0.30*env*ramp*(Math.cos(2*Math.PI*x/th)+Math.cos(2*Math.PI*y/th))/2;}}
+ return {kpa,Tem,age,active,mu:Pw/RS,Pu,Pv,Pw};}
+function toRGBA(out,img,ch,levels){const L=lut(ch),N=NP;for(let i=0;i<N*N;i++){let v=Math.max(0,Math.min(1,Math.pow(out[i],0.72)));if(levels<256)v=Math.min(levels-1,Math.floor(v*levels))/(levels-1);const c=L[Math.round(v*255)],o=4*i;img.data[o]=c[0];img.data[o+1]=c[1];img.data[o+2]=c[2];img.data[o+3]=255;}}
+
+(function(){
+const $=id=>document.getElementById(id);
+const NAMES={A:'A Standing shells',B:'B Periodic ejections',C:'C Instrument mesh',D:'D Display banding only'};
+const NOTE={A:'Real shells at fixed heights, lighting up one after another. Same size in km from every viewpoint, and they do not move.',B:'Repeated ejections: spacing is speed times the repeat time. They move outward, so a slow cadence can make them look parked.',C:'No real shells. Straight stripes tied to the detector, whose spacing in arcseconds scales with wavelength and so changes in km with distance. Use the close-up view; they are too fine for the full disc.',D:'No real shells. Only a smooth glow, so any rings you see come from coarse colour levels.'};
+const OPT={spd:[[60,'1 s = 1 min'],[600,'1 s = 10 min'],[3600,'1 s = 1 h'],[86400,'1 s = 1 day']],cad:[[12,'12 s'],[60,'1 min'],[300,'5 min'],[720,'12 min']],truth:[['A','A'],['B','B'],['C','C'],['D','D']],ch:[[171,'171'],[193,'193'],[211,'211'],[304,'304']],lv:[[8,'8'],[16,'16'],[32,'32'],[256,'smooth']],fov:[['event','Event close-up'],['disc','Full disc']]};
+const st={T:2400,Ttrig:0,playing:false,spd:60,cad:60,truth:'A',spacing:8000,speed:30,chan:171,levels:256,fov:'event',loops:true,light:true,psi:50,dist:0.6,vl:72,vb:16,ARs:makeARs(7),vent:{lon:72*Math.PI/180,lat:16*Math.PI/180}};
+const f=(v,d)=>{let t=Number(v).toLocaleString(undefined,{maximumFractionDigits:d,minimumFractionDigits:d});return /^-0(\.0*)?$/.test(t)?t.slice(1):t;};
+function mkGroup(key){const g=$('g-'+key);g.innerHTML='';OPT[key].forEach(([v,l])=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=l;b.dataset.v=v;b.onclick=()=>{st[key==='lv'?'levels':key==='ch'?'chan':key]=(typeof v==='number')?v:v;sync();draw();};g.appendChild(b);});}
+const KEYMAP={spd:'spd',cad:'cad',truth:'truth',ch:'chan',lv:'levels',fov:'fov'};
+function sync(){for(const k of Object.keys(OPT)){const cur=st[KEYMAP[k]];[...$('g-'+k).children].forEach((b,i)=>b.setAttribute('aria-pressed',String(OPT[k][i][0]===cur)));const lab=OPT[k].find(o=>o[0]===cur);$('o-'+({spd:'spd',cad:'cad',truth:'truth',ch:'ch',lv:'lv',fov:'fov'})[k]).textContent=k==='truth'?NAMES[cur]:lab[1];}
+ $('o-sp').textContent=f(st.spacing,0)+' km';$('o-ej').textContent=st.speed+' km/s ('+f(st.spacing/st.speed/60,1)+' min repeat)';$('truthnote').textContent=NOTE[st.truth];$('sp').value=st.spacing;$('ej').value=st.speed;
+ $('o-age').textContent=f(Math.max(0,Math.min(120,(st.T-st.Ttrig-(st.light?499:0))/60)),0);$('o-vl').textContent=st.vl+'\u00b0';$('o-vb').textContent=st.vb+'\u00b0';$('o-psi').textContent=(st.psi>0?'+':'')+st.psi+'\u00b0';$('o-dist').textContent=f(st.dist,2)+' AU';
+ $('loops').setAttribute('aria-pressed',String(st.loops));$('light').setAttribute('aria-pressed',String(st.light));$('play').textContent=st.playing?'Pause':'Play';}
+const ctxA=$('vA').getContext('2d'),ctxB=$('vB').getContext('2d'),imgA=ctxA.createImageData(NP,NP),imgB=ctxB.createImageData(NP,NP),bufA=new Float32Array(NP*NP),bufB=new Float32Array(NP*NP);
+function scene(){return {truth:st.truth,spacing:st.spacing,speed:st.speed,ARs:st.ARs,vent:st.vent,Ttrig:st.Ttrig,light:st.light,loops:st.loops};}
+function viewObj(which){return which==='A'?{psi:0,dist:1,fov:st.fov,chan:st.chan}:{psi:st.psi*Math.PI/180,dist:st.dist,fov:st.fov,chan:st.chan};}
+function dayLabel(T){return 'day '+f(T/86400,2);}
+let last=null;
+function draw(){const Tobs=Math.floor(st.T/st.cad)*st.cad,S=scene();const res={};
+ for(const w of ['A','B']){const V=viewObj(w),buf=w==='A'?bufA:bufB,img=w==='A'?imgA:imgB,ctx=w==='A'?ctxA:ctxB;const r=renderView(V,Tobs,S,buf);toRGBA(buf,img,st.chan,st.levels);ctx.putImageData(img,0,0);res[w]=r;
+  const wArc=st.fov==='event'?20:200;$('sb'+w).style.width=Math.round(wArc/(st.fov==='event'?120:(2*1.25*RS/r.kpa))*$('v'+w).clientWidth)+'px';$('sb'+w+'t').textContent=wArc+'\u2033 = '+Math.round(wArc*r.kpa).toLocaleString()+' km';
+  const ageMin=r.age/60;$('c'+w).textContent=r.active?'event age '+f(ageMin,1)+' min':(r.age<=0?'before the eruption':'eruption over');
+  $('cap'+w).innerHTML=`<span>${f(V.dist,2)} AU</span><span>${f(r.kpa,0)} km per arcsec</span><span>vent at ${f(Math.acos(Math.max(-1,Math.min(1,r.mu)))*180/Math.PI,0)}\u00b0 from disc centre${r.mu<0?' (far side)':''}</span>`;}
+ $('tA').textContent='Earth view (1.00 AU)';$('tB').textContent='Spacecraft B ('+f(st.dist,2)+' AU, '+(st.psi>0?'+':'')+st.psi+'\u00b0)';
+ last=res;pred(res);geo(Tobs);sync();}
+function pred(res){const kA=res.A.kpa,kB=res.B.kpa,D=st.spacing,th=st.chan*1e-10/PITCH*206265;const cell=(arc,km)=>`${f(arc,1)}\u2033 / ${f(km,0)} km`;
+ const rows=[['A Standing shells',cell(D/kA,D),cell(D/kB,D),'km (arcsec differ)'],['B Periodic ejections',cell(D/kA,D)+', moving',cell(D/kB,D)+', moving','km (arcsec differ)'],['C Instrument mesh',cell(th,th*kA),cell(th,th*kB),'arcsec (km differ)'],['D Display banding','no fixed spacing','no fixed spacing','neither: set by colour levels']];
+ $('pred').innerHTML=rows.map(r=>`<tr${r[0][0]===st.truth?' class="sel"':''}><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="${r[3].startsWith('km')?'agree':r[3].startsWith('arcsec')?'differ':''}">${r[3]}</td></tr>`).join('');
+ const ratio=kA/kB;$('predread').textContent=`Spacecraft B is ${f(ratio,2)} times ${ratio>1?'closer':'farther'} than Earth in image scale. Real shells keep the same size in kilometres, so their size in arcseconds changes by that factor between the two images. Mesh stripes keep the same size in arcseconds, which means a different size in kilometres. Whichever pattern holds in your own two images tells you which family to look at.`;}
+function geo(Tobs){const svg=$('geo'),cx=150,cy=150,sc=125/1.3,r0=14;const pa=0,pb=st.psi*Math.PI/180;
+ const E=[cx+sc*1*Math.cos(pa),cy-sc*1*Math.sin(pa)],Bp=[cx+sc*st.dist*Math.cos(pb),cy-sc*st.dist*Math.sin(pb)];
+ const Tem=Tobs-(st.light?499:0),Lv=st.vent.lon+omega(st.vent.lat)*Tem/86400,vx=cx+r0*Math.cos(Lv),vy=cy-r0*Math.sin(Lv);
+ const age=Tem-st.Ttrig,on=age>0&&age<EV_DUR;
+ let g=`<circle cx="${cx}" cy="${cy}" r="${sc*1}" fill="none" stroke="var(--rule)" stroke-dasharray="3 4"/><circle cx="${cx}" cy="${cy}" r="${sc*0.4}" fill="none" stroke="var(--rule)" stroke-dasharray="3 4"/>`;
+ g+=`<line x1="${E[0]}" y1="${E[1]}" x2="${cx}" y2="${cy}" stroke="var(--s1)" stroke-width="1.4"/><line x1="${Bp[0]}" y1="${Bp[1]}" x2="${cx}" y2="${cy}" stroke="var(--s2)" stroke-width="1.4"/>`;
+ g+=`<circle cx="${cx}" cy="${cy}" r="${r0}" fill="var(--cond)" opacity="0.9"/>`;
+ g+=`<circle cx="${vx}" cy="${vy}" r="4.5" fill="${on?'var(--fake)':'var(--mute)'}" stroke="var(--panel)" stroke-width="1.5"/><line x1="${vx}" y1="${vy}" x2="${cx+(r0+34)*Math.cos(Lv)}" y2="${cy-(r0+34)*Math.sin(Lv)}" stroke="${on?'var(--fake)':'var(--mute)'}" stroke-dasharray="3 3"/>`;
+ g+=`<rect x="${E[0]-6}" y="${E[1]-6}" width="12" height="12" rx="2" fill="var(--s1)"/><text class="ax" x="${E[0]}" y="${E[1]-12}" text-anchor="middle">Earth 1.00 AU</text>`;
+ g+=`<rect x="${Bp[0]-6}" y="${Bp[1]-6}" width="12" height="12" rx="2" fill="var(--s2)"/><text class="ax" x="${Bp[0]}" y="${Bp[1]-12}" text-anchor="middle">B ${f(st.dist,2)} AU</text>`;
+ g+=`<text class="ax" x="${cx}" y="${cy+4}" text-anchor="middle" style="fill:var(--bg)">Sun</text><text class="ax" x="${vx+(vx>cx?8:-8)}" y="${vy+(vy>cy?14:-8)}" text-anchor="${vx>cx?'start':'end'}">vent</text>`;
+ svg.innerHTML=g;}
+// controls
+Object.keys(OPT).forEach(mkGroup);
+$('play').onclick=()=>{st.playing=!st.playing;if(st.playing)lastT=performance.now();sync();loop();};
+$('trig').onclick=()=>{st.vl=+$('vl').value;st.vb=+$('vb').value;st.vent={lon:st.vl*Math.PI/180-omega(st.vb*Math.PI/180)*st.T/86400,lat:st.vb*Math.PI/180};st.Ttrig=st.T-(st.light?0:0)+(st.light?0:0);st.Ttrig=st.T-499+(st.light?499:0);st.T=st.Ttrig+499+60;$('age').value=1;draw();};
+$('age').oninput=e=>{st.playing=false;st.T=st.Ttrig+(+e.target.value)*60+(st.light?499:0);draw();};
+$('vl').oninput=e=>{st.vl=+e.target.value;sync();};$('vb').oninput=e=>{st.vb=+e.target.value;sync();};
+$('psi').oninput=e=>{st.psi=+e.target.value;draw();};$('dist').oninput=e=>{st.dist=+e.target.value;draw();};
+$('sp').oninput=e=>{st.spacing=+e.target.value;draw();};$('ej').oninput=e=>{st.speed=+e.target.value;draw();};
+$('loops').onclick=()=>{st.loops=!st.loops;draw();};$('light').onclick=()=>{st.light=!st.light;draw();};
+let lastT=0,raf=0,acc=0;
+function loop(){cancelAnimationFrame(raf);if(!st.playing)return;raf=requestAnimationFrame(t=>{const dt=Math.min(0.25,(t-lastT)/1000);lastT=t;st.T+=dt*st.spd;const ageMin=(st.T-st.Ttrig-(st.light?499:0))/60;$('age').value=Math.max(0,Math.min(120,ageMin));draw();loop();});}
+$('vl').value=st.vl;sync();draw();
+window.__sun={st,draw};
+})();
+</script>
