@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>On Constant Width Geometry</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#070710;color:#e6e3d8;font:16px/1.6 system-ui,sans-serif;padding:0 20px 60px}
+main{max-width:1100px;margin:auto}
+header{text-align:center;padding:70px 0 30px}
+header svg{width:110px;height:110px;animation:spin 24s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){header svg{animation:none}}
+h1{font:400 clamp(28px,6vw,52px)/1.15 Georgia,serif;margin:22px 0 10px}
+header p{color:#9bb0cc;max-width:620px;margin:auto}
+nav{margin-top:22px}nav a{color:#9bb0cc;margin:0 12px}
+h2{font:400 13px system-ui;letter-spacing:.3em;text-transform:uppercase;color:#6f8fb5;margin:44px 0 16px}
+section{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+.card{display:flex;flex-direction:column;background:#0f1120;border:1px solid #232741;border-radius:12px;overflow:hidden;text-decoration:none;color:inherit;transition:transform .15s,border-color .15s}
+.card:hover,.card:focus-visible{transform:translateY(-4px);border-color:#7fa3cc}
+.card img{width:100%;aspect-ratio:16/10;object-fit:cover}
+.card div{padding:14px 16px 16px;display:flex;flex-direction:column;flex:1}
+h3{font:400 20px Georgia,serif}
+.card p{font-size:14px;color:#a9a69c;margin:4px 0 14px;flex:1}
+.card span{align-self:flex-start;background:#7fa3cc;color:#070710;border-radius:6px;padding:6px 16px;font-size:13px;letter-spacing:.08em}
+footer{margin-top:50px;text-align:center;font-size:13px;color:#6d7488}
+</style></head><body><main>
+<header>
+<svg viewBox="-60 -60 120 120" aria-hidden="true"><path d="M0-52A90 90 0 0 1 45 26A90 90 0 0 1-45 26A90 90 0 0 1 0-52Z" fill="none" stroke="#7fa3cc" stroke-width="2"/></svg>
+<h1>On Constant Width Geometry</h1>
+<p>Interactive sims, notes and written-down predictions on shapes of constant width and their relatives. Pick a sim and press Launch.</p>
+<nav><a href="https://github.com/Zhenzheni/On-Constant-Width-Geometry/tree/main/preregistrations">Preregistrations</a><a href="https://github.com/Zhenzheni/On-Constant-Width-Geometry/tree/main/notes">Notes</a><a href="https://github.com/Zhenzheni/On-Constant-Width-Geometry">Code</a></nav>
+</header>
+<h2>Geometry</h2>
+<section>
+<a class="card" href="sims/rolling_body.html"><img src="thumbs/rolling_body.jpg" alt="" loading="lazy"><div><h3>Rolling Body</h3><p>Three four-sphere bodies set rolling on a flat plane with the same launch.</p><span>Launch &#9654;</span></div></a>
+<a class="card" href="sims/fork_build_simulation.html"><img src="thumbs/fork_build_simulation.jpg" alt="" loading="lazy"><div><h3>The Three-Armed Fork</h3><p>Seven-stage build from the Reuleaux triangle to helical packing.</p><span>Launch &#9654;</span></div></a>
+<a class="card" href="sims/bc_ring_knot_explorer.html"><img src="thumbs/bc_ring_knot_explorer.jpg" alt="" loading="lazy"><div><h3>BC Ring</h3><p>The closed ring of 30 tetrahedra.</p><span>Launch &#9654;</span></div></a>
+<a class="card" href="sims/dual_structure_explorer.html"><img src="thumbs/dual_structure_explorer.jpg" alt="" loading="lazy"><div><h3>Dual Structure</h3><p>Stella octangula explorer with inner and outer tetrahedra.</p><span>Launch &#9654;</span></div></a>
+<a class="card" href="sims/slice4d.html"><img src="thumbs/slice4d.jpg" alt="" loading="lazy"><div><h3>Fourth Coordinate Slicer</h3><p>Slice the 4D shape and watch the 3D cross-section change.</p><span>Launch &#9654;</span></div></a>
+<a class="card" href="sims/sky_inside_s3.html"><img src="thumbs/sky_inside_s3.jpg" alt="" loading="lazy"><div><h3>Sky Inside S³</h3><p>A standing wave on the three-sphere, seen from inside.</p><span>Launch &#9654;</span></div></a>
+</section>
+<h2>Flow and vortices</h2>
+<section>
+<a class="card" href="sims/superfluid_edge_lab.html"><img src="thumbs/superfluid_edge_lab.jpg" alt="" loading="lazy"><div><h3>Superfluid Edge Lab</h3><p>Move a Reuleaux tetrahedron through a simulated superfluid.</p><span>Launch &#9654;</span></div></a>
+<a class="card" href="sims/superfluid_gate.html"><img src="thumbs/superfluid_gate.jpg" alt="" loading="lazy"><div><h3>Superfluid Gate</h3><p>Send a vortex pair through a gap between two cores.</p><span>Launch &#9654;</span></div></a>
+<a class="card" href="sims/vortex_raft_lab.html"><img src="thumbs/vortex_raft_lab.jpg" alt="" loading="lazy"><div><h3>Vortex Raft Lab</h3><p>Vortex cores gathering, or not, into a raft.</p><span>Launch &#9654;</span></div></a>
+<a class="card" href="sims/onset_of_convection.html"><img src="thumbs/onset_of_convection.jpg" alt="" loading="lazy"><div><h3>Onset of Convection</h3><p>When a heated layer starts to form rolls.</p><span>Launch &#9654;</span></div></a>
+</section>
+<h2>Dynamics</h2>
+<section>
+<a class="card" href="sims/charge_flow.html"><img src="thumbs/charge_flow.jpg" alt="" loading="lazy"><div><h3>Charge Flow</h3><p>Charge diffusing through the four spheres.</p><span>Launch &#9654;</span></div></a>
+<a class="card" href="sims/six_bodies.html"><img src="thumbs/six_bodies.jpg" alt="" loading="lazy"><div><h3>Six Bodies</h3><p>Charged four-ball bodies moving in a closed box.</p><span>Launch &#9654;</span></div></a>
+<a class="card" href="sims/shell_mode_explorer.html"><img src="thumbs/shell_mode_explorer.jpg" alt="" loading="lazy"><div><h3>Shell Mode Explorer</h3><p>Vibration modes of a shell with tetrahedral symmetry.</p><span>Launch &#9654;</span></div></a>
+</section>
+<h2>Observation benches</h2>
+<section>
+<a class="card" href="sims/lensing_bench.html"><img src="thumbs/lensing_bench.jpg" alt="" loading="lazy"><div><h3>Lensing Bench</h3><p>Light deflection under a stated rotation-curve law.</p><span>Launch &#9654;</span></div></a>
+<a class="card" href="sims/solar_sim.html"><img src="thumbs/solar_sim.jpg" alt="" loading="lazy"><div><h3>Solar Sim</h3><p>A synthetic Sun seen by two telescopes.</p><span>Launch &#9654;</span></div></a>
+<a class="card" href="sims/impostors_lab.html"><img src="thumbs/impostors_lab.jpg" alt="" loading="lazy"><div><h3>Impostors Lab</h3><p>Four things that can all fake rings. Can you tell them apart?</p><span>Launch &#9654;</span></div></a>
+</section>
+<footer>These are models and explorations. A sim running is not evidence that nature works that way.</footer>
+</main></body></html>
