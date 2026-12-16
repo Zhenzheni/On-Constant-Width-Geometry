@@ -1,0 +1,293 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Living Substrate</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one cinematic stage, a control strip, then a short plain-language reading. Amber for positive phase, teal for negative. */
+:root{
+  --bg:#05070d; --panel:#0b101b; --line:#1c2638; --fg:#e6ebf2; --dim:#8593a8;
+  --amber:#ffb347; --teal:#3fd0c0;
+  --display:"Space Grotesk","Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+body{background:var(--bg);color:var(--fg);font-family:var(--mono);font-size:13px;line-height:1.6;
+  padding-block:22px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:18px}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(30px,6vw,54px);line-height:1;letter-spacing:-.03em;margin:0;text-wrap:balance}
+h1 i{font-style:normal;color:var(--amber)}
+h2{font-family:var(--display);font-weight:700;font-size:18px;margin:0 0 6px}
+.lede{color:var(--dim);max-width:72ch;margin:10px 0 0}
+.stage{border:1px solid var(--line);background:#03050b;aspect-ratio:16/10;position:relative;touch-action:none;cursor:grab;overflow:hidden}
+@media(max-width:640px){.stage{aspect-ratio:1/1.1}}
+#gl{position:absolute;inset:0}
+.hint{position:absolute;left:12px;bottom:9px;color:#93a1b8;font-size:11px;pointer-events:none;text-shadow:0 1px 4px #000}
+.tag{position:absolute;right:12px;top:10px;font-size:11px;color:#c9d3e4;text-align:right;pointer-events:none;text-shadow:0 1px 4px #000;font-variant-numeric:tabular-nums}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.box{border:1px solid var(--line);background:var(--panel);padding:12px 14px;display:grid;gap:9px;align-content:start;min-width:0}
+.box h3{margin:0;font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+label{display:grid;gap:3px;font-size:12px}
+label b{display:flex;justify-content:space-between;font-weight:400}
+label b em{font-style:normal;color:var(--amber);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--amber)}
+select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);padding:5px 8px}
+.tg{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px}
+.tg input{accent-color:var(--amber)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:12px;color:var(--fg);background:transparent;border:1px solid var(--line);padding:5px 9px;cursor:pointer}
+button:hover{border-color:var(--amber)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.facts{display:grid;gap:4px;font-size:12px;font-variant-numeric:tabular-nums}
+.facts div{display:flex;justify-content:space-between;gap:10px}
+.facts b{color:var(--teal);font-weight:500;text-align:right}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+ul{margin:6px 0 0;padding-left:18px} li{margin-bottom:6px}
+.foot{color:var(--dim);font-size:11.5px;max-width:92ch}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Living <i>Substrate</i></h1>
+  <p class="lede">All 20 rings of the 600-cell, 120 vertices, and a sea of Hopf fibres, with one standing wave running through them. The wave is carried by the fibres themselves, so the structure and the field are the same threads.</p>
+</header>
+
+<section class="stage" id="cvbox" aria-label="Animated standing wave on the three-sphere">
+  <div id="gl"></div>
+  <div class="tag" id="tag"></div>
+  <div class="hint">drag to turn · scroll to zoom · amber is positive phase, teal is negative</div>
+</section>
+
+<section class="ctl">
+  <div class="box">
+    <h3>Wave</h3>
+    <label for="pp"><b>p (winds around α) <em id="ppV"></em></b><input id="pp" type="range" min="0" max="14" step="1" value="5"></label>
+    <label for="qq"><b>q (winds around β) <em id="qqV"></em></b><input id="qq" type="range" min="0" max="14" step="1" value="5"></label>
+    <label for="sp"><b>Speed <em id="spV"></em></b><input id="sp" type="range" min="0" max="0.5" step="0.01" value="0.1"></label>
+    <label class="tg"><input type="checkbox" id="tc">Twist: use z̄₂ instead of z₂</label>
+    <label for="md">Kind <select id="md"><option value="stand">Standing wave</option><option value="trav">Travelling wave</option></select></label>
+    <div class="row" id="presets">
+      <button data-p="5" data-q="5">Ring mode 5,5</button>
+      <button data-p="9" data-q="1">9,1</button>
+      <button data-p="1" data-q="0">Breath 1,0</button>
+      <button data-p="2" data-q="9">Shell 2,9</button>
+      <button data-p="12" data-q="12">Fine 12,12</button>
+      <button data-p="11" data-q="1" data-c="1">Frozen ℓ=12</button>
+    </div>
+  </div>
+  <div class="box">
+    <h3>Show</h3>
+    <label class="tg"><input type="checkbox" id="tF" checked>Hopf fibre sea</label>
+    <label class="tg"><input type="checkbox" id="tR" checked>20 rings of 30 (spine edges)</label>
+    <label class="tg"><input type="checkbox" id="tB" checked>120 vertices</label>
+    <label class="tg"><input type="checkbox" id="tS" checked>4D spin</label>
+  </div>
+  <div class="box">
+    <h3>Readout</h3>
+    <div class="facts">
+      <div><span>degree ℓ = p + q</span><b id="rL"></b></div>
+      <div><span>eigenvalue ℓ(ℓ+2) / R²</span><b id="rE"></b></div>
+      <div><span>wavelengths per fibre</span><b id="rW"></b></div>
+      <div><span>loudest torus η*</span><b id="rT"></b></div>
+      <div><span>ring torus η</span><b>18.68°</b></div>
+      <div><span>phase step per BC step</span><b id="rS"></b></div>
+      <div><span>phase step per rail step</span><b id="rR"></b></div>
+    </div>
+  </div>
+</section>
+
+<section class="two">
+  <div>
+    <h2>What is exact</h2>
+    <ul>
+      <li>The wave is Re(z₁<sup>p</sup> z₂<sup>q</sup>), a true eigenmode of the Laplacian on the 3-sphere with eigenvalue ℓ(ℓ+2).</li>
+      <li>Along any Hopf fibre the phase advances by p+q times the distance round it, so a fibre carries exactly ℓ wavelengths. With the twist (z̄₂) it carries |p−q|.</li>
+      <li>Seen from all 120 vertices together, the structure holds only even degrees ℓ = 12, 20, 24, 30, 32, 36, 40, … and nothing below 12 (computed). Single rings carry the lower modes, and in the sum over the 20 rings they cancel. The twisted modes (11,1), (6,6) and (1,11) at ℓ = 12 keep one fixed phase on every vertex of ring 0.</li>
+      <li>The ring’s vertices step by 12° and 132° in the two planes. The phase step per tetrahedron is 12p + 132q degrees, and a rail step (36°) shifts phase by 36ℓ degrees. At ℓ = 10 each rail vertex sits one whole wavelength from the last.</li>
+      <li>The 20 rings together hold all 600 cells. Each of the 120 vertices lies in five rings.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>What it does not show</h2>
+    <ul>
+      <li>Nothing here is energy, time or a medium. The wave is a pattern on the geometry, played at a rate I chose.</li>
+      <li>That the structure is the field is a reading of this picture, not something it can test.</li>
+      <li>The view is a stereographic projection, so sizes and angles are distorted, and points near the pole are faded.</li>
+    </ul>
+  </div>
+</section>
+<p class="foot">Ring data comes from the project’s computed 600-cell, a partition into 20 BC rings, set in the frame where ring 0 has steps of 12° and 132° on radii 0.947 and 0.320.</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+(function(){
+  var DATA={"V":[[0.63385,-0.703961,-0.313424,-0.06662],[-0.63385,0.703961,0.313424,0.06662],[0.214407,-0.238123,0.926573,0.196949],[-0.214407,0.238123,-0.926573,-0.196949],[0.473637,0.426464,0.160213,-0.753743],[-0.473637,-0.426464,-0.160213,0.753743],[0.572654,0.51562,-0.132511,0.623414],[-0.572654,-0.51562,0.132511,-0.623414],[0.947274,-0.0,0.320426,-0.0],[0.37462,-0.51562,0.452937,-0.623414],[0.473637,-0.426464,0.160213,0.753743],[-0.099017,-0.942084,0.292724,0.130329],[0.732867,0.238123,-0.606147,-0.196949],[0.160213,-0.277497,-0.473637,-0.820363],[0.25923,-0.188342,-0.76636,0.556793],[-0.313424,-0.703961,-0.63385,-0.06662],[0.313424,0.703961,0.63385,0.06662],[-0.25923,0.188342,0.76636,-0.556793],[-0.160213,0.277497,0.473637,0.820363],[-0.732867,-0.238123,0.606147,0.196949],[0.099017,0.942084,-0.292724,-0.130329],[-0.473637,0.426464,-0.160213,-0.753743],[-0.37462,0.51562,-0.452937,0.623414],[-0.947274,0.0,-0.320426,0.0],[0.76636,-0.556793,0.25923,-0.188342],[0.473637,-0.820363,0.160213,0.277497],[0.551954,-0.318671,-0.667343,-0.385291],[0.25923,-0.58224,-0.76636,0.080548],[-0.25923,0.58224,0.76636,-0.080548],[-0.551954,0.318671,0.667343,0.385291],[-0.473637,0.820363,-0.160213,-0.277497],[-0.76636,0.556793,-0.25923,0.188342],[0.865377,-0.385291,-0.033494,0.318671],[0.292724,-0.900911,0.099017,-0.304743],[0.732867,-0.238123,-0.606147,0.196949],[0.160213,-0.753743,-0.473637,-0.426464],[-0.160213,0.753743,0.473637,0.426464],[-0.732867,0.238123,0.606147,-0.196949],[-0.292724,0.900911,-0.099017,0.304743],[-0.865377,0.385291,0.033494,-0.318671],[0.926573,-0.196949,-0.214407,-0.238123],[0.572654,-0.51562,-0.132511,-0.623414],[0.452937,-0.623414,-0.37462,0.51562],[0.099017,-0.942084,-0.292724,0.130329],[-0.099017,0.942084,0.292724,-0.130329],[-0.452937,0.623414,0.37462,-0.51562],[-0.572654,0.51562,0.132511,0.623414],[-0.926573,0.196949,0.214407,0.238123],[0.667343,-0.385291,0.551954,0.318671],[0.313424,-0.703961,0.63385,-0.06662],[0.320426,-0.0,-0.947274,-0.0],[-0.033494,-0.318671,-0.865377,-0.385291],[0.033494,0.318671,0.865377,0.385291],[-0.320426,0.0,0.947274,0.0],[-0.313424,0.703961,-0.63385,0.06662],[-0.667343,0.385291,-0.551954,-0.318671],[0.76636,-0.080548,0.25923,-0.58224],[-0.0,-0.770582,-0.0,0.637341],[0.63385,0.06662,-0.313424,-0.703961],[-0.132511,-0.623414,-0.572654,0.51562],[0.132511,0.623414,0.572654,-0.51562],[-0.63385,-0.06662,0.313424,0.703961],[0.0,0.770582,0.0,-0.637341],[-0.76636,0.080548,-0.25923,0.58224],[0.926573,0.196949,-0.214407,0.238123],[-0.0,-0.637341,-0.0,-0.770582],[0.63385,-0.06662,-0.313424,0.703961],[-0.292724,-0.900911,-0.099017,-0.304743],[0.292724,0.900911,0.099017,0.304743],[-0.63385,0.06662,0.313424,-0.703961],[0.0,0.637341,0.0,0.770582],[-0.926573,-0.196949,0.214407,-0.238123],[0.606147,-0.196949,0.732867,-0.238123],[0.132511,-0.623414,0.572654,0.51562],[0.25923,0.188342,-0.76636,-0.556793],[-0.214407,-0.238123,-0.926573,0.196949],[0.214407,0.238123,0.926573,-0.196949],[-0.25923,-0.188342,0.76636,0.556793],[-0.132511,0.623414,-0.572654,-0.51562],[-0.606147,0.196949,-0.732867,0.238123],[0.76636,0.080548,0.25923,0.58224],[-0.160213,-0.753743,0.473637,-0.426464],[0.551954,0.318671,-0.667343,0.385291],[-0.37462,-0.51562,-0.452937,-0.623414],[0.37462,0.51562,0.452937,0.623414],[-0.551954,-0.318671,0.667343,-0.385291],[0.160213,0.753743,-0.473637,0.426464],[-0.76636,-0.080548,-0.25923,-0.58224],[0.865377,0.385291,-0.033494,-0.318671],[0.292724,-0.130329,0.099017,-0.942084],[0.099017,-0.304743,-0.292724,0.900911],[-0.473637,-0.820363,-0.160213,0.277497],[0.473637,0.820363,0.160213,-0.277497],[-0.099017,0.304743,0.292724,-0.900911],[-0.292724,0.130329,-0.099017,0.942084],[-0.865377,-0.385291,0.033494,0.318671],[0.606147,0.196949,0.732867,0.238123],[0.033494,-0.318671,0.865377,-0.385291],[0.313424,-0.06662,0.63385,0.703961],[-0.25923,-0.58224,0.76636,0.080548],[0.25923,0.58224,-0.76636,-0.080548],[-0.313424,0.06662,-0.63385,-0.703961],[-0.033494,0.318671,-0.865377,0.385291],[-0.606147,-0.196949,-0.732867,-0.238123],[0.667343,0.385291,0.551954,-0.318671],[0.313424,0.06662,0.63385,-0.703961],[-0.099017,-0.304743,0.292724,0.900911],[-0.452937,-0.623414,0.37462,0.51562],[0.452937,0.623414,-0.37462,-0.51562],[0.099017,0.304743,-0.292724,-0.900911],[-0.313424,-0.06662,-0.63385,0.703961],[-0.667343,-0.385291,-0.551954,0.318671],[0.76636,0.556793,0.25923,0.188342],[-0.160213,-0.277497,0.473637,-0.820363],[0.292724,0.130329,0.099017,0.942084],[-0.63385,-0.703961,0.313424,-0.06662],[0.63385,0.703961,-0.313424,0.06662],[-0.292724,-0.130329,-0.099017,-0.942084],[0.160213,0.277497,-0.473637,0.820363],[-0.76636,-0.556793,-0.25923,-0.188342]],"rings":[[8,64,88,112,116,92,68,20,44,38,30,1,31,39,47,23,71,95,119,115,91,67,11,43,33,25,0,24,32,40],[24,41,0,40,26,34,12,50,82,100,102,86,54,22,38,31,46,1,47,29,37,19,53,85,99,97,81,49,9,33],[40,64,12,88,116,108,92,20,62,44,30,45,1,39,37,47,71,19,95,115,107,91,11,57,43,25,42,0,32,34],[41,13,65,89,117,113,93,69,17,45,37,28,1,29,36,46,18,70,94,114,118,90,66,14,42,34,27,0,26,35],[43,27,42,59,14,90,110,118,94,22,70,46,38,36,1,44,28,45,60,17,93,105,113,89,9,65,41,33,35,0],[9,24,72,49,48,2,73,98,77,106,18,61,94,46,63,22,31,79,54,55,3,78,101,74,109,13,58,89,41,56],[56,40,41,58,26,13,74,51,101,3,103,55,79,23,31,63,47,46,61,29,18,77,52,98,2,96,48,72,8,24],[100,78,74,108,109,58,4,89,56,105,9,72,97,49,2,99,73,77,107,106,61,5,94,63,110,22,79,102,54,3],[53,52,2,76,96,72,104,8,56,88,40,58,12,26,74,50,51,3,75,103,79,111,23,63,95,47,61,19,29,77],[50,3,102,75,79,110,111,63,5,95,61,107,19,77,99,53,2,97,76,72,105,104,56,4,88,58,108,12,74,100],[5,59,91,111,15,119,103,83,87,101,117,21,109,93,62,4,60,92,104,16,112,96,84,80,98,114,10,106,90,57],[94,90,5,110,59,111,75,15,103,51,83,101,13,117,109,89,93,4,105,60,104,76,16,96,52,84,98,18,114,106],[4,108,62,109,78,21,101,55,87,103,23,119,111,95,91,5,107,57,106,73,10,98,48,80,96,8,112,104,88,92],[73,49,11,99,81,115,85,7,71,69,87,39,21,55,30,78,54,20,100,86,116,82,6,64,66,80,32,10,48,25],[54,30,31,55,39,23,87,71,119,7,115,67,81,11,33,49,25,24,48,32,8,80,64,112,6,116,68,86,20,38],[6,84,112,68,16,92,44,60,62,45,93,21,69,117,87,7,83,119,67,15,91,43,59,57,42,90,10,66,114,80],[6,114,70,84,18,36,52,29,28,53,37,17,85,69,113,7,117,65,83,13,35,51,26,27,50,34,14,82,66,118],[7,81,113,85,97,17,53,76,28,52,16,36,84,68,70,6,86,118,82,102,14,50,75,27,51,15,35,83,67,65],[38,68,36,44,16,28,60,76,17,105,97,113,9,81,65,33,67,35,43,15,27,59,75,14,110,102,118,22,86,70],[78,20,108,100,116,12,82,64,34,66,32,42,10,25,57,73,11,107,99,115,19,85,71,37,69,39,45,21,30,62]]};
+  var T=window.THREE,$=function(i){return document.getElementById(i)};
+  var box=$('cvbox'),host=$('gl');
+  if(!T){host.textContent='3D view needs WebGL.';return}
+  var V=DATA.V,RINGS=DATA.rings,NV=V.length;
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var S={p:5,q:5,c:false,speed:0.1,mode:'stand',F:true,R:true,B:true,spin:!reduce,t:0,drag:false};
+
+  var renderer;
+  try{renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'})}catch(e){host.textContent='3D view needs WebGL.';return}
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
+  host.appendChild(renderer.domElement);renderer.domElement.style.cssText='display:block;width:100%;height:100%';
+  var scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,0.1,80);
+
+  // studio environment for the glossy vertex beads
+  (function(){
+    var s=new T.Scene(),sg=new T.SphereGeometry(50,32,16),cols=[],pa=sg.attributes.position;
+    for(var i=0;i<pa.count;i++){var h=pa.getY(i)/50,u=Math.max(0,Math.min(1,(h+0.5)/1.4));u=u*u*(3-2*u);cols.push(0.006+0.039*u,0.008+0.052*u,0.014+0.086*u)}
+    sg.setAttribute('color',new T.Float32BufferAttribute(cols,3));
+    s.add(new T.Mesh(sg,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide})));
+    function panel(w,h,x,y,z,c,k){var m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)}
+    panel(16,9,-15,13,10,0xfff0dc,4.2);panel(4,20,18,3,-9,0x9fd8ff,3);panel(26,2,0,-11,13,0xffb347,1.6);panel(12,12,0,24,-6,0xffffff,1.2);
+    var pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(s,0.025).texture;pm.dispose();
+  })();
+  scene.add(new T.DirectionalLight(0xffe2bd,0.8)).position;
+  var warm=[1.0,0.62,0.18],cool=[0.14,0.82,1.0];
+
+  // ---- fibre sea
+  var etas=[8,16,26,36,45,55,66,76,84],NF=14,NS=110,fp=[],fa=[],fb=[],fe=[],idx=[],fi=0;
+  etas.forEach(function(e,ti){var ce=Math.cos(e*Math.PI/180),se=Math.sin(e*Math.PI/180);
+    for(var i=0;i<NF;i++){var psi=i/NF*2*Math.PI+ti*0.17,start=fi;
+      for(var s=0;s<=NS;s++){var f=s/NS*2*Math.PI,a=f,b=f+psi;
+        fp.push(ce*Math.cos(a),ce*Math.sin(a),se*Math.cos(b),se*Math.sin(b));fa.push(a);fb.push(b);fe.push(ce,se);
+        if(s>0)idx.push(fi-1,fi);fi++}}});
+  var NP=fi,fPos=new Float32Array(NP*3),fCol=new Float32Array(NP*3),fA0=new Float32Array(NP),fPh=new Float32Array(NP);
+  var fgeo=new T.BufferGeometry();
+  fgeo.setAttribute('position',new T.BufferAttribute(fPos,3));fgeo.setAttribute('color',new T.BufferAttribute(fCol,3));fgeo.setIndex(idx);
+  var fib=new T.LineSegments(fgeo,new T.LineBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));
+  fib.frustumCulled=false;scene.add(fib);
+
+  // ---- vertices
+  var vA=new Float32Array(NV),vP=new Float32Array(NV);
+  var beadGeo=new T.SphereGeometry(1,22,14);
+  var beadMat=new T.MeshPhysicalMaterial({color:0xffffff,metalness:0.85,roughness:0.2,clearcoat:1,clearcoatRoughness:0.06,envMapIntensity:1.5});
+  var beads=new T.InstancedMesh(beadGeo,beadMat,NV);beads.frustumCulled=false;scene.add(beads);
+  var gPos=new Float32Array(NV*3),gCol=new Float32Array(NV*3),gSize=new Float32Array(NV);
+  var ggeo=new T.BufferGeometry();ggeo.setAttribute('position',new T.BufferAttribute(gPos,3));ggeo.setAttribute('color',new T.BufferAttribute(gCol,3));ggeo.setAttribute('size',new T.BufferAttribute(gSize,1));
+  var glow=new T.Points(ggeo,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    vertexShader:'attribute float size;attribute vec3 color;varying vec3 vc;void main(){vc=color;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=size*420./-mv.z;gl_Position=projectionMatrix*mv;}',
+    fragmentShader:'varying vec3 vc;void main(){vec2 d=gl_PointCoord-.5;float r=length(d)*2.;float a=pow(max(0.,1.-r),2.2);gl_FragColor=vec4(vc*a,a);}'}));
+  glow.frustumCulled=false;scene.add(glow);
+
+  // ---- ring spine edges (deduped), ring 0 drawn heavier
+  var emap={},edges=[];
+  RINGS.forEach(function(r,ri){for(var k=0;k<r.length;k++){var a=r[k],b=r[(k+1)%r.length],key=a<b?a+'_'+b:b+'_'+a;
+    if(!emap[key]){emap[key]=1;edges.push([a,b,ri])}else if(ri===0){for(var j=0;j<edges.length;j++)if(edges[j][3]===undefined&&((edges[j][0]===a&&edges[j][1]===b)||(edges[j][0]===b&&edges[j][1]===a))){edges[j][2]=0}}}});
+  var edgeMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1,blending:T.AdditiveBlending,depthWrite:false});
+  var edgeMesh=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,6,1),edgeMat,edges.length);edgeMesh.frustumCulled=false;scene.add(edgeMesh);
+  var ringTint=RINGS.map(function(_,i){var c=new T.Color().setHSL((i/RINGS.length),0.5,0.5);return [c.r,c.g,c.b]});
+
+  // ---- wave
+  var fmax=1,omega=1,l=10;
+  function setWave(){
+    if(S.p+S.q===0)S.p=1;
+    var p=S.p,q=S.q;l=p+q;omega=Math.sqrt(l*(l+2));
+    fmax=0;for(var i=1;i<400;i++){var e=i/400*Math.PI/2,v=Math.pow(Math.cos(e),p)*Math.pow(Math.sin(e),q);if(v>fmax)fmax=v}
+    for(var n=0;n<NP;n++){fA0[n]=Math.pow(fe[2*n],p)*Math.pow(fe[2*n+1],q)/fmax;fPh[n]=p*fa[n]+(S.c?-q:q)*fb[n]}
+    for(var v=0;v<NV;v++){var x=V[v],c1=Math.hypot(x[0],x[1]),c2=Math.hypot(x[2],x[3]);
+      vA[v]=Math.pow(c1,p)*Math.pow(c2,q)/fmax;vP[v]=p*Math.atan2(x[1],x[0])+(S.c?-q:q)*Math.atan2(x[3],x[2])}
+    $('ppV').textContent=S.p;$('qqV').textContent=S.q;$('rL').textContent=l;$('rE').textContent=l*(l+2);var nw=S.c?Math.abs(p-q):l;$('rW').textContent=nw;
+    var eta=q===0?0:(p===0?90:Math.atan(Math.sqrt(q/p))*180/Math.PI);$('rT').textContent=eta.toFixed(1)+'°';
+    var st=((12*p+(S.c?-132:132)*q)%360+360)%360,rs=(36*nw)%360;
+    $('rS').textContent=st+'°'+(st===0?' (in phase)':'');$('rR').textContent=rs+'°'+(rs===0?' (in phase)':'');
+    $('tag').textContent='mode ('+p+','+q+(S.c?', twisted':'')+')   ω = '+omega.toFixed(2)+' c/R'
+  }
+  function wave(amp0,ph){return S.mode==='stand'?amp0*Math.cos(ph)*Math.cos(S.t*omega):amp0*Math.cos(ph-S.t*omega)}
+
+  // ---- 4D view
+  var ang={a:0.4,b:0.9};
+  var tmp=new T.Vector3(),tmp2=new T.Vector3(),up=new T.Vector3(0,1,0),q4=new T.Quaternion(),m4=new T.Matrix4(),sc=new T.Vector3(),col=new T.Color();
+  var P3=[];for(var i=0;i<NV;i++)P3.push(new T.Vector3());
+  var Pf=[];for(i=0;i<NV;i++)Pf.push(1);
+  function view(x1,x2,x3,x4,out,ca,sa,cb,sb){
+    var a1=x1*ca-x4*sa,a4=x1*sa+x4*ca,b2=x2*cb-x3*sb,b3=x2*sb+x3*cb;
+    var w=1.02-a4,fade=Math.max(0,Math.min(1,(w-0.3)/0.4));fade=fade*fade*(3-2*fade);w=Math.max(w,0.3);
+    out.set(a1/w,b3/w,b2/w);return fade}
+  function colorFor(a,fade,gain,base){var m=Math.pow(Math.abs(a),0.8),c=a>=0?warm:cool,k=(base+gain*m)*fade;return [c[0]*k,c[1]*k,c[2]*k]}
+
+  // ---- post
+  var composer,bloom,fin,W=2,H=2;
+  var Final={uniforms:{tDiffuse:{value:null},time:{value:0}},
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'uniform sampler2D tDiffuse;uniform float time;varying vec2 vUv;'+
+    'vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}'+
+    'float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}'+
+    'void main(){vec2 d=vUv-.5;float r=dot(d,d);vec2 o=d*r*.012;vec3 c;c.r=texture2D(tDiffuse,vUv+o).r;c.g=texture2D(tDiffuse,vUv).g;c.b=texture2D(tDiffuse,vUv-o).b;'+
+    'c*=1.-1.4*r;c=aces(c*1.0);c=pow(c,vec3(1./2.2));c+=(hash(vUv*vec2(1731.,1093.)+time)-.5)*.028;gl_FragColor=vec4(c,1.);}'};
+  function setupComposer(){
+    var rt;try{rt=new T.WebGLMultisampleRenderTarget(W,H,{format:T.RGBAFormat,type:T.HalfFloatType});rt.samples=4}catch(e){rt=undefined}
+    composer=new T.EffectComposer(renderer,rt);composer.addPass(new T.RenderPass(scene,camera));
+    bloom=new T.UnrealBloomPass(new T.Vector2(W,H),0.85,0.8,0.18);composer.addPass(bloom);
+    fin=new T.ShaderPass(Final);composer.addPass(fin)}
+  function resize(){var r=box.getBoundingClientRect();W=Math.max(2,Math.floor(r.width));H=Math.max(2,Math.floor(r.height));
+    renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();if(!composer)setupComposer();composer.setSize(W,H)}
+
+  // ---- orbit
+  var o={th:0.5,ph:1.15,rad:6.3};
+  function cam(){var s=Math.sin(o.ph);camera.position.set(o.rad*s*Math.sin(o.th),o.rad*Math.cos(o.ph),o.rad*s*Math.cos(o.th));camera.lookAt(0,0,0)}
+  var lx=0,ly=0;
+  box.addEventListener('pointerdown',function(e){S.drag=true;lx=e.clientX;ly=e.clientY;try{box.setPointerCapture(e.pointerId)}catch(_){}box.style.cursor='grabbing'});
+  box.addEventListener('pointermove',function(e){if(!S.drag)return;o.th-=(e.clientX-lx)*0.006;o.ph=Math.max(0.15,Math.min(3.0,o.ph-(e.clientY-ly)*0.006));lx=e.clientX;ly=e.clientY});
+  function up_(){S.drag=false;box.style.cursor='grab'}
+  box.addEventListener('pointerup',up_);box.addEventListener('pointercancel',up_);
+  box.addEventListener('wheel',function(e){e.preventDefault();o.rad=Math.max(3,Math.min(16,o.rad*(1+e.deltaY*0.0012)))},{passive:false});
+
+  // ---- controls
+  function bindR(id,key,fmt,after){var e=$(id),ov=$(id+'V');function u(){S[key]=parseFloat(e.value);if(ov)ov.textContent=fmt?fmt(S[key]):S[key];if(after)after()}e.addEventListener('input',u);u()}
+  bindR('pp','p',null,setWave);bindR('qq','q',null,setWave);bindR('sp','speed',function(v){return v.toFixed(2)+'×'});
+  $('md').addEventListener('change',function(){S.mode=$('md').value});
+  [['tF','F'],['tR','R'],['tB','B'],['tS','spin']].forEach(function(p){var e=$(p[0]);e.checked=S[p[1]];e.addEventListener('change',function(){S[p[1]]=e.checked})});
+  Array.prototype.forEach.call(document.querySelectorAll('#presets button'),function(b){b.addEventListener('click',function(){
+    S.p=+b.dataset.p;S.q=+b.dataset.q;S.c=b.dataset.c==='1';$('tc').checked=S.c;$('pp').value=S.p;$('qq').value=S.q;setWave()})});
+  $('tc').addEventListener('change',function(){S.c=$('tc').checked;setWave()});
+  setWave();
+
+  var last=performance.now(),t0=last;
+  function frame(now){
+    var dt=Math.min(0.05,(now-last)/1000);last=now;
+    if(!reduce)S.t+=dt*S.speed*8;
+    if(S.spin&&!S.drag){ang.a+=dt*0.07;ang.b+=dt*0.045}
+    if(!S.drag&&!reduce)o.th+=dt*0.04;
+    var ca=Math.cos(ang.a),sa=Math.sin(ang.a),cb=Math.cos(ang.b),sb=Math.sin(ang.b);
+    fib.visible=S.F;edgeMesh.visible=S.R;beads.visible=S.B;glow.visible=S.B;
+    var n,v;
+    if(S.F){
+      for(n=0;n<NP;n++){var f=view(fp[4*n],fp[4*n+1],fp[4*n+2],fp[4*n+3],tmp,ca,sa,cb,sb);
+        fPos[3*n]=tmp.x;fPos[3*n+1]=tmp.y;fPos[3*n+2]=tmp.z;
+        var c=colorFor(wave(fA0[n],fPh[n]),f,0.7,0.02);fCol[3*n]=c[0];fCol[3*n+1]=c[1];fCol[3*n+2]=c[2]}
+      fgeo.attributes.position.needsUpdate=true;fgeo.attributes.color.needsUpdate=true}
+    var va=new Array(NV);
+    for(v=0;v<NV;v++){var X=V[v];var fd=view(X[0],X[1],X[2],X[3],P3[v],ca,sa,cb,sb);Pf[v]=fd;va[v]=wave(vA[v],vP[v])}
+    if(S.B){
+      for(v=0;v<NV;v++){var am=va[v],mag=Math.pow(Math.abs(am),0.8),s=(0.022+0.03*mag)*(0.4+0.6*Pf[v]);
+        sc.set(s,s,s);m4.compose(P3[v],q4.set(0,0,0,1),sc);beads.setMatrixAt(v,m4);
+        var cc=colorFor(am,1,1.5,0);col.setRGB(0.62+cc[0],0.65+cc[1],0.72+cc[2]);beads.setColorAt(v,col);
+        gPos[3*v]=P3[v].x;gPos[3*v+1]=P3[v].y;gPos[3*v+2]=P3[v].z;
+        var gc=colorFor(am,Pf[v],1.6,0.05);gCol[3*v]=gc[0];gCol[3*v+1]=gc[1];gCol[3*v+2]=gc[2];gSize[v]=(0.09+0.24*mag)*Pf[v]}
+      beads.instanceMatrix.needsUpdate=true;if(beads.instanceColor)beads.instanceColor.needsUpdate=true;
+      ggeo.attributes.position.needsUpdate=true;ggeo.attributes.color.needsUpdate=true;ggeo.attributes.size.needsUpdate=true}
+    if(S.R){
+      for(var e=0;e<edges.length;e++){var E=edges[e],A=P3[E[0]],B=P3[E[1]];
+        tmp.subVectors(B,A);var len=tmp.length();if(len<1e-6)len=1e-6;tmp2.copy(A).addScaledVector(tmp,0.5);
+        q4.setFromUnitVectors(up,tmp.multiplyScalar(1/len));var r=E[2]===0?0.0075:0.0032;sc.set(r,len,r);m4.compose(tmp2,q4,sc);edgeMesh.setMatrixAt(e,m4);
+        var am2=(va[E[0]]+va[E[1]])*0.5,fd2=Math.min(Pf[E[0]],Pf[E[1]]),tint=ringTint[E[2]],cw=colorFor(am2,fd2,1.7,0),base=E[2]===0?0.34:0.07;
+        col.setRGB(cw[0]+tint[0]*base*fd2,cw[1]+tint[1]*base*fd2,cw[2]+tint[2]*base*fd2);edgeMesh.setColorAt(e,col)}
+      edgeMesh.instanceMatrix.needsUpdate=true;if(edgeMesh.instanceColor)edgeMesh.instanceColor.needsUpdate=true}
+    cam();fin.uniforms.time.value=((now-t0)*0.001)%10;composer.render();requestAnimationFrame(frame)}
+  resize();if(window.ResizeObserver)new ResizeObserver(resize).observe(box);else window.addEventListener('resize',resize);
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

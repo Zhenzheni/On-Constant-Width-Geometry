@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>URF helix, glossy</title>
+<meta name="claude:search" content="A slowly turning 3D model of the Reuleaux-tetrahedron helix chain (Boerdijk-Coxeter style) with three twisting rails, a thin spine, a yellow core, a red middle shell and a purple skin shell, drawn glossy. Drag to orbit and toggle each layer. It is an illustration of derived geometry, also called the URF or Three-Mode Substrate picture.">
+<style>
+:root{--bg:#0b0e14;--fg:#e8e6df;--mut:#8a93a3;--amb:#e0a24a;--teal:#4ac2b0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:'Space Grotesk',system-ui,sans-serif;overflow:hidden}
+canvas{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#ui{position:fixed;left:12px;top:12px;display:flex;flex-direction:column;gap:6px;font:12px 'JetBrains Mono',monospace;background:#0b0e14cc;padding:10px 12px;border:1px solid #2a3140;border-radius:8px}
+#ui label{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--fg)}
+#ui h1{font:600 14px 'Space Grotesk',sans-serif;margin:0 0 4px;color:var(--amb)}
+#cap{position:fixed;left:12px;right:12px;bottom:10px;font:11px 'JetBrains Mono',monospace;color:var(--mut);text-align:center}
+.sw{width:10px;height:10px;border-radius:50%;display:inline-block}
+</style>
+<div id="ui">
+<h1>URF helix chain</h1>
+<label><input type="checkbox" id="t_core" checked><span class="sw" style="background:#f5d76e"></span>core</label>
+<label><input type="checkbox" id="t_mid" checked><span class="sw" style="background:#e0654f"></span>mid shell</label>
+<label><input type="checkbox" id="t_skin" checked><span class="sw" style="background:#7b5ea7"></span>skin shell</label>
+<label><input type="checkbox" id="t_rails" checked><span class="sw" style="background:#5fb892"></span>rails + spine</label>
+<label><input type="checkbox" id="t_spin" checked>auto-rotate</label>
+</div>
+<div id="cap">Illustration of derived geometry (Lineage A): one 16-vertex chain, rise 0.3162, screw 131.81&deg;. Shell layers = unit-ball counts &ge;6 / &ge;4 / &ge;2. Not a physical claim.</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(async()=>{
+const D=await (await fetch('data.json')).json();
+const W=()=>innerWidth,H=()=>innerHeight;
+const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(W(),H());
+r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.1;document.body.appendChild(r.domElement);
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x0b0e14);
+const cam=new THREE.PerspectiveCamera(40,W()/H(),0.1,100);cam.position.set(5.5,1,6.5);
+// procedural studio env for gloss
+const pm=new THREE.PMREMGenerator(r);const es=new THREE.Scene();
+es.background=new THREE.Color(0x10141c);
+[[0xffffff,6,[4,5,3],3,3],[0xffd9a0,4,[-5,2,2],2,4],[0x9fe0ff,3,[0,-4,-5],5,2]].forEach(([c,i,p,w,h])=>{
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i),side:2}));
+ m.position.set(...p);m.lookAt(0,0,0);es.add(m);});
+sc.environment=pm.fromScene(es,0.04).texture;
+sc.add(new THREE.AmbientLight(0xffffff,0.25));
+const dl=new THREE.DirectionalLight(0xffffff,0.9);dl.position.set(4,6,5);sc.add(dl);
+const g=new THREE.Group();sc.add(g);
+// centre on helix
+const ys=D.vertices.map(v=>v[1]);const cy=(Math.min(...ys)+Math.max(...ys))/2;g.position.y=-cy;
+const pivot=new THREE.Group();pivot.add(g);sc.add(pivot);
+const layers={};
+D.shells.forEach(s=>{
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(s.v,3));
+ geo.setIndex(s.f);geo.computeVertexNormals();
+ const core=s.name==='core';
+ const m=new THREE.MeshPhysicalMaterial({color:s.color,metalness:0.0,roughness:core?0.18:0.1,clearcoat:1,clearcoatRoughness:0.06,
+  transparent:true,opacity:s.opacity,side:THREE.DoubleSide,envMapIntensity:1.3,depthWrite:core,
+  transmission:0,iridescence:0,sheen:0});
+ const mesh=new THREE.Mesh(geo,m);mesh.renderOrder=core?0:(s.name==='mid'?1:2);
+ g.add(mesh);layers[s.name]=mesh;});
+// rails & spine
+const rc=[0xe0654f,0x5fb892,0x5a8ad0];const rails=new THREE.Group();
+D.strands.forEach((st,i)=>{
+ const c=new THREE.CatmullRomCurve3(st.map(p=>new THREE.Vector3(...p)));
+ rails.add(new THREE.Mesh(new THREE.TubeGeometry(c,160,0.028,12),new THREE.MeshPhysicalMaterial({color:rc[i],roughness:0.2,clearcoat:1,metalness:0.1})));});
+const sp=new THREE.CatmullRomCurve3(D.spine.map(p=>new THREE.Vector3(...p)));
+rails.add(new THREE.Mesh(new THREE.TubeGeometry(sp,160,0.018,10),new THREE.MeshPhysicalMaterial({color:0xc060a0,roughness:0.2,clearcoat:1})));
+D.vertices.forEach(v=>{const b=new THREE.Mesh(new THREE.SphereGeometry(0.05,16,12),new THREE.MeshPhysicalMaterial({color:0x6a78c0,roughness:0.15,clearcoat:1}));b.position.set(...v);rails.add(b);});
+g.add(rails);
+// drag orbit
+let drag=false,px=0,py=0,ry=0,rx=0.15,dist=cam.position.length();
+const el=r.domElement;
+el.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;el.setPointerCapture(e.pointerId)});
+el.addEventListener('pointerup',()=>drag=false);
+el.addEventListener('pointermove',e=>{if(!drag)return;ry+=(e.clientX-px)*0.008;rx=Math.max(-1.4,Math.min(1.4,rx+(e.clientY-py)*0.008));px=e.clientX;py=e.clientY});
+el.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(3,Math.min(16,dist*(1+e.deltaY*0.001)))},{passive:false});
+const dir=cam.position.clone().normalize();
+['core','mid','skin'].forEach(n=>document.getElementById('t_'+n).onchange=e=>layers[n].visible=e.target.checked);
+document.getElementById('t_rails').onchange=e=>rails.visible=e.target.checked;
+const spin=document.getElementById('t_spin');
+addEventListener('resize',()=>{r.setSize(W(),H());cam.aspect=W()/H();cam.updateProjectionMatrix()});
+r.setAnimationLoop(()=>{
+ if(spin.checked&&!drag)ry+=0.004;
+ pivot.rotation.y=ry;pivot.rotation.x=rx;
+ cam.position.copy(dir).multiplyScalar(dist);cam.lookAt(0,0,0);
+ r.render(sc,cam);});
+})();
+</script>
+</body>
+</html>

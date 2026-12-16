@@ -1,0 +1,192 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>URF Sonified</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: one dark stage, canvas on top, transport and timeline under it, movement caption below. Rail colours follow the charge roles: A orange (+), B cyan (-), C violet (0). */
+:root{--bg:#0a0e13;--panel:#0f161e;--ink:#e9e6df;--mute:#8d98a6;--line:#222e3c;--a:#f0a35e;--b:#5fd0d4;--c:#b8a0ff;--hi:#f0a35e;color-scheme:dark;
+--disp:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--body);font-size:15px;line-height:1.55;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-family:var(--disp);font-weight:600;font-size:clamp(26px,5vw,38px);letter-spacing:-.01em;margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--mute);max-width:62ch}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+canvas{display:block;width:100%;aspect-ratio:16/10}
+@media (max-width:560px){canvas{aspect-ratio:4/5}}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+button{font:500 14px var(--body);color:var(--bg);background:var(--hi);border:0;border-radius:4px;padding:9px 18px;cursor:pointer;min-width:96px}
+button:focus-visible,.tl:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.tl{position:relative;flex:1 1 240px;min-width:0;height:30px;background:var(--panel);border:1px solid var(--line);border-radius:4px;cursor:pointer}
+.seg{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font:500 12px var(--mono);color:var(--mute);border-right:1px solid var(--line);background:rgba(255,255,255,.025)}
+.seg.on{color:var(--bg);background:var(--hi)}
+.head{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);pointer-events:none}
+#clock{font:400 13px var(--mono);color:var(--mute);min-width:84px;text-align:right;font-variant-numeric:tabular-nums}
+#cap h2{font-family:var(--disp);font-weight:500;font-size:20px;margin:0 0 4px}
+#cap p{margin:0;color:var(--mute);max-width:70ch}
+.fine{font-size:13px;color:var(--mute);margin:0;max-width:70ch;border-top:1px solid var(--line);padding-top:12px}
+</style>
+<main class="wrap">
+  <header>
+    <h1>URF, sonified</h1>
+    <p class="lede">Five short movements built from numbers in the geometry: the three rails, the fork angle, the shell mode doublets and the closure residuals. Press play, headphones help.</p>
+  </header>
+  <div class="stage"><canvas id="cv" role="img" aria-label="Animated picture synchronised with the sound"></canvas></div>
+  <div class="bar">
+    <button id="play" type="button">Play</button>
+    <div class="tl" id="tl" tabindex="0" role="slider" aria-label="Position in the piece" aria-valuemin="0" aria-valuemax="53" aria-valuenow="0"></div>
+    <span id="clock">0:00 / 0:53</span>
+  </div>
+  <section id="cap" aria-live="polite"><h2 id="mv"></h2><p id="mvd"></p></section>
+  <p class="fine">This is a sonification. Every pitch mapping is a choice made for the ear, so the sound carries no claim about what these structures are made of [analogical]. The numbers behind it are the ones in the paper: fork law θ(d) = 2π/3 − 2·arcsin(d/2s), mode values 8.137, 8.144, 8.34, 8.60, and closure residuals 11.810°, 1.897°, 0.429°.</p>
+</main>
+<script>
+var SR=44100,TOT=53;
+var MOV=[
+ {n:'Three rails',a:0,b:9,d:'Three voices at 110 Hz, panned left, centre and right, each swelling a third of a cycle after the last (the three-fold symmetry). The triangle corners glow with them: A (+), C (0), B (−).'},
+ {n:'The fork opens',a:9.5,b:21.5,d:'One tone holds at 220 Hz. The other glides from an octave above down to unison as the fork angle θ(d) closes from 120° to 0, with pitch ratio 2^(θ/120). At d = s the angle is 60°, a tritone.'},
+ {n:'Shell doublets',a:22,b:30,d:'Mode values times 55 Hz. The flat drum’s near-degenerate pair (8.137, 8.144) beats slowly, 0.39 Hz. On the curved shell the pair splits to 8.34 and 8.60 and beats at 14 Hz. The trace is the beat envelope.'},
+ {n:'Register ladder',a:30.5,b:45.5,d:'Two tones at 330 Hz, detuned by the closure residual in degrees: 11.810° (n = 1), 1.897° (n = 10), 0.429° (n = 61). Each step lands closer to unison and never arrives.'},
+ {n:'Reprise',a:46,b:53,d:'The three rails again, slower, fading out.'}
+];
+/* ---------- audio synthesis (same recipe as the .wav) ---------- */
+function voice(f,t){return Math.sin(6.283185307*f*t)+0.25*Math.sin(12.566370614*f*t)+0.1*Math.sin(18.849555921*f*t);}
+function envl(i,n,a,r){var na=a*SR,nr=r*SR,e=1;if(i<na)e=i/na;if(i>n-nr)e=Math.min(e,(n-i)/nr);return Math.max(e,0);}
+function build(){
+ var N=Math.round(TOT*SR),L=new Float32Array(N),R=new Float32Array(N);
+ function put(i,s,pan){L[i]+=s*Math.sqrt((1-pan)/2);R[i]+=s*Math.sqrt((1+pan)/2);}
+ var i,v,t,e,n,off,pans=[-0.8,0,0.8];
+ n=9*SR;for(i=0;i<n;i++){t=i/SR;e=envl(i,n,.15,.4)*.45;for(v=0;v<3;v++){put(i,voice(110*(1+.003*v),t)*(.5+.5*Math.cos(6.283185307*1.2*t-6.283185307*v/3))*e,pans[v]);}}
+ off=Math.round(9.5*SR);n=12*SR;var ph=0;
+ for(i=0;i<n;i++){t=i/SR;var d=Math.sqrt(3)*i/(n-1);var th=(2*Math.PI/3-2*Math.asin(Math.min(1,d/2)))*180/Math.PI;ph+=6.283185307*220*Math.pow(2,th/120)/SR;e=envl(i,n,.15,.4)*.35;
+  put(off+i,(Math.sin(6.283185307*220*t)+.25*Math.sin(12.566370614*220*t))*e,-.5);put(off+i,(Math.sin(ph)+.25*Math.sin(2*ph))*e,.5);}
+ off=22*SR;var P3=[[8.137,8.144,.2],[8.34,8.60,.4]];
+ for(var p=0;p<2;p++){n=4*SR;for(i=0;i<n;i++){t=i/SR;e=envl(i,n,.1,P3[p][2])*.3;put(off+p*n+i,(voice(P3[p][0]*55,t)+voice(P3[p][1]*55,t))*e,0);}}
+ off=Math.round(30.5*SR);var DT=[11.810,1.897,0.429];
+ for(p=0;p<3;p++){n=5*SR;for(i=0;i<n;i++){t=i/SR;e=envl(i,n,.1,.3)*.3;put(off+p*n+i,(voice(330,t)+voice(330+DT[p],t))*e,0);}}
+ off=46*SR;n=7*SR;
+ for(i=0;i<n;i++){t=i/SR;e=envl(i,n,.3,3)*.45;for(v=0;v<3;v++){put(off+i,voice(110,t)*(.5+.5*Math.cos(6.283185307*.4*t-6.283185307*v/3))*e,pans[v]);}}
+ var pk=0;for(i=0;i<N;i++){pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));}
+ var g=.85/pk;for(i=0;i<N;i++){L[i]*=g;R[i]*=g;}
+ return {L:L,R:R};
+}
+/* ---------- drawing ---------- */
+var cv=document.getElementById('cv'),cx=cv.getContext('2d'),W=800,H=500;
+var COL={A:[240,163,94],B:[95,208,212],C:[184,160,255],ink:[233,230,223],mute:[141,152,166]};
+function rgba(c,a){return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';}
+function size(){var r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;W=r.width||800;H=r.height||500;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cx.setTransform(dpr,0,0,dpr,0,0);}
+function glow(x,y,r,c,a){var g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,rgba(c,a));g.addColorStop(1,rgba(c,0));cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();}
+function txt(s,x,y,c,sz,al){cx.font=(sz||12)+'px "JetBrains Mono",ui-monospace,monospace';cx.fillStyle=rgba(c||COL.mute,1);cx.textAlign=al||'left';cx.fillText(s,x,y);}
+function fs(){return Math.max(10,Math.min(13,W/62));}
+var V={A:[-.5,-.288675],B:[.5,-.288675],C:[0,.57735]};
+function arcP(mx,my,u,c0,c1,r,a0,a1){for(var k=0;k<=60;k++){var a=a0+(a1-a0)*k/60,x=mx+(c0+r*Math.cos(a))*u,y=my-(c1+r*Math.sin(a))*u;if(k)cx.lineTo(x,y);else cx.moveTo(x,y);}}
+function drawRT(mx,my,u,al){cx.strokeStyle=rgba(COL.ink,al);cx.lineWidth=1.5;cx.beginPath();arcP(mx,my,u,V.A[0],V.A[1],1,0,Math.PI/3);arcP(mx,my,u,V.B[0],V.B[1],1,2*Math.PI/3,Math.PI);arcP(mx,my,u,V.C[0],V.C[1],1,4*Math.PI/3,5*Math.PI/3);cx.stroke();}
+function rails(tl,fAM,vis){
+ var u=Math.min(W*.42,H*.62),mx=W/2,my=H*.58,k;
+ cx.strokeStyle=rgba(COL.ink,.06);cx.lineWidth=1;
+ ['A','B','C'].forEach(function(q){cx.beginPath();cx.arc(mx+V[q][0]*u,my-V[q][1]*u,u,0,7);cx.stroke();});
+ drawRT(mx,my,u,.6*vis+.15);
+ [['A','left',COL.A,'A (+)'],['C','centre',COL.C,'C (0)'],['B','right',COL.B,'B (−)']].forEach(function(q,i){
+  var am=.5+.5*Math.cos(6.283185307*fAM*tl-6.283185307*i/3),x=mx+V[q[0]][0]*u,y=my-V[q[0]][1]*u;
+  glow(x,y,u*(.08+.2*am),q[2],(.2+.75*am)*vis);cx.fillStyle=rgba(q[2],.95);cx.beginPath();cx.arc(x,y,4,0,7);cx.fill();
+  var dx=q[0]=='A'?-1:q[0]=='B'?1:0,dy=q[0]=='C'?-1:1;
+  txt(q[3],x+dx*14,y+(dy<0?-16:22),q[2],fs()+1,dx<0?'right':dx>0?'left':'center');txt(q[1],x+dx*14,y+(dy<0?-3:35),COL.mute,fs()-1,dx<0?'right':dx>0?'left':'center');});
+}
+function fork(t){
+ var tm=Math.max(0,Math.min(12,t-9.5)),d=Math.sqrt(3)*tm/12,pb=Math.acos(Math.min(1,d/2)),pc=Math.PI/3-pb,thd=2*Math.PI/3-2*Math.asin(Math.min(1,d/2)),th=thd*180/Math.PI;
+ var u=Math.min(H*.36,W*.2),ox=W*.1,oy=H*.66;function P(x,y){return [ox+x*u,oy-y*u];}
+ cx.strokeStyle=rgba(COL.ink,.07);cx.lineWidth=1;
+ [[0,0],[1,0],[.5,.866025]].forEach(function(c){var p=P(c[0],c[1]);cx.beginPath();cx.arc(p[0],p[1],u,0,7);cx.stroke();});
+ var a=P(0,0),b=P(1,0),c=P(.5,.866025);cx.setLineDash([4,4]);cx.strokeStyle=rgba(COL.ink,.3);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.lineTo(c[0],c[1]);cx.closePath();cx.stroke();cx.setLineDash([]);
+ var eb=P(d*Math.cos(pb),d*Math.sin(pb)),ec=P(d*Math.cos(pc),d*Math.sin(pc));
+ cx.lineWidth=2.5;cx.strokeStyle=rgba(COL.B,.95);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(eb[0],eb[1]);cx.stroke();
+ cx.strokeStyle=rgba(COL.C,.95);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(ec[0],ec[1]);cx.stroke();
+ glow(eb[0],eb[1],14,COL.B,.8);glow(ec[0],ec[1],14,COL.C,.8);
+ cx.strokeStyle=rgba(COL.A,.9);cx.lineWidth=1.5;cx.beginPath();cx.arc(a[0],a[1],u*.28,-pb,-pc,false);cx.stroke();
+ glow(a[0],a[1],16,COL.A,.8);txt('A',a[0]-14,a[1]+16,COL.A,fs()+1);txt('B',b[0]+8,b[1]+4,COL.B,fs()+1);txt('C',c[0]+8,c[1]-4,COL.C,fs()+1);
+ // plot of theta(d)
+ var x0=W*.58,x1=W*.94,y0=H*.14,y1=H*.5;cx.strokeStyle=rgba(COL.mute,.5);cx.lineWidth=1;cx.beginPath();cx.moveTo(x0,y0);cx.lineTo(x0,y1);cx.lineTo(x1,y1);cx.stroke();
+ txt('θ',x0+8,y0+12,COL.mute,fs());txt('120°',x0-6,y0+4,COL.mute,fs()-1,'right');txt('0',x0-6,y1+4,COL.mute,fs()-1,'right');txt('d / s  →  √3',x1,y1+32,COL.mute,fs()-1,'right');
+ cx.strokeStyle=rgba(COL.ink,.85);cx.lineWidth=2;cx.beginPath();for(var k=0;k<=80;k++){var dd=Math.sqrt(3)*k/80,tt=(2*Math.PI/3-2*Math.asin(Math.min(1,dd/2)))/(2*Math.PI/3),X=x0+(x1-x0)*dd/Math.sqrt(3),Y=y1-(y1-y0)*tt;if(k)cx.lineTo(X,Y);else cx.moveTo(X,Y);}cx.stroke();
+ var X1=x0+(x1-x0)*1/Math.sqrt(3);cx.strokeStyle=rgba(COL.mute,.4);cx.setLineDash([3,4]);cx.beginPath();cx.moveTo(X1,y1);cx.lineTo(X1,y0+(y1-y0)*.5);cx.stroke();cx.setLineDash([]);txt('d = s',X1,y1+16,COL.mute,fs()-1,'center');
+ var XD=x0+(x1-x0)*d/Math.sqrt(3),YD=y1-(y1-y0)*thd/(2*Math.PI/3);glow(XD,YD,16,COL.A,.9);cx.fillStyle=rgba(COL.A,1);cx.beginPath();cx.arc(XD,YD,4,0,7);cx.fill();
+ var f2=220*Math.pow(2,th/120);
+ txt('d = '+(d).toFixed(3)+' s',x0,H*.66,COL.ink,fs()+1);txt('θ = '+th.toFixed(1)+'°',x0,H*.66+22,COL.ink,fs()+1);
+ txt('tone 1   220.0 Hz',x0,H*.66+48,COL.mute,fs());txt('tone 2   '+f2.toFixed(1)+' Hz',x0,H*.66+66,COL.mute,fs());
+ if(Math.abs(d-1)<.06)txt('θ = 60°: ratio √2, a tritone',x0,H*.66+92,COL.A,fs()+1);
+}
+function trace(x0,x1,yc,amp,t,ef,c){
+ var n=Math.max(2,Math.floor(x1-x0)),up=[],k;for(k=0;k<=n;k++){up.push(ef(t-(1-k/n)*1.5));}
+ cx.beginPath();for(k=0;k<=n;k++){var X=x0+(x1-x0)*k/n,Y=yc-amp*up[k];if(k)cx.lineTo(X,Y);else cx.moveTo(X,Y);}
+ for(k=n;k>=0;k--){cx.lineTo(x0+(x1-x0)*k/n,yc+amp*up[k]);}cx.closePath();cx.fillStyle=rgba(c,.22);cx.fill();cx.strokeStyle=rgba(c,.9);cx.lineWidth=1.5;cx.stroke();
+ cx.strokeStyle=rgba(COL.ink,.5);cx.lineWidth=1;cx.beginPath();cx.moveTo(x1,yc-amp-8);cx.lineTo(x1,yc+amp+8);cx.stroke();
+ txt('now',x1,yc-amp-14,COL.mute,fs()-1,'right');txt('−1.5 s',x0,yc-amp-14,COL.mute,fs()-1);
+}
+function e3(tau){if(tau<22||tau>30)return 0;var p=tau<26?0:1,df=p?14.3:.385;return Math.abs(Math.cos(Math.PI*df*(tau-(22+4*p))));}
+var DT=[11.810,1.897,.429],NN=[1,10,61];
+function e4(tau){if(tau<30.5||tau>45.5)return 0;var s=Math.min(2,Math.floor((tau-30.5)/5));return Math.abs(Math.cos(Math.PI*DT[s]*(tau-(30.5+5*s))));}
+function shell(t){
+ var p=t<26?0:1,x0=W*.07,x1=W*.93,yc=H*.5,amp=H*.22;
+ trace(x0,x1,yc,amp,t,e3,p?COL.C:COL.B);
+ txt(p?'curved shell  8.34 + 8.60  →  beat 14.3 Hz':'flat drum  8.137 + 8.144  →  beat 0.39 Hz',W/2,H*.12,p?COL.C:COL.B,fs()+2,'center');
+ txt('tones at '+(p?'458.7 and 473.0':'447.5 and 447.9')+' Hz',W/2,H*.12+22,COL.mute,fs(),'center');
+ txt('the split is what the curvature does to a degenerate pair',W/2,H*.9,COL.mute,fs(),'center');
+}
+function ladder(t){
+ var s=Math.max(0,Math.min(2,Math.floor((t-30.5)/5))),cxw=W*.2,cyw=H*.46,r=Math.min(H*.24,W*.15);
+ cx.strokeStyle=rgba(COL.ink,.35);cx.lineWidth=1;cx.beginPath();cx.arc(cxw,cyw,r,0,7);cx.stroke();
+ cx.strokeStyle=rgba(COL.ink,.8);cx.beginPath();cx.moveTo(cxw,cyw-r-8);cx.lineTo(cxw,cyw-r+8);cx.stroke();txt('closure',cxw,cyw-r-14,COL.mute,fs()-1,'center');
+ for(var k=0;k<=s;k++){var a=-Math.PI/2+DT[k]*Math.PI/180,X=cxw+r*Math.cos(a),Y=cyw+r*Math.sin(a),cur=k==s;
+  cx.strokeStyle=rgba(COL.A,cur?1:.35);cx.lineWidth=cur?3:1.5;cx.beginPath();cx.arc(cxw,cyw,r,-Math.PI/2,a);cx.stroke();
+  if(cur){glow(X,Y,14,COL.A,.9);}cx.fillStyle=rgba(COL.A,cur?1:.4);cx.beginPath();cx.arc(X,Y,cur?4:3,0,7);cx.fill();}
+ txt(DT[s].toFixed(3)+'°',cxw,cyw+6,COL.ink,fs()+8,'center');txt('n = '+NN[s],cxw,cyw+28,COL.mute,fs()+1,'center');
+ txt('true angles, not magnified',cxw,cyw+r+30,COL.mute,fs()-1,'center');
+ var x0=W*.42,x1=W*.95;trace(x0,x1,H*.46,H*.2,t,e4,COL.B);
+ txt('beat '+DT[s].toFixed(3)+' Hz  ('+(DT[s]<1?'one swell per '+(1/DT[s]).toFixed(1)+' s':'about '+(DT[s]).toFixed(1)+' per second')+')',(x0+x1)/2,H*.12,COL.B,fs()+1,'center');
+ txt('330 Hz  +  '+(330+DT[s]).toFixed(3)+' Hz',(x0+x1)/2,H*.86,COL.mute,fs(),'center');
+}
+function movIdx(t){var m=0;for(var i=0;i<MOV.length;i++){if(t>=MOV[i].a)m=i;}return m;}
+function draw(t){
+ cx.clearRect(0,0,W,H);var m=movIdx(t);
+ if(m==0)rails(t,1.2,1);
+ else if(m==1)fork(t);
+ else if(m==2)shell(t);
+ else if(m==3)ladder(t);
+ else{var tl=Math.max(0,t-46),v=Math.max(0,Math.min(1,(53-t)/3));rails(tl,.4,v*.9+.1);}
+}
+/* ---------- transport ---------- */
+var ac=null,buf=null,src=null,playing=false,t0=0,off=0,raf=0,lastM=-1;
+var btn=document.getElementById('play'),tl=document.getElementById('tl'),clock=document.getElementById('clock'),mv=document.getElementById('mv'),mvd=document.getElementById('mvd');
+MOV.forEach(function(m,i){var s=document.createElement('div');s.className='seg';s.id='s'+i;s.textContent=(i+1);s.title=m.n;s.style.left=(m.a/TOT*100)+'%';s.style.width=((m.b-m.a)/TOT*100)+'%';tl.appendChild(s);});
+var head=document.createElement('div');head.className='head';tl.appendChild(head);
+function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2);}
+function curT(){return playing?Math.min(TOT,ac.currentTime-t0):off;}
+function ui(t){
+ head.style.left=(t/TOT*100)+'%';clock.textContent=fmt(t)+' / '+fmt(TOT);tl.setAttribute('aria-valuenow',Math.round(t));
+ var m=movIdx(t);if(m!==lastM){lastM=m;mv.textContent=(m+1)+'. '+MOV[m].n;mvd.textContent=MOV[m].d;for(var i=0;i<MOV.length;i++)document.getElementById('s'+i).className='seg'+(i==m?' on':'');}
+ btn.textContent=playing?'Pause':(t>=TOT-.05?'Replay':'Play');
+}
+function frame(){var t=curT();draw(t);ui(t);if(playing){if(t>=TOT-.02){playing=false;off=TOT;ui(TOT);return;}raf=requestAnimationFrame(frame);}}
+function stopSrc(){if(src){src.onended=null;try{src.stop();}catch(e){}src=null;}}
+function startAt(from){stopSrc();src=ac.createBufferSource();src.buffer=buf;src.connect(ac.destination);src.start(0,from);t0=ac.currentTime-from;playing=true;cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);}
+function ensure(cb){
+ if(!ac){btn.textContent='Preparing…';setTimeout(function(){
+  var AC=window.AudioContext||window.webkitAudioContext;ac=new AC();var d=build();buf=ac.createBuffer(2,d.L.length,SR);buf.copyToChannel(d.L,0);buf.copyToChannel(d.R,1);
+  if(ac.state==='suspended')ac.resume();cb();},30);}
+ else{if(ac.state==='suspended')ac.resume();cb();}
+}
+btn.addEventListener('click',function(){
+ if(playing){off=curT();stopSrc();playing=false;frame();return;}
+ if(off>=TOT-.05)off=0;
+ ensure(function(){startAt(off);});
+});
+function seek(fr){off=Math.max(0,Math.min(TOT-.01,fr*TOT));if(playing){startAt(off);}else{frame();}}
+tl.addEventListener('click',function(e){var r=tl.getBoundingClientRect();seek((e.clientX-r.left)/r.width);});
+tl.addEventListener('keydown',function(e){var t=curT();if(e.key==='ArrowRight'){off=Math.min(TOT-.01,t+5);}else if(e.key==='ArrowLeft'){off=Math.max(0,t-5);}else return;e.preventDefault();if(playing)startAt(off);else frame();});
+window.addEventListener('resize',function(){size();frame();});
+size();frame();
+</script>
+
+</body></html>

@@ -1,0 +1,264 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Arm Scaling Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* layout: 3D view with per-arm sliders left, per-face readout right; same tokens as Scaling Lab */
+:root{--bg:#f6f4f9;--fg:#1d1a26;--mute:#6b6678;--card:#ffffff;--line:#dcd7e6;--mem:#8a6fd1;--skin:#e0457b;--skel:#1d1a26;--neg:#c2410c;
+--cA:#e05555;--cB:#3f9e66;--cC:#4a7abf;--cD:#c4a83a;--cZ:#8a7fa8;--acc:#2a7bd6;
+--font-body:'Inter',system-ui,sans-serif;--font-head:'Space Grotesk','Inter',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f0c18;--fg:#ece8f6;--mute:#9a93ad;--card:#181326;--line:#2c2540;--mem:#a58cf0;--skin:#ff5c97;--skel:#ece8f6;--neg:#ff9a5c;--cA:#ff6b6b;--cB:#5fd08b;--cC:#6aa0ff;--cD:#e8cc55;--cZ:#b5aad0;--acc:#5aa5ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f0c18;--fg:#ece8f6;--mute:#9a93ad;--card:#181326;--line:#2c2540;--mem:#a58cf0;--skin:#ff5c97;--skel:#ece8f6;--neg:#ff9a5c;--cA:#ff6b6b;--cB:#5fd08b;--cC:#6aa0ff;--cD:#e8cc55;--cZ:#b5aad0;--acc:#5aa5ff;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.5;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--font-head);font-size:26px;margin:0;text-wrap:balance}
+.sub{color:var(--mute);margin:2px 0 0;max-width:68ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.panel h2{font-family:var(--font-head);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+canvas{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+.ctl{display:grid;grid-template-columns:auto minmax(120px,1fr) 4.6ch;gap:6px 10px;align-items:center;margin-top:10px}
+.ctl label{font-family:var(--font-head);font-weight:500;display:flex;align-items:center;gap:6px}
+.ctl i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.ctl output{font-variant-numeric:tabular-nums;text-align:right}
+.ctl input[type=range]{accent-color:var(--acc);min-width:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+select,button{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 12px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:12.5px;color:var(--mute)}
+.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13px}
+th,td{text-align:right;padding:5px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:500;font-size:12px}
+td.neg{color:var(--neg);font-weight:500}
+.note{color:var(--mute);font-size:12.5px;margin:8px 0 0;max-width:80ch}
+.vols{display:flex;gap:6px 18px;flex-wrap:wrap;margin-top:10px;font-size:13px}
+.vols b{font-family:var(--font-head);font-weight:500}
+</style>
+<div class="wrap">
+ <div>
+  <h1>Arm Scaling Lab</h1>
+  <p class="sub">Give each arm its own scale and let the scales set the rest. Each arm is a ball on one vertex and its scale is its radius. A, B and C are placed from the scales. With the centroid rule, D is erected on the volume centroid of the A, B, C overlap at a height set by D's own scale, and Z is placed the same way below the base. The other rules fix every distance from the two scales instead. Drag the picture to turn it.</p>
+ </div>
+ <div class="grid">
+  <div class="panel">
+   <h2>Skin, membrane and skeleton</h2>
+   <canvas id="cv" width="640" height="560"></canvas>
+   <div class="leg"><span><i style="background:var(--skin)"></i>skin (all balls overlap)</span><span><i style="background:var(--mem)"></i>membrane (edge of the union)</span><span><i style="background:var(--skel)"></i>skeleton (flat frame)</span></div>
+   <div class="ctl" id="ctl"></div>
+   <div class="row"><label><input type="checkbox" id="brt"> Breathe the arms</label><label for="amp">size</label><input id="amp" type="range" min="0.02" max="0.3" step="0.01" value="0.12"><output id="oamp">0.12</output></div>
+   <div class="row"><label for="rule">Centre distances from arm scales</label><select id="rule"><option value="cent">centroid: D and Z erected on the ABC overlap</option><option value="avg">average of the two scales</option><option value="min">smaller of the two</option><option value="max">larger of the two</option></select></div>
+   <div class="row"><label><input type="checkbox" id="zon"> Show Z, the mirror lift</label><label><input type="checkbox" id="mon"> Show membrane at true size (zooms out)</label><button id="rst">Reset all to 1</button><button id="one">Reset D and Z only</button></div>
+  </div>
+  <div class="panel">
+   <h2>Readout by face, distance from the centre (s = 1)</h2>
+   <div class="tw"><table id="tb"></table></div>
+   <div class="vols" id="vols"></div>
+   <h2 style="margin-top:16px">Centroid of each triple overlap, offset from its face centroid</h2>
+   <div class="tw"><table id="tt"></table></div>
+   <canvas id="osc" width="520" height="170" style="margin-top:10px;cursor:default"></canvas>
+   <p class="note" id="oscn"></p>
+   <p class="note">Gap 1 is membrane edge minus skin, Gap 3 is skin minus skeleton, along the ray to the centre of each face. A negative Gap 3 means the skin has dropped inside the flat frame. Gap 2, the ABC void, now moves too, because A, B and C are placed by the scales. At all 1 it is 0.2887 to an edge and 0.5774 to the points.</p>
+   <p class="note">Offsets: where three balls overlap, the centroid of that overlap is compared with the centroid of the flat face on the same three centres. At all 1 they coincide exactly. Check: with every scale at 1 and no Z, the faces read 0.3876, 1.0206 and 0.2041, matching the earlier computation. The rule “smaller of the two” keeps the old behaviour of a single enlarged arm. Distances use a ray from the centre of the centres and assume each layer is star-shaped about it.</p>
+  </div>
+ </div>
+</div>
+<script>
+// ---- core geometry (units of s) ----
+const H3=Math.sqrt(2/3), R3=Math.sqrt(3);
+function pairD(ri,rj,rule){return rule==='min'?Math.min(ri,rj):rule==='max'?Math.max(ri,rj):(ri+rj)/2}
+function tripleC(P,ids,rad,dirs){
+  const f=[0,0,0];ids.forEach(k=>{f[0]+=P[k][0]/ids.length;f[1]+=P[k][1]/ids.length;f[2]+=P[k][2]/ids.length});
+  const inn=(p)=>ids.every(k=>Math.hypot(p[0]-P[k][0],p[1]-P[k][1],p[2]-P[k][2])<=rad[k]);
+  if(!inn(f))return {f,cen:f,off:NaN,V:0};
+  let sv=0,m=[0,0,0];
+  for(const u of dirs){let lo=0,hi=3;for(let i=0;i<24;i++){const t=(lo+hi)/2;if(inn([f[0]+t*u[0],f[1]+t*u[1],f[2]+t*u[2]]))lo=t;else hi=t}
+    const r3=lo*lo*lo,r4=r3*lo;sv+=r3;m[0]+=r4*u[0];m[1]+=r4*u[1];m[2]+=r4*u[2]}
+  const n=dirs.length,V=4*Math.PI/3*sv/n,M=[Math.PI*m[0]/n,Math.PI*m[1]/n,Math.PI*m[2]/n];
+  const cen=[f[0]+M[0]/V,f[1]+M[1]/V,f[2]+M[2]/V];
+  return {f,cen,off:Math.hypot(cen[0]-f[0],cen[1]-f[1],cen[2]-f[2]),V};
+}
+function pts(useZ,rad,rule){
+  // arm scales (radii) fix the centre-to-centre distances by a chosen rule; then trilaterate A,B,C,D
+  const d=(p,q)=>pairD(rad[p],rad[q],rule||'avg');
+  const c_=d('A','B'),a_=d('B','C'),b_=d('C','A');
+  const x=(b_*b_+c_*c_-a_*a_)/(2*c_),y2=b_*b_-x*x;if(y2<=1e-9)return null;const y=Math.sqrt(y2);
+  const A=[0,0,0],B=[c_,0,0],C=[x,y,0];
+  if(rule==='cent'){
+    // D and Z are erected on the volume centroid of the A,B,C triple overlap; height from their own scale
+    const Pabc={A,B,C};const gc=[(A[0]+B[0]+C[0])/3,(A[1]+B[1]+C[1])/3,0];
+    const tc=tripleC(Pabc,['A','B','C'],rad,fib(900));const G=tc.f&&!isNaN(tc.off)?[tc.cen[0],tc.cen[1],0]:gc;
+    const hD=rad.D*Math.sqrt(2/3),hZ=(rad.Z||1)*Math.sqrt(2/3);
+    const P2={A,B,C,D:[G[0],G[1],hD]};if(useZ)P2.Z=[G[0],G[1],-hZ];
+    let c=[0,0,0];const ks=Object.keys(P2);ks.forEach(k=>{c[0]+=P2[k][0]/ks.length;c[1]+=P2[k][1]/ks.length;c[2]+=P2[k][2]/ks.length});
+    const viol=(p)=>{let w=0,v=[0,0,0];ks.forEach(k=>{const q=P2[k],r=Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);if(r>rad[k]){const e=r-rad[k];w=Math.max(w,e);v[0]+=(q[0]-p[0])/r*e;v[1]+=(q[1]-p[1])/r*e;v[2]+=(q[2]-p[2])/r*e}});return [w,v]};
+    for(let i=0;i<200;i++){const [w,v]=viol(c);if(w<1e-9)break;c=[c[0]+v[0]*0.5,c[1]+v[1]*0.5,c[2]+v[2]*0.5]}
+    return {P:P2,c,empty:viol(c)[0]>1e-6,edges:{AB:c_,BC:a_,CA:b_,DA:dist(P2.D,A),DB:dist(P2.D,B),DC:dist(P2.D,C)}};
+  }
+  const dA=d('D','A'),dB=d('D','B'),dC=d('D','C');
+  const xd=(dA*dA-dB*dB+c_*c_)/(2*c_);const yd=(dA*dA-dC*dC+x*x+y*y-2*x*xd)/(2*y);const z2=dA*dA-xd*xd-yd*yd;
+  if(z2<=1e-9)return null;const zd=Math.sqrt(z2);
+  const Dp=[xd,yd,zd],Zp=[xd,yd,-zd];
+  const P={A,B,C,D:Dp};if(useZ)P.Z=Zp;
+  let c=[0,0,0];const ks=Object.keys(P);ks.forEach(k=>{c[0]+=P[k][0]/ks.length;c[1]+=P[k][1]/ks.length;c[2]+=P[k][2]/ks.length});
+  // if the centroid is outside the intersection, nudge it toward the balls it violates
+  const viol=(p)=>{let w=0,v=[0,0,0];ks.forEach(k=>{const q=P[k],r=Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);if(r>rad[k]){const e=r-rad[k];w=Math.max(w,e);v[0]+=(q[0]-p[0])/r*e;v[1]+=(q[1]-p[1])/r*e;v[2]+=(q[2]-p[2])/r*e}});return [w,v]};
+  for(let i=0;i<200;i++){const [w,v]=viol(c);if(w<1e-9)break;c=[c[0]+v[0]*0.5,c[1]+v[1]*0.5,c[2]+v[2]*0.5]}
+  const empty=viol(c)[0]>1e-6;
+  return {P,c,empty,edges:{AB:c_,BC:a_,CA:b_,DA:dA,DB:dB,DC:dC}};
+}
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+function fib(n){const o=[],g=Math.PI*(3-Math.sqrt(5));for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),t=g*i;o.push([Math.cos(t)*r,y,Math.sin(t)*r])}return o}
+function faces(P,c){ // convex hull faces of the flat skeleton: triples among points, keep those with all points on one side
+  const keys=Object.keys(P),F=[];
+  for(let i=0;i<keys.length;i++)for(let j=i+1;j<keys.length;j++)for(let k=j+1;k<keys.length;k++){
+    const a=P[keys[i]],b=P[keys[j]],d=P[keys[k]];
+    const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[d[0]-a[0],d[1]-a[1],d[2]-a[2]];
+    let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const L=Math.hypot(...n);if(L<1e-9)continue;n=n.map(x=>x/L);
+    let off=n[0]*a[0]+n[1]*a[1]+n[2]*a[2];let side=0,ok=true;
+    for(const q of keys){const s=n[0]*P[q][0]+n[1]*P[q][1]+n[2]*P[q][2]-off;if(Math.abs(s)<1e-9)continue;if(side===0)side=Math.sign(s);else if(Math.sign(s)!==side){ok=false;break}}
+    if(!ok)continue;if(side>0){n=n.map(x=>-x);off=-off}
+    // skip coplanar duplicates (bipyramid faces are all distinct triangles; tetra four)
+    const dc=off-(n[0]*c[0]+n[1]*c[1]+n[2]*c[2]);
+    F.push({n,d:dc,ids:[keys[i],keys[j],keys[k]]});
+  }
+  return F;
+}
+function radii(P,c,rad,dirs,F){
+  const ids=Object.keys(P);
+  const inB=(p)=>{for(const k of ids){const q=P[k];if(Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])>rad[k])return false}return true};
+  const inU=(p)=>{for(const k of ids){const q=P[k];if(Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])<=rad[k])return true}return false};
+  const rB=[],rU=[],rS=[];
+  for(const u of dirs){
+    let lo=0,hi=3;for(let i=0;i<26;i++){const m=(lo+hi)/2;if(inB([c[0]+m*u[0],c[1]+m*u[1],c[2]+m*u[2]]))lo=m;else hi=m}rB.push(lo);
+    lo=0;hi=5;for(let i=0;i<26;i++){const m=(lo+hi)/2;if(inU([c[0]+m*u[0],c[1]+m*u[1],c[2]+m*u[2]]))lo=m;else hi=m}rU.push(lo);
+    let t=1e9;for(const f of F){const dn=f.n[0]*u[0]+f.n[1]*u[1]+f.n[2]*u[2];if(dn>1e-9)t=Math.min(t,f.d/dn)}rS.push(t);
+  }
+  return {rB,rU,rS};
+}
+const vol=(r)=>4*Math.PI/3*r.reduce((a,x)=>a+x*x*x,0)/r.length;
+function alongFace(P,c,rad,F){ // radial distances toward each face centre
+  const out=[];
+  for(const f of F){
+    const fc=[0,0,0];for(const id of f.ids){fc[0]+=P[id][0]/3;fc[1]+=P[id][1]/3;fc[2]+=P[id][2]/3}
+    const u=[fc[0]-c[0],fc[1]-c[1],fc[2]-c[2]],L=Math.hypot(...u);u[0]/=L;u[1]/=L;u[2]/=L;
+    const r=radii(P,c,rad,[u],F);out.push({ids:f.ids.join(''),skin:r.rB[0],mem:r.rU[0],skel:r.rS[0]});
+  }
+  return out;
+}
+
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const st={useZ:false,rule:'cent',rad:{A:1,B:1,C:1,D:1,Z:1},base:{A:1,B:1,C:1,D:1,Z:1},yaw:0.7,pitch:0.45};
+const dirsCalc=fib(1500);
+const ctl=document.getElementById('ctl');
+const names=['A','B','C','D','Z'];
+const sliders={};
+names.forEach(n=>{
+  ctl.insertAdjacentHTML('beforeend',`<label for="r${n}"><i style="background:var(--c${n})"></i>${n}</label><input id="r${n}" type="range" min="0.5" max="1.6" step="0.01" value="1"><output id="o${n}">1.00</output>`);
+});
+names.forEach(n=>{
+  const el=document.getElementById('r'+n);sliders[n]=el;
+  el.addEventListener('input',()=>{st.base[n]=parseFloat(el.value);st.rad[n]=st.base[n];document.getElementById('o'+n).textContent=st.rad[n].toFixed(2);upd()});
+});
+document.getElementById('rule').addEventListener('change',e=>{st.rule=e.target.value;upd()});
+const zon=document.getElementById('zon');document.getElementById('mon').addEventListener('change',()=>draw());
+function syncZ(){const dis=!st.useZ;sliders.Z.disabled=dis;document.getElementById('oZ').style.opacity=dis?.4:1}
+zon.addEventListener('change',()=>{st.useZ=zon.checked;syncZ();upd()});
+function setR(n,v){st.base[n]=v;st.rad[n]=v;sliders[n].value=v;document.getElementById('o'+n).textContent=v.toFixed(2)}
+document.getElementById('rst').addEventListener('click',()=>{names.forEach(n=>setR(n,1));upd()});
+document.getElementById('one').addEventListener('click',()=>{setR('D',1);setR('Z',1);upd()});
+syncZ();
+let cache=null;
+function compute(){
+  const o=pts(st.useZ,st.rad,st.rule);
+  if(!o){cache=null;return}
+  const {P,c,empty,edges}=o;const F=faces(P,c);const rad={};Object.keys(P).forEach(k=>rad[k]=st.rad[k]);
+  const r=radii(P,c,rad,dirsCalc,F);const af=alongFace(P,c,rad,F);
+  const dd=fib(1200);const trip=[];const seen=new Set();[['A','B','C'],...F.map(f=>f.ids)].forEach(ids=>{const key=ids.slice().sort().join('');if(seen.has(key))return;seen.add(key);const t=tripleC(P,ids,rad,dd);trip.push({ids:key,off:t.off,V:t.V})});
+  cache={P,c,F,r,af,empty,edges,trip,vB:vol(r.rB),vU:vol(r.rU),vS:vol(r.rS)};
+}
+function tableOut(){
+  const t=document.getElementById('tb'),f=x=>x.toFixed(4);
+  if(!cache){document.getElementById('tt').innerHTML='';t.innerHTML='<tr><td>These scales do not close into a tetrahedron: the distances from D to A, B and C cannot all be met. Move D or the others closer to 1.</td></tr>';document.getElementById('vols').innerHTML='';return}
+  let h='<tr><th>Face</th><th>Skin</th><th>Membrane</th><th>Skeleton</th><th>Gap 1</th><th>Gap 3</th></tr>';
+  cache.af.forEach(x=>{const g1=x.mem-x.skin,g3=x.skin-x.skel;h+=`<tr><td>${x.ids}</td><td>${f(x.skin)}</td><td>${f(x.mem)}</td><td>${f(x.skel)}</td><td>${f(g1)}</td><td class="${g3<0?'neg':''}">${f(g3)}</td></tr>`});
+  t.innerHTML=h;
+  document.getElementById('tt').innerHTML='<tr><th>Three balls</th><th>Overlap volume</th><th>Offset</th></tr>'+cache.trip.map(x=>`<tr><td>${x.ids}</td><td>${isNaN(x.off)?'none':x.V.toFixed(4)}</td><td>${isNaN(x.off)?'–':x.off.toFixed(4)}</td></tr>`).join('');
+  const e=cache.edges;document.getElementById('vols').innerHTML=`<span><b>Edges</b> AB ${e.AB.toFixed(3)}, BC ${e.BC.toFixed(3)}, CA ${e.CA.toFixed(3)}, DA ${e.DA.toFixed(3)}, DB ${e.DB.toFixed(3)}, DC ${e.DC.toFixed(3)}</span>${cache.empty?'<span><b>No common overlap: the skin is empty</b></span>':''}<span><b>Skin body</b> ${cache.vB.toFixed(4)}</span><span><b>Union</b> ${cache.vU.toFixed(3)}</span><span><b>Skeleton</b> ${cache.vS.toFixed(4)}</span><span><b>Gap 1 shell</b> ${(cache.vU-cache.vB).toFixed(3)}</span><span><b>Gap 3 shell</b> ${(cache.vB-cache.vS).toFixed(4)}</span>`;
+}
+const cv=document.getElementById('cv'),g=cv.getContext('2d');
+function rot(p){ // z up; yaw about z then pitch about x
+  const cy=Math.cos(st.yaw),sy=Math.sin(st.yaw),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
+  let x=p[0]*cy-p[1]*sy,y=p[0]*sy+p[1]*cy,z=p[2];
+  return [x,y*cp-z*sp,y*sp+z*cp]; // screen x, screen up uses -?, depth
+}
+function draw(){
+  const W=cv.width,H=cv.height;g.clearRect(0,0,W,H);if(!cache)return;
+  const {P,c,F,r}=cache;const showM=document.getElementById('mon').checked;const Sc=W/(showM?5.4:3.3),cx=W/2,cy=H/2+10;
+  const tx=p=>{const q=rot([p[0]-c[0],p[1]-c[1],p[2]-c[2]]);return [cx+Sc*q[0],cy-Sc*q[2]*0+Sc*(-q[1]),q[2]]};
+  // screen: x right, y up = rotated z component; use q[1] as vertical? remap below
+  const proj=p=>{const d=[p[0]-c[0],p[1]-c[1],p[2]-c[2]];const cyw=Math.cos(st.yaw),syw=Math.sin(st.yaw),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
+    const x1=d[0]*cyw-d[1]*syw,y1=d[0]*syw+d[1]*cyw,z1=d[2];
+    const up=z1*cp+y1*sp,depth=-y1*cp+z1*sp; return [cx+Sc*x1,cy-Sc*up,depth]};
+  // clouds
+  const items=[];
+  const mem=css('--mem'),skin=css('--skin');
+  for(let i=0;i<dirsCalc.length;i++){const u=dirsCalc[i];
+    const pb=proj([c[0]+r.rB[i]*u[0],c[1]+r.rB[i]*u[1],c[2]+r.rB[i]*u[2]]);items.push([pb[2],pb[0],pb[1],0]);
+    if(showM&&i%3===0){const pu=proj([c[0]+r.rU[i]*u[0],c[1]+r.rU[i]*u[1],c[2]+r.rU[i]*u[2]]);items.push([pu[2],pu[0],pu[1],1])}}
+  items.sort((a,b)=>a[0]-b[0]);
+  items.forEach(it=>{g.globalAlpha=it[3]?0.25:0.85;g.fillStyle=it[3]?mem:skin;g.beginPath();g.arc(it[1],it[2],it[3]?1.6:2.4,0,6.3);g.fill()});
+  g.globalAlpha=1;
+  // skeleton edges
+  const ids=Object.keys(P);g.strokeStyle=css('--skel');g.lineWidth=1.4;g.globalAlpha=.8;
+  const edges=new Set();F.forEach(f=>{for(let a=0;a<3;a++){const k=[f.ids[a],f.ids[(a+1)%3]].sort().join('');edges.add(k)}});
+  edges.forEach(k=>{const a=proj(P[k[0]]),b=proj(P[k[1]]);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()});
+  g.globalAlpha=1;
+  // centres
+  g.font='600 14px "Space Grotesk",Inter,sans-serif';
+  ids.forEach(k=>{const p=proj(P[k]);g.fillStyle=css('--c'+k);g.beginPath();g.arc(p[0],p[1],6,0,6.3);g.fill();g.strokeStyle=css('--bg');g.lineWidth=2;g.stroke();g.fillStyle=css('--fg');g.fillText(k,p[0]+9,p[1]-8)});
+}
+function upd(){compute();tableOut();draw()}
+// drag to rotate
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,st.yaw,st.pitch];cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const k=Math.PI/ (cv.getBoundingClientRect().width/1.3);st.yaw=drag[2]+(e.clientX-drag[0])*k;st.pitch=Math.max(-1.5,Math.min(1.5,drag[3]+(e.clientY-drag[1])*k));draw()});
+cv.addEventListener('pointerup',()=>{drag=null;cv.style.cursor='grab'});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+// breathing: A, B, C swell a third of a turn apart, D and Z in step with each other and opposite phase to the rest of the mean
+const hist={ABC:[],ABD:[],ACD:[],BCD:[]};const keys=Object.keys(hist);
+const ph={A:0,B:2*Math.PI/3,C:4*Math.PI/3,D:0,Z:Math.PI};
+let t0=null,breathing=false;
+const brt=document.getElementById('brt'),amp=document.getElementById('amp');
+amp.addEventListener('input',()=>{document.getElementById('oamp').textContent=parseFloat(amp.value).toFixed(2)});
+function drawOsc(){
+  const o=document.getElementById('osc'),q=o.getContext('2d'),W=o.width,H=o.height;q.clearRect(0,0,W,H);
+  const cols={ABC:css('--fg'),ABD:css('--cD'),ACD:css('--cC'),BCD:css('--cB')};
+  let mx=0.05;keys.forEach(k=>hist[k].forEach(v=>{if(!isNaN(v))mx=Math.max(mx,v)}));
+  q.strokeStyle=css('--line');q.lineWidth=1;q.beginPath();q.moveTo(36,H-22);q.lineTo(W-6,H-22);q.moveTo(36,8);q.lineTo(36,H-22);q.stroke();
+  q.fillStyle=css('--mute');q.font='11px Inter,sans-serif';q.fillText('0',24,H-18);q.fillText(mx.toFixed(2),4,16);q.fillText('offset of each triple-overlap centroid from its face centroid, over time',40,H-6);
+  keys.forEach(k=>{const a=hist[k];q.strokeStyle=cols[k];q.lineWidth=k==='ABC'?2.4:1.6;q.beginPath();a.forEach((v,i)=>{const x=36+(W-42)*i/300,y=H-22-(H-30)*(isNaN(v)?0:v)/mx;i?q.lineTo(x,y):q.moveTo(x,y)});q.stroke();
+    if(a.length){q.fillStyle=cols[k];q.fillText(k,W-34,H-22-(H-30)*(isNaN(a[a.length-1])?0:a[a.length-1])/mx-3)}});
+}
+function frame(ts){
+  if(!breathing)return;
+  if(t0===null)t0=ts;const t=(ts-t0)/1000,a=parseFloat(amp.value);
+  names.forEach(n=>{st.rad[n]=st.base[n]*(1+a*Math.sin(2*Math.PI*t/4+ph[n]))});
+  compute();if(cache){cache.trip.forEach(x=>{if(hist[x.ids]){hist[x.ids].push(x.off);if(hist[x.ids].length>300)hist[x.ids].shift()}});tableOut();draw();drawOsc()}
+  requestAnimationFrame(frame);
+}
+brt.addEventListener('change',()=>{
+  breathing=brt.checked;
+  if(breathing){dirsCalc.length=0;fib(450).forEach(u=>dirsCalc.push(u));t0=null;keys.forEach(k=>hist[k].length=0);requestAnimationFrame(frame)}
+  else{names.forEach(n=>{st.rad[n]=st.base[n]});dirsCalc.length=0;fib(1500).forEach(u=>dirsCalc.push(u));upd();drawOsc()}
+});
+document.getElementById('oscn').textContent='Switch on Breathe to swell A, B and C in turn (a third of a cycle apart, four seconds per cycle) and watch how far each triple-overlap centroid moves off its face centroid.';
+
+upd();drawOsc();
+</script>
+
+</body></html>

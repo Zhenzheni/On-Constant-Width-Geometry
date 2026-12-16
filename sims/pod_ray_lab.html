@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pod Ray Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#0f1218;--panel:#171c25;--line:#2a3140;--tx:#e6e9ef;--mut:#9aa4b5;--acc:#ffa726}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:14px 18px 6px}
+h1{font-size:19px;margin:0 0 2px;font-weight:600}
+.sub{color:var(--mut);font-size:12.5px;max-width:880px}
+.wrap{display:grid;grid-template-columns:minmax(300px,330px) minmax(0,1fr);gap:14px;padding:10px 18px 24px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.card h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0 0 8px;font-weight:600}
+label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0 1px;font-size:13px}
+label b{font-weight:500;font-variant-numeric:tabular-nums;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);margin:0 0 2px}
+select,input[type=number]{background:#10141b;color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit;width:100%}
+button{background:#232b38;color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.go{background:var(--acc);color:#1a1205;border-color:var(--acc);font-weight:600;width:100%;padding:8px}
+.row{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini canvas{width:100%;aspect-ratio:1;background:#10141b;border:1px solid var(--line);border-radius:6px;cursor:crosshair;touch-action:none}
+.cap{font-size:11.5px;color:var(--mut);text-align:center}
+#view{width:100%;aspect-ratio:4/3;max-height:72vh;background:#0b0e13;border:1px solid var(--line);border-radius:10px;touch-action:none;cursor:grab;display:block}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.stat{background:#10141b;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.stat .n{font-size:20px;font-variant-numeric:tabular-nums;font-weight:600}
+.stat .l{font-size:11.5px;color:var(--mut)}
+.bars{display:grid;grid-template-columns:34px 1fr 54px;gap:3px 8px;align-items:center;font-size:12.5px;font-variant-numeric:tabular-nums}
+.bar{height:9px;background:#10141b;border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+.bar i.v{background:#26c6da}.bar i.f{background:#8e9bb0}
+.note{font-size:11.5px;color:var(--mut);margin-top:6px}
+textarea{width:100%;height:120px;background:#10141b;color:var(--tx);border:1px solid var(--line);border-radius:6px;font:12px/1.4 ui-monospace,Menlo,monospace;padding:6px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut);margin-top:6px}
+.leg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:var(--c)}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;margin:5px 0}
+</style>
+<header>
+<h1>Pod Ray Lab</h1>
+<div class="sub">Launch up to 50,000 rays from any point inside the Reuleaux pod: the intersection of unit balls centred on A, B, C, with D and Z as the two apexes. The struts are circular arcs and the faces are spherical. Faces scatter or let rays through, edges trap, vertices act as foci. Every rule below is an assumed setting you control, so the counts show what those rules do, not what nature does.</div>
+</header>
+<div class="wrap">
+<div>
+<div class="card">
+<h2>Launch point</h2>
+<div class="mini">
+<div><canvas id="top" width="220" height="220"></canvas><div class="cap">top view: click sets x, y</div></div>
+<div><canvas id="side" width="220" height="220"></canvas><div class="cap">side view: click sets x, z</div></div>
+</div>
+<label>x <b id="vx">0.00</b></label><input type="range" id="lx" min="-0.6" max="0.6" step="0.01" value="0">
+<label>y <b id="vy">0.00</b></label><input type="range" id="ly" min="-0.5" max="0.6" step="0.01" value="0">
+<label>z <b id="vz">0.00</b></label><input type="range" id="lz" min="-0.8" max="0.8" step="0.01" value="0">
+<div class="row" id="presets"></div>
+<div class="note">Points outside the body are pulled toward the centre. Traps are ignored for the first 1.5 trap-radii of travel, so launching beside an edge or vertex does not trap everything at once.</div>
+</div>
+<div class="card">
+<h2>Direction</h2>
+<select id="cone"><option value="-1">isotropic (all directions)</option><option value="0">cone toward A</option><option value="1">cone toward B</option><option value="2">cone toward C</option><option value="3">cone toward D</option><option value="4">cone toward Z</option></select>
+<label>cone half-angle <b id="vcone">25°</b></label><input type="range" id="coneHalf" min="2" max="90" step="1" value="25">
+</div>
+<div class="card">
+<h2>Surfaces and edges</h2>
+<label>faces</label>
+<select id="surface"><option value="diffuse">diffuse (Lambertian)</option><option value="mirror">mirror</option><option value="absorb">absorb</option></select>
+<label>transmittance (rays that pass through) <b id="vT">0.25</b></label><input type="range" id="T" min="0" max="1" step="0.01" value="0.25">
+<label>reflectivity of the rest <b id="valb">0.95</b></label><input type="range" id="albedo" min="0" max="1" step="0.01" value="0.95">
+<label>max bounces <b id="vmaxB">60</b></label><input type="range" id="maxB" min="1" max="300" step="1" value="60">
+<label>edge trap radius <b id="vre">0.030</b></label><input type="range" id="re" min="0" max="0.12" step="0.005" value="0.03">
+<label>vertex capture radius <b id="vrv">0.050</b></label><input type="range" id="rv" min="0" max="0.2" step="0.005" value="0.05">
+</div>
+<div class="card">
+<h2>Foci: vertex bending</h2>
+<div class="note" style="margin:0 0 4px">Index n = 1 + sum k·exp(-r²/2σ²). Positive k pulls rays in, negative pushes them out. All zero means straight rays.</div>
+<div id="ks"></div>
+<label>width σ <b id="vsig">0.30</b></label><input type="range" id="sigma" min="0.1" max="0.6" step="0.01" value="0.3">
+<div class="row"><button id="pRoles">A +1, B −1 (roles)</button><button id="pAll">all +1</button><button id="pZero">all 0</button></div>
+</div>
+<div class="card">
+<h2>Run</h2>
+<label>rays <b id="vN">10000</b></label><input type="range" id="N" min="1000" max="50000" step="1000" value="10000">
+<label>draw this many paths <b id="vdraw">800</b></label><input type="range" id="nDraw" min="0" max="3000" step="100" value="800">
+<label>seed</label><input type="number" id="seed" value="1" min="0">
+<div class="chk"><input type="checkbox" id="auto" checked><label for="auto" style="margin:0">re-run when a setting changes</label></div>
+<button class="go" id="run">Run</button>
+</div>
+</div>
+<div>
+<canvas id="view" width="1000" height="750"></canvas>
+<div class="leg"><span style="--c:#ffa726">trapped on edge</span><span style="--c:#26c6da">captured at vertex</span><span style="--c:#8e9bb0">absorbed at face</span><span style="--c:#7e57c2">out of bounces</span><span style="--c:#ef5350">passed through, flew out</span><span style="--c:#fff">launch point</span></div>
+<div class="note">Drag to rotate, scroll to zoom. Strut thickness shows how many rays each strut trapped. The faint circle is where flying-out rays stop being followed (radius 1.8).</div>
+<div class="stats" id="stats"></div>
+<div class="card" style="margin-top:12px"><h2>Struts, vertices, face hits, passes through, exit direction</h2><div class="note" style="margin:0 0 6px">Order: nine struts, five vertices, face hits, rays that passed through each face, then where the passed-through rays went (within 25° of the direction from the centre to A, B, C, D or Z).</div><div class="bars" id="bars"></div></div>
+<div class="card"><h2>Summary text</h2><textarea id="out" readonly></textarea><div class="row"><button id="copy">Copy summary</button><span id="copied" class="note"></span></div></div>
+</div>
+</div>
+<script>
+const Sim=(function(){
+const S3=Math.sqrt(3),H=Math.sqrt(2/3),ROUT=1.8;
+const V=[[-.5,-S3/6,0],[.5,-S3/6,0],[0,S3/3,0],[0,0,H],[0,0,-H]];
+const VN=['A','B','C','D','Z'];
+const EDGES=[[0,1],[1,2],[2,0],[0,3],[1,3],[2,3],[0,4],[1,4],[2,4]];
+const EN=EDGES.map(e=>VN[e[0]]+VN[e[1]]);
+const FN=['sphere A','sphere B','sphere C','cap D|Z'];
+// Body: ball(A) ∩ ball(B) ∩ ball(C) ∩ (ball(D) ∪ ball(Z)), all radius 1.
+function sub(a,b){return[a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+function cross(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function nrm(a){const l=Math.hypot(a[0],a[1],a[2]);return[a[0]/l,a[1]/l,a[2]/l];}
+function mkArc(O,n,R,P,Q){
+  const e1=[(P[0]-O[0])/R,(P[1]-O[1])/R,(P[2]-O[2])/R];let e2=cross(n,e1);
+  const q=sub(Q,O);let ang=Math.atan2(dot(q,e2),dot(q,e1));
+  if(ang<0){e2=[-e2[0],-e2[1],-e2[2]];ang=-ang;}
+  return {O,n,R,e1,e2,ang,P,Q};
+}
+// struts as circular arcs
+const ARCS=EDGES.map(([a,b])=>{
+  if(b<3){ // base edge XY: arc in plane z=0 centred at the third base vertex, radius 1
+    const w=3-a-b;return mkArc(V[w],[0,0,1],1,V[a],V[b]);
+  }
+  // edge X-D or X-Z: ridge between the spheres of the other two base vertices
+  const u=(a+1)%3,w=(a+2)%3;
+  const O=[(V[u][0]+V[w][0])/2,(V[u][1]+V[w][1])/2,(V[u][2]+V[w][2])/2];
+  return mkArc(O,nrm(sub(V[w],V[u])),S3/2,V[a],V[b]);
+});
+function arcPoints(e,n){const a=ARCS[e],pts=[];for(let i=0;i<=n;i++){const t=a.ang*i/n,c=Math.cos(t),s=Math.sin(t);pts.push([a.O[0]+a.R*(c*a.e1[0]+s*a.e2[0]),a.O[1]+a.R*(c*a.e1[1]+s*a.e2[1]),a.O[2]+a.R*(c*a.e1[2]+s*a.e2[2])]);}return pts;}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function dist(x,y,z,v){return Math.sqrt((x-v[0])*(x-v[0])+(y-v[1])*(y-v[1])+(z-v[2])*(z-v[2]));}
+function insideMax(x,y,z){
+  const fa=dist(x,y,z,V[0])-1,fb=dist(x,y,z,V[1])-1,fc=dist(x,y,z,V[2])-1,fd=Math.min(dist(x,y,z,V[3]),dist(x,y,z,V[4]))-1;
+  return Math.max(fa,fb,fc,fd);
+}
+function arcDist2(x,y,z,e,lim2){
+  const a=ARCS[e];const dx=x-a.O[0],dy=y-a.O[1],dz=z-a.O[2];
+  const hn=dx*a.n[0]+dy*a.n[1]+dz*a.n[2];
+  const wx=dx-hn*a.n[0],wy=dy-hn*a.n[1],wz=dz-hn*a.n[2];
+  const wl=Math.sqrt(wx*wx+wy*wy+wz*wz);
+  const d2=hn*hn+(wl-a.R)*(wl-a.R);
+  if(d2>=lim2)return 1e9;
+  let t=Math.atan2(wx*a.e2[0]+wy*a.e2[1]+wz*a.e2[2],wx*a.e1[0]+wy*a.e1[1]+wz*a.e1[2]);
+  if(t<0)t+=6.283185307;
+  if(t<=a.ang)return d2;
+  const p=a.P,q=a.Q;
+  const d3=(x-p[0])*(x-p[0])+(y-p[1])*(y-p[1])+(z-p[2])*(z-p[2]),d4=(x-q[0])*(x-q[0])+(y-q[1])*(y-q[1])+(z-q[2])*(z-q[2]);
+  return Math.min(d3,d4);
+}
+function surfaceSamples(n,seed){
+  const rnd=mulberry32(seed||7),out=[];
+  for(let s=0;s<4;s++){let c=0,guard=0;while(c<n&&guard<200000){guard++;
+    const u=2*rnd()-1,ph=6.283185307*rnd(),sq=Math.sqrt(1-u*u);
+    const cen=s<3?V[s]:V[rnd()<.5?3:4];
+    const x=cen[0]+sq*Math.cos(ph),y=cen[1]+sq*Math.sin(ph),z=cen[2]+u;
+    if(insideMax(x,y,z)<1e-6&&insideMax(x,y,z)>-1e-6||Math.abs(insideMax(x,y,z))<2e-3){out.push([x,y,z]);c++;}
+    else{
+      // accept points on the sphere that lie inside the other constraints
+      const fa=s===0?-9:dist(x,y,z,V[0])-1,fb=s===1?-9:dist(x,y,z,V[1])-1,fc=s===2?-9:dist(x,y,z,V[2])-1;
+      const fd=s===3?-9:Math.min(dist(x,y,z,V[3]),dist(x,y,z,V[4]))-1;
+      if(Math.max(fa,fb,fc,fd)<=0){out.push([x,y,z]);c++;}
+    }
+  }}
+  return out;
+}
+function run(p){
+  const rnd=mulberry32(p.seed|0);
+  const N=p.N,h0=0.02,re=p.re,rv=p.rv,re2=re*re,rv2=rv*rv,T=p.T;
+  const h=Math.min(h0,Math.max(0.004,0.8*Math.min(re>0?re:1,rv>0?rv:1)));
+  const k=p.k,bend=k.some(q=>Math.abs(q)>1e-9),sig2inv=1/(p.sigma*p.sigma);
+  let lx=p.lx,ly=p.ly,lz=p.lz;
+  for(let i=0;i<300&&insideMax(lx,ly,lz)>-0.004;i++){lx*=.98;ly*=.98;lz*=.98;}
+  let ax=0,ay=0,az=1,cosA=-1;
+  if(p.coneAxis>=0){const t=V[p.coneAxis];ax=t[0]-lx;ay=t[1]-ly;az=t[2]-lz;const l=Math.hypot(ax,ay,az)||1;ax/=l;ay/=l;az/=l;cosA=Math.cos(p.coneHalf*Math.PI/180);}
+  let t1x,t1y,t1z;{if(Math.abs(ax)<.9){t1x=0;t1y=az;t1z=-ay;}else{t1x=-az;t1y=0;t1z=ax;}const l=Math.hypot(t1x,t1y,t1z);t1x/=l;t1y/=l;t1z/=l;}
+  const t2x=ay*t1z-az*t1y,t2y=az*t1x-ax*t1z,t2z=ax*t1y-ay*t1x;
+  const ends=new Float32Array(N*3),types=new Uint8Array(N),idx=new Int16Array(N).fill(-1);
+  const tally={edge:new Array(9).fill(0),vert:new Array(5).fill(0),face:new Array(4).fill(0),trans:new Array(4).fill(0),exit:new Array(6).fill(0),types:[0,0,0,0,0],bounces:0};
+  const paths=[];const grace=1.5*Math.max(re,rv);
+  const mirror=p.surface==='mirror',absorb=p.surface==='absorb';
+  const VD=V.map(v=>nrm(v));const cosE=Math.cos(25*Math.PI/180);
+  for(let r=0;r<N;r++){
+    let dx,dy,dz;
+    if(cosA<=-1){const u=2*rnd()-1,ph=6.283185307*rnd(),s=Math.sqrt(1-u*u);dx=s*Math.cos(ph);dy=s*Math.sin(ph);dz=u;}
+    else{const c=cosA+(1-cosA)*rnd(),s=Math.sqrt(1-c*c),ph=6.283185307*rnd();const cp=Math.cos(ph)*s,sp=Math.sin(ph)*s;dx=c*ax+cp*t1x+sp*t2x;dy=c*ay+cp*t1y+sp*t2y;dz=c*az+cp*t1z+sp*t2z;}
+    let x=lx,y=ly,z=lz,px=dx,py=dy,pz=dz,nI=1,out=false;
+    const draw=r<p.nDraw;let pa=draw?[x,y,z]:null;
+    let bounces=0,steps=0,trav=0,type=3,ei=-1;
+    for(;steps<30000;steps++){
+      let gx=0,gy=0,gz=0;nI=1;
+      if(bend){
+        for(let i=0;i<5;i++){if(k[i]!==0){const v=V[i],ddx=x-v[0],ddy=y-v[1],ddz=z-v[2];const e=k[i]*Math.exp(-0.5*(ddx*ddx+ddy*ddy+ddz*ddz)*sig2inv);nI+=e;const c=-e*sig2inv;gx+=c*ddx;gy+=c*ddy;gz+=c*ddz;}}
+        if(nI<.2)nI=.2;
+        dx=px/nI;dy=py/nI;dz=pz/nI;const l=Math.hypot(dx,dy,dz);dx/=l;dy/=l;dz/=l;
+      }
+      const hh=out?0.05:h;
+      let nx=x+hh*dx,ny=y+hh*dy,nz=z+hh*dz;
+      if(bend){px+=hh*gx;py+=hh*gy;pz+=hh*gz;}
+      trav+=hh;
+      if(out){
+        x=nx;y=ny;z=nz;if(pa&&bend&&steps%4===0)pa.push(x,y,z);
+        if(x*x+y*y+z*z>ROUT*ROUT){type=4;break;}
+        continue;
+      }
+      if(insideMax(nx,ny,nz)>0){
+        let ax_=x,ay_=y,az_=z,bx=nx,by=ny,bz=nz;
+        for(let it=0;it<14;it++){const mx=.5*(ax_+bx),my=.5*(ay_+by),mz=.5*(az_+bz);if(insideMax(mx,my,mz)>0){bx=mx;by=my;bz=mz;}else{ax_=mx;ay_=my;az_=mz;}}
+        // which face
+        const fa=dist(bx,by,bz,V[0])-1,fb=dist(bx,by,bz,V[1])-1,fc=dist(bx,by,bz,V[2])-1;
+        const dD=dist(bx,by,bz,V[3]),dZ=dist(bx,by,bz,V[4]);const fd=Math.min(dD,dZ)-1;
+        let f=0,fm=fa;if(fb>fm){fm=fb;f=1;}if(fc>fm){fm=fc;f=2;}if(fd>fm){fm=fd;f=3;}
+        const cen=f<3?V[f]:(dD<dZ?V[3]:V[4]);
+        let qx=bx-cen[0],qy=by-cen[1],qz=bz-cen[2];const ql=Math.hypot(qx,qy,qz);qx/=ql;qy/=ql;qz/=ql;
+        tally.face[f]++;x=ax_;y=ay_;z=az_;
+        if(pa)pa.push(bx,by,bz);
+        if(re>0&&trav>grace){let hit=-1;for(let e=0;e<9;e++){if(arcDist2(bx,by,bz,e,re2)<re2){hit=e;break;}}if(hit>=0){type=0;ei=hit;x=bx;y=by;z=bz;break;}}
+        if(rnd()<T){tally.trans[f]++;out=true;x=bx+2e-4*qx;y=by+2e-4*qy;z=bz+2e-4*qz;continue;}
+        if(absorb||rnd()>p.albedo){type=2;ei=f;x=bx;y=by;z=bz;break;}
+        bounces++;if(bounces>p.maxB){type=3;x=bx;y=by;z=bz;break;}
+        let mx_,my_,mz_;
+        if(mirror){const dn=dx*qx+dy*qy+dz*qz;mx_=dx-2*dn*qx;my_=dy-2*dn*qy;mz_=dz-2*dn*qz;}
+        else{
+          const wx=-qx,wy=-qy,wz=-qz;
+          let ux,uy,uz;if(Math.abs(wx)<.9){ux=0;uy=wz;uz=-wy;}else{ux=-wz;uy=0;uz=wx;}
+          const ul=Math.hypot(ux,uy,uz);ux/=ul;uy/=ul;uz/=ul;
+          const vx=wy*uz-wz*uy,vy=wz*ux-wx*uz,vz=wx*uy-wy*ux;
+          const u1=rnd(),ph=6.283185307*rnd(),rr=Math.sqrt(u1),zz=Math.sqrt(1-u1);
+          const cp=rr*Math.cos(ph),sp=rr*Math.sin(ph);
+          mx_=cp*ux+sp*vx+zz*wx;my_=cp*uy+sp*vy+zz*wy;mz_=cp*uz+sp*vz+zz*wz;
+        }
+        dx=mx_;dy=my_;dz=mz_;x=bx-1e-4*qx;y=by-1e-4*qy;z=bz-1e-4*qz;
+        if(bend){px=nI*dx;py=nI*dy;pz=nI*dz;}
+        if(pa)pa.push(x,y,z);
+        continue;
+      }
+      x=nx;y=ny;z=nz;
+      if(pa&&bend&&steps%6===0)pa.push(x,y,z);
+      if(trav>grace){
+        if(rv>0){let hv=-1;for(let i=0;i<5;i++){const v=V[i],a=x-v[0],b=y-v[1],c=z-v[2];if(a*a+b*b+c*c<rv2){hv=i;break;}}if(hv>=0){type=1;ei=hv;break;}}
+        if(re>0){let hit=-1;for(let e=0;e<9;e++){if(arcDist2(x,y,z,e,re2)<re2){hit=e;break;}}if(hit>=0){type=0;ei=hit;break;}}
+      }
+    }
+    if(pa){pa.push(x,y,z);paths.push(new Float32Array(pa));}
+    ends[3*r]=x;ends[3*r+1]=y;ends[3*r+2]=z;types[r]=type;idx[r]=ei;tally.types[type]++;tally.bounces+=bounces;
+    if(type===0)tally.edge[ei]++;else if(type===1)tally.vert[ei]++;
+    else if(type===4){const l=Math.hypot(x,y,z)||1;let best=-1,bc=cosE;for(let i=0;i<5;i++){const c=(x*VD[i][0]+y*VD[i][1]+z*VD[i][2])/l;if(c>bc){bc=c;best=i;}}tally.exit[best<0?5:best]++;}
+  }
+  return {ends,types,idx,tally,paths,launch:[lx,ly,lz],bend,N};
+}
+return {run,V,VN,EDGES,EN,FN,ARCS,arcPoints,surfaceSamples,insideMax,ROUT};
+})();
+
+
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const COL={A:'#ef5350',B:'#42a5f5',C:'#66bb6a',D:'#ab47bc',Z:'#ffca28'};
+const V=Sim.V,VN=Sim.VN,ED=Sim.EDGES,EN=Sim.EN,FN=Sim.FN;
+const ARC=ED.map((e,i)=>Sim.arcPoints(i,28));const SURF=Sim.surfaceSamples(500,7);let zoom=1;
+const kIds=['kA','kB','kC','kD','kZ'];
+$('ks').innerHTML=VN.map((n,i)=>`<label><span style="color:${COL[n]}">${n}</span><b id="v${kIds[i]}">0.0</b></label><input type="range" id="${kIds[i]}" min="-2" max="2" step="0.1" value="0">`).join('');
+const PRE=[['centre',[0,0,0]],['A',V[0].map(q=>q*.9)],['B',V[1].map(q=>q*.9)],['C',V[2].map(q=>q*.9)],['D',V[3].map(q=>q*.9)],['Z',V[4].map(q=>q*.9)],['near AB',[0,-0.3,0]],['up axis',[0,0,0.45]]];
+$('presets').innerHTML=PRE.map((p,i)=>`<button data-i="${i}">${p[0]}</button>`).join('');
+$('presets').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;const p=PRE[i][1];$('lx').value=p[0];$('ly').value=p[1];$('lz').value=p[2];sync();schedule(true);};
+let yaw=0.6,pitch=0.35,res=null,pending=null;
+function get(){return{N:+$('N').value,seed:+$('seed').value,lx:+$('lx').value,ly:+$('ly').value,lz:+$('lz').value,coneAxis:+$('cone').value,coneHalf:+$('coneHalf').value,surface:$('surface').value,T:+$('T').value,albedo:+$('albedo').value,maxB:+$('maxB').value,re:+$('re').value,rv:+$('rv').value,k:kIds.map(i=>+$(i).value),sigma:+$('sigma').value,nDraw:+$('nDraw').value};}
+function sync(){
+  $('vx').textContent=(+$('lx').value).toFixed(2);$('vy').textContent=(+$('ly').value).toFixed(2);$('vz').textContent=(+$('lz').value).toFixed(2);
+  $('vcone').textContent=$('coneHalf').value+'°';$('vT').textContent=(+$('T').value).toFixed(2);$('valb').textContent=(+$('albedo').value).toFixed(2);$('vmaxB').textContent=$('maxB').value;
+  $('vre').textContent=(+$('re').value).toFixed(3);$('vrv').textContent=(+$('rv').value).toFixed(3);$('vsig').textContent=(+$('sigma').value).toFixed(2);
+  $('vN').textContent=$('N').value;$('vdraw').textContent=$('nDraw').value;kIds.forEach(i=>$('v'+i).textContent=(+$(i).value).toFixed(1));
+  drawMinis();
+}
+function schedule(now){if(!$('auto').checked&&!now)return;clearTimeout(pending);pending=setTimeout(run,now?0:180);}
+function run(){const t=performance.now();res=Sim.run(get());res.ms=performance.now()-t;res.p=get();report();draw();}
+document.querySelectorAll('input,select').forEach(el=>{if(el.id==='auto')return;el.addEventListener('input',()=>{sync();schedule(false);});});
+$('run').onclick=()=>{sync();run();};
+$('pRoles').onclick=()=>{[1,-1,0,0,0].forEach((q,i)=>$(kIds[i]).value=q);sync();schedule(true);};
+$('pAll').onclick=()=>{kIds.forEach(i=>$(i).value=1);sync();schedule(true);};
+$('pZero').onclick=()=>{kIds.forEach(i=>$(i).value=0);sync();schedule(true);};
+// minis
+function miniDraw(cv,i0,i1,lp){const c=cv.getContext('2d'),w=cv.width,s=w/3.6;c.clearRect(0,0,w,w);
+  const P=(p)=>[w/2+p[i0]*s,w/2-p[i1]*s];
+  c.strokeStyle='#3b4558';c.lineWidth=1.2;ARC.forEach(a=>{c.beginPath();a.forEach((p,j)=>{const q=P(p);j?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);});c.stroke();});
+  c.fillStyle='rgba(150,170,210,0.35)';SURF.forEach(p=>{const q=P(p);c.fillRect(q[0],q[1],1.2,1.2);});
+  V.forEach((p,i)=>{const q=P(p);c.fillStyle=COL[VN[i]];c.beginPath();c.arc(q[0],q[1],4,0,7);c.fill();c.fillStyle='#9aa4b5';c.font='11px system-ui';c.fillText(VN[i],q[0]+6,q[1]-5);});
+  const q=P(lp);c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.arc(q[0],q[1],6,0,7);c.moveTo(q[0]-9,q[1]);c.lineTo(q[0]+9,q[1]);c.moveTo(q[0],q[1]-9);c.lineTo(q[0],q[1]+9);c.stroke();}
+function drawMinis(){const x=+$('lx').value,y=+$('ly').value,z=+$('lz').value;
+  miniDraw($('top'),0,1,[x,y,z]);
+  miniDraw($('side'),0,2,[x,y,z]);}
+function miniClick(cv,xi,yi,yMin,yMax){const f=e=>{const r=cv.getBoundingClientRect();const px=(e.clientX-r.left)/r.width*cv.width,py=(e.clientY-r.top)/r.height*cv.height;const s=cv.width/3.6;const X=(px-cv.width/2)/s,Y=-(py-cv.height/2)/s;$(xi).value=Math.max(-0.6,Math.min(0.6,X));$(yi).value=Math.max(yMin,Math.min(yMax,Y));sync();schedule(false);};
+  let dn=false;cv.addEventListener('pointerdown',e=>{dn=true;cv.setPointerCapture(e.pointerId);f(e);});cv.addEventListener('pointermove',e=>{if(dn)f(e);});cv.addEventListener('pointerup',()=>dn=false);}
+miniClick($('top'),'lx','ly',-0.5,0.6);miniClick($('side'),'lx','lz',-0.8,0.8);
+// 3D
+const cv=$('view'),cx=cv.getContext('2d');
+function proj(x,y,z){const c1=Math.cos(yaw),s1=Math.sin(yaw),c2=Math.cos(pitch),s2=Math.sin(pitch);const x1=x*c1-y*s1,y1=x*s1+y*c1;const up=y1*s2+z*c2;const dp=y1*c2-z*s2;const S=cv.height*0.27*zoom;return[cv.width/2+x1*S,cv.height/2-up*S,dp];}
+let drag=null;cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,yaw,pitch];cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';});
+cv.addEventListener('pointermove',e=>{if(!drag)return;yaw=drag[2]+(e.clientX-drag[0])*0.008;pitch=Math.max(-1.5,Math.min(1.5,drag[3]+(e.clientY-drag[1])*0.008));draw();});
+cv.addEventListener('pointerup',()=>{drag=null;cv.style.cursor='grab';});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.5,Math.min(4,zoom*(e.deltaY<0?1.1:0.91)));draw();},{passive:false});
+const TC=['#ffa726','#26c6da','#8e9bb0','#7e57c2','#ef5350'];
+function draw(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  // outer sphere and surface dots
+  const c0=proj(0,0,0);cx.strokeStyle='#1d2330';cx.lineWidth=1;cx.beginPath();cx.arc(c0[0],c0[1],cv.height*0.27*zoom*Sim.ROUT,0,7);cx.stroke();
+  cx.fillStyle='rgba(150,170,210,0.22)';SURF.forEach(p=>{const q=proj(...p);cx.fillRect(q[0]-.8,q[1]-.8,1.6,1.6);});
+  const et=res?res.tally.edge:null,mx=et?Math.max(1,...et):1;
+  // paths
+  if(res){cx.lineWidth=1;cx.strokeStyle='rgba(180,200,255,0.10)';cx.beginPath();res.paths.forEach(p=>{for(let i=0;i<p.length;i+=3){const q=proj(p[i],p[i+1],p[i+2]);i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1]);}});cx.stroke();}
+  // struts (circular arcs)
+  ARC.forEach((pts,i)=>{const f=et?et[i]/mx:0;cx.strokeStyle=f>0?`rgba(255,167,38,${0.35+0.65*f})`:'#4a566b';cx.lineWidth=1.5+7*f;cx.beginPath();pts.forEach((p,j)=>{const q=proj(...p);j?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1]);});cx.stroke();});
+  // end points
+  if(res){const E=res.ends,T=res.types;for(let t=4;t>=0;t--){cx.fillStyle=TC[t];cx.globalAlpha=t===2?0.35:0.7;const sz=t===0?2.2:2.6;for(let r=0;r<res.N;r++){if(T[r]!==t)continue;const q=proj(E[3*r],E[3*r+1],E[3*r+2]);cx.fillRect(q[0]-sz/2,q[1]-sz/2,sz,sz);}}cx.globalAlpha=1;}
+  // vertices
+  V.forEach((v,i)=>{const q=proj(...v);cx.fillStyle=COL[VN[i]];cx.beginPath();cx.arc(q[0],q[1],6,0,7);cx.fill();cx.font='600 15px system-ui';cx.fillText(VN[i],q[0]+9,q[1]-8);});
+  // launch
+  const L=res?res.launch:[+$('lx').value,+$('ly').value,+$('lz').value];const q=proj(...L);cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.arc(q[0],q[1],8,0,7);cx.moveTo(q[0]-12,q[1]);cx.lineTo(q[0]+12,q[1]);cx.moveTo(q[0],q[1]-12);cx.lineTo(q[0],q[1]+12);cx.stroke();
+}
+function report(){
+  const t=res.tally,N=res.N,pc=x=>(100*x/N).toFixed(1)+'%';
+  const names=['trapped on a strut','captured at vertex','absorbed at face','out of bounces','passed through and flew out'];
+  $('stats').innerHTML=t.types.map((c,i)=>`<div class="stat"><div class="n" style="color:${TC[i]}">${pc(c)}</div><div class="l">${names[i]} (${c})</div></div>`).join('')+`<div class="stat"><div class="n">${(t.bounces/N).toFixed(1)}</div><div class="l">mean face bounces</div></div><div class="stat"><div class="n">${res.ms.toFixed(0)} ms</div><div class="l">run time${res.bend?' (bent rays)':' (straight rays)'}</div></div>`;
+  const row=(n,c,m,cls)=>`<span>${n}</span><div class="bar"><i class="${cls}" style="width:${m?100*c/m:0}%"></i></div><span>${c}</span>`;
+  const me=Math.max(1,...t.edge),mv=Math.max(1,...t.vert),mf=Math.max(1,...t.face);
+  $('bars').innerHTML=EN.map((n,i)=>row(n,t.edge[i],me,'')).join('')+'<span></span><span></span><span></span>'+VN.map((n,i)=>row(n,t.vert[i],mv,'v')).join('')+'<span></span><span></span><span></span>'+FN.map((n,i)=>row(n,t.face[i],mf,'f')).join('')+'<span></span><span></span><span></span>'+FN.map((n,i)=>row(n,t.trans[i],Math.max(1,...t.trans),'v')).join('')+'<span></span><span></span><span></span>'+[...VN.map(n=>'to '+n),'other'].map((n,i)=>row(n.replace('to ',''),t.exit[i],Math.max(1,...t.exit),'')).join('');
+  const p=res.p;
+  $('out').value=`Pod Ray Lab run\nrays ${N}, seed ${p.seed}\nlaunch (${res.launch.map(q=>q.toFixed(3)).join(', ')}) ${p.coneAxis<0?'isotropic':'cone toward '+VN[p.coneAxis]+' half-angle '+p.coneHalf}\nfaces ${p.surface}, transmittance ${p.T}, reflectivity of the rest ${p.albedo}, max bounces ${p.maxB}\nedge trap radius ${p.re}, vertex capture radius ${p.rv}\nbending k [A..Z] ${p.k.join(', ')}, sigma ${p.sigma}\nends: strut ${t.types[0]}, vertex ${t.types[1]}, absorbed ${t.types[2]}, exhausted ${t.types[3]}, passed through ${t.types[4]}\nedges ${EN.map((n,i)=>n+' '+t.edge[i]).join(', ')}\nvertices ${VN.map((n,i)=>n+' '+t.vert[i]).join(', ')}\nface hits ${FN.map((n,i)=>n+' '+t.face[i]).join(', ')}\npassed through ${FN.map((n,i)=>n+' '+t.trans[i]).join(', ')}\nexit direction (25 deg cones from centre) A ${t.exit[0]}, B ${t.exit[1]}, C ${t.exit[2]}, D ${t.exit[3]}, Z ${t.exit[4]}, other ${t.exit[5]}\nModel: assumed settings; counts show the rules, not nature.`;
+}
+$('copy').onclick=async()=>{const t=$('out');try{await navigator.clipboard.writeText(t.value);$('copied').textContent='copied';}catch(e){t.focus();t.select();$('copied').textContent='select and copy (clipboard blocked)';}};
+sync();run();
+</script>
+</body>
+</html>

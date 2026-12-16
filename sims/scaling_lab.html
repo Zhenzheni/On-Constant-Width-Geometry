@@ -1,0 +1,148 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Scaling Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* layout: left canvas of nested layers, right readouts; log-log chart below */
+:root{--bg:#f6f4f9;--fg:#1d1a26;--mute:#6b6678;--card:#ffffff;--line:#dcd7e6;--mem:#8a6fd1;--skin:#e0457b;--skel:#1d1a26;--void:#e58a1f;--acc:#2a7bd6;
+--font-body:'Inter',system-ui,sans-serif;--font-head:'Space Grotesk','Inter',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f0c18;--fg:#ece8f6;--mute:#9a93ad;--card:#181326;--line:#2c2540;--mem:#a58cf0;--skin:#ff5c97;--skel:#ece8f6;--void:#ffa940;--acc:#5aa5ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f0c18;--fg:#ece8f6;--mute:#9a93ad;--card:#181326;--line:#2c2540;--mem:#a58cf0;--skin:#ff5c97;--skel:#ece8f6;--void:#ffa940;--acc:#5aa5ff;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.5;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1020px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-family:var(--font-head);font-size:26px;margin:0;text-wrap:balance}
+.sub{color:var(--mute);margin:2px 0 0;max-width:62ch}
+.ctl{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.ctl label{font-family:var(--font-head);font-weight:500}
+.ctl input[type=range]{flex:1;min-width:160px;accent-color:var(--acc)}
+.big{font-family:var(--font-head);font-size:22px;font-variant-numeric:tabular-nums;min-width:4.5ch;text-align:right}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.panel h2{font-family:var(--font-head);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+canvas,svg{display:block;width:100%;height:auto}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12.5px;color:var(--mute)}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13px}
+th,td{text-align:right;padding:5px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{color:var(--mute);font-weight:500;font-size:12px}
+tr.sec td{font-family:var(--font-head);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding-top:12px;border-bottom:none}
+.k{color:var(--mute);font-size:12px}
+.note{color:var(--mute);font-size:12.5px;margin:8px 0 0;max-width:80ch}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;border:1px solid var(--line);font-size:11px;color:var(--mute);margin-left:6px}
+</style>
+<div class="wrap">
+ <div>
+  <h1>Scaling Lab</h1>
+  <p class="sub">Grow the construction and watch which quantities grow with it. Lengths go as s, areas as s², volumes as s³, so surface-to-volume falls as 1/s while the proportions of the layers stay fixed.</p>
+ </div>
+ <div class="ctl">
+  <label for="s">Side length s</label>
+  <input id="s" type="range" min="0.2" max="3" step="0.01" value="1">
+  <span class="big" id="sv">1.00</span>
+ </div>
+ <div class="grid">
+  <div class="panel">
+   <h2>Layers, 2D slice (Reuleaux triangle)</h2>
+   <canvas id="cv" width="560" height="520"></canvas>
+   <div class="leg"><span><i style="background:var(--mem)"></i>membrane: union of the balls</span><span><i style="background:var(--skin)"></i>skin: intersection</span><span><i style="background:var(--skel)"></i>skeleton: flat triangle</span><span><i style="border:1.5px dashed var(--void);background:none"></i>ABC void</span></div>
+   <p class="note">The picture is the 2D analogue. The table at right gives the 3D four-ball body, which is the one the gaps were declared on.</p>
+  </div>
+  <div class="panel">
+   <h2>Four-ball body at this size <span class="pill">3D, computed</span></h2>
+   <div class="tw"><table id="tb"></table></div>
+  </div>
+ </div>
+ <div class="panel">
+  <h2>How each quantity grows <span class="pill">log-log, 3D body</span></h2>
+  <svg id="ch" viewBox="0 0 900 340" role="img" aria-label="Log-log plot of surface, volume and surface-to-volume against side length"></svg>
+  <p class="note">Straight lines on a log-log plot: slope 2 for the surface, slope 3 for the volume, slope −1 for their ratio. The marked points follow the slider. Nothing here claims what any layer is physically; it only shows how the same geometry behaves if a quantity is tied to length, surface or volume.</p>
+ </div>
+</div>
+<script>
+const R3=Math.sqrt(3);
+// 3D coefficients (s=1): computed or derived in the project, Monte Carlo for the surfaces
+const C={SU:25.902,SB:2.9785,SF:1.7321,VU:11.166,VB:0.42216,VF:0.11785};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const s_in=document.getElementById('s'),sv=document.getElementById('sv');
+function fmt(x){if(x===0)return'0';const a=Math.abs(x);if(a>=1000||a<0.01)return x.toExponential(2);return a>=100?x.toFixed(1):a>=10?x.toFixed(2):x.toFixed(3)}
+function table(s){
+ const t=document.getElementById('tb');
+ const row=(n,k,coef,p,unit)=>`<tr><td>${n}</td><td>${coef}</td><td>${fmt(k*Math.pow(s,p))}</td></tr>`;
+ const f=(a,b)=>`${fmt(a*s)}`;
+ t.innerHTML=
+ `<tr><th></th><th>at s = 1</th><th>at s = ${s.toFixed(2)}</th></tr>
+ <tr class="sec"><td colspan="3">Lengths (∝ s), face direction</td></tr>
+ <tr><td>Gap 1: membrane edge → skin</td><td>0.6330</td><td>${fmt(0.6330*s)}</td></tr>
+ <tr><td>Gap 2: ABC void, edge | points</td><td>0.2887 | 0.5774</td><td>${fmt(0.2887*s)} | ${fmt(0.5774*s)}</td></tr>
+ <tr><td>Gap 3: skin → skeleton</td><td>0.1835</td><td>${fmt(0.1835*s)}</td></tr>
+ <tr class="sec"><td colspan="3">Surfaces (∝ s²)</td></tr>
+ <tr><td>Union of the balls</td><td>${C.SU}</td><td>${fmt(C.SU*s*s)}</td></tr>
+ <tr><td>Four-ball body (skin)</td><td>${C.SB}</td><td>${fmt(C.SB*s*s)}</td></tr>
+ <tr><td>Skeleton (flat tetrahedron)</td><td>${C.SF}</td><td>${fmt(C.SF*s*s)}</td></tr>
+ <tr class="sec"><td colspan="3">Volumes (∝ s³)</td></tr>
+ <tr><td>Gap 1 shell</td><td>${(C.VU-C.VB).toFixed(3)}</td><td>${fmt((C.VU-C.VB)*s**3)}</td></tr>
+ <tr><td>Four-ball body</td><td>${C.VB}</td><td>${fmt(C.VB*s**3)}</td></tr>
+ <tr><td>Gap 3 shell</td><td>${(C.VB-C.VF).toFixed(4)}</td><td>${fmt((C.VB-C.VF)*s**3)}</td></tr>
+ <tr><td>Skeleton</td><td>${C.VF}</td><td>${fmt(C.VF*s**3)}</td></tr>
+ <tr class="sec"><td colspan="3">What does and doesn't change</td></tr>
+ <tr><td>Surface ÷ volume, four-ball body</td><td>${(C.SB/C.VB).toFixed(2)}</td><td>${fmt(C.SB/C.VB/s)}</td></tr>
+ <tr><td>Gap 3 shell as share of the body</td><td>72.1%</td><td>72.1%</td></tr>
+ <tr><td>Body as share of the union</td><td>3.8%</td><td>3.8%</td></tr>`;
+}
+function draw(s){
+ const cv=document.getElementById('cv'),g=cv.getContext('2d'),W=cv.width,H=cv.height;
+ g.clearRect(0,0,W,H);
+ const P=W/9.8,cx=W/2,cy=H/2+10; // fixed pixels per unit so growth is visible; s max 3 fits
+ const rr=s/R3;                         // centroid to vertex
+ const V=[0,1,2].map(i=>{const a=-Math.PI/2+i*2*Math.PI/3;return[cx+P*rr*Math.cos(a),cy+P*rr*Math.sin(a)]});
+ const disc=(v)=>{g.beginPath();g.arc(v[0],v[1],P*s,0,2*Math.PI)};
+ // membrane = union
+ g.globalAlpha=.22;g.fillStyle=css('--mem');V.forEach(v=>{disc(v);g.fill()});
+ g.globalAlpha=.9;g.strokeStyle=css('--mem');g.lineWidth=1.2;V.forEach(v=>{disc(v);g.stroke()});
+ // skin = intersection
+ g.save();g.globalAlpha=1;
+ disc(V[0]);g.clip();disc(V[1]);g.clip();disc(V[2]);g.clip();
+ g.globalAlpha=.55;g.fillStyle=css('--skin');g.fillRect(0,0,W,H);g.restore();
+ // skin outline
+ g.save();disc(V[0]);g.clip();disc(V[1]);g.clip();disc(V[2]);g.clip();
+ g.globalAlpha=1;g.strokeStyle=css('--skin');g.lineWidth=2;V.forEach(v=>{disc(v);g.stroke()});g.restore();
+ // skeleton triangle
+ g.globalAlpha=.9;g.beginPath();g.moveTo(...V[0]);g.lineTo(...V[1]);g.lineTo(...V[2]);g.closePath();
+ g.fillStyle=css('--skel');g.globalAlpha=.16;g.fill();g.globalAlpha=1;g.strokeStyle=css('--skel');g.lineWidth=1.6;g.stroke();
+ // ABC void: inscribed disc radius s/(2√3)
+ g.setLineDash([5,4]);g.strokeStyle=css('--void');g.lineWidth=1.8;g.beginPath();g.arc(cx,cy,P*s/(2*R3),0,2*Math.PI);g.stroke();g.setLineDash([]);
+ g.fillStyle=css('--fg');g.font='13px Inter,system-ui,sans-serif';
+ ['A','B','C'].forEach((L,i)=>{g.beginPath();g.arc(V[i][0],V[i][1],3.5,0,2*Math.PI);g.fill();
+  const dx=V[i][0]-cx,dy=V[i][1]-cy,d=Math.hypot(dx,dy);g.fillText(L,V[i][0]+dx/d*10-4,V[i][1]+dy/d*10+4)});
+}
+function chart(s){
+ const svg=document.getElementById('ch'),W=900,H=340,L=60,Rm=130,T=14,B=38,pw=W-L-Rm,ph=H-T-B;
+ const x0=Math.log10(0.1),x1=Math.log10(10),y0=-3,y1=3;
+ const X=v=>L+(Math.log10(v)-x0)/(x1-x0)*pw,Y=v=>T+(1-(Math.log10(v)-y0)/(y1-y0))*ph;
+ const tx=css('--mute'),ln=css('--line');
+ let o='';
+ for(let e=-3;e<=3;e++){const y=Y(Math.pow(10,e));o+=`<line x1="${L}" x2="${L+pw}" y1="${y}" y2="${y}" stroke="${ln}"/><text x="${L-8}" y="${y+4}" text-anchor="end" fill="${tx}" font-size="11">10${e<0?'⁻':''}${['⁰','¹','²','³'][Math.abs(e)]}</text>`}
+ [0.1,0.2,0.5,1,2,5,10].forEach(v=>{const x=X(v);o+=`<line x1="${x}" x2="${x}" y1="${T}" y2="${T+ph}" stroke="${ln}"/><text x="${x}" y="${T+ph+18}" text-anchor="middle" fill="${tx}" font-size="11">${v}</text>`});
+ o+=`<text x="${L+pw/2}" y="${H-4}" text-anchor="middle" fill="${tx}" font-size="12">side length s</text>`;
+ const series=[['Surface  S ∝ s²',v=>C.SB*v*v,css('--skin')],['Volume  V ∝ s³',v=>C.VB*v**3,css('--mem')],['S ÷ V  ∝ 1/s',v=>C.SB/C.VB/v,css('--void')]];
+ series.forEach(([n,f,c])=>{
+  const pts=[];for(let i=0;i<=60;i++){const v=Math.pow(10,x0+(x1-x0)*i/60);const y=f(v);if(Math.log10(y)>=y0&&Math.log10(y)<=y1)pts.push(`${X(v).toFixed(1)},${Y(y).toFixed(1)}`)}
+  o+=`<polyline fill="none" stroke="${c}" stroke-width="2.4" points="${pts.join(' ')}"/>`;
+  const yv=f(s);if(Math.log10(yv)>=y0&&Math.log10(yv)<=y1)o+=`<circle cx="${X(s)}" cy="${Y(yv)}" r="5.5" fill="${c}" stroke="${css('--bg')}" stroke-width="2"/>`;
+  const ye=f(10);const yl=Math.min(Math.max(Math.log10(f(10)),y0+.2),y1-.2);
+  o+=`<text x="${L+pw+8}" y="${Y(Math.pow(10,yl))+4}" fill="${c}" font-size="12">${n}</text>`;
+ });
+ o+=`<line x1="${X(s)}" x2="${X(s)}" y1="${T}" y2="${T+ph}" stroke="${css('--acc')}" stroke-dasharray="3 3"/>`;
+ svg.innerHTML=o;
+}
+function upd(){const s=parseFloat(s_in.value);sv.textContent=s.toFixed(2);draw(s);table(s);chart(s)}
+s_in.addEventListener('input',upd);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',upd);
+new MutationObserver(upd).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+upd();
+</script>
+
+</body></html>

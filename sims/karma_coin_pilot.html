@@ -1,0 +1,342 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Karma Coin Pilot</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout concept: a lab bench. Two identical towns run side by side; the network on the left, the verdict and two charts below, the dials last. */
+:root{--bg:#f3f5f7;--panel:#ffffff;--ink:#18212b;--mute:#566472;--rule:#d5dce2;--accent:#0b7f77;
+ --s1:#2a78d6;--s2:#eb6834;--n0:#dfe8f1;--n1:#184f95;--edge:rgba(24,33,43,.10);--flash:#0b7f77;--fake:#c2410c;
+ --ok:#1f7a4d;--cond:#8f6200;--chip:#e8edf1;--chip-on:#18212b;--chip-on-ink:#f3f5f7;--ana:#7a4fa0;--cmp:#0b7f77;
+ --f-sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--f-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1219;--panel:#121b25;--ink:#e4eaf0;--mute:#92a1b0;--rule:#243241;--accent:#3dd6c6;
+ --s1:#3987e5;--s2:#d95926;--n0:#26333f;--n1:#7db3f2;--edge:rgba(228,234,240,.09);--flash:#3dd6c6;--fake:#ff9a6b;
+ --ok:#5ad39b;--cond:#e0b04a;--chip:#1b2836;--chip-on:#e4eaf0;--chip-on-ink:#0c1219;--ana:#b99af0;--cmp:#3dd6c6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1219;--panel:#121b25;--ink:#e4eaf0;--mute:#92a1b0;--rule:#243241;--accent:#3dd6c6;
+ --s1:#3987e5;--s2:#d95926;--n0:#26333f;--n1:#7db3f2;--edge:rgba(228,234,240,.09);--flash:#3dd6c6;--fake:#ff9a6b;
+ --ok:#5ad39b;--cond:#e0b04a;--chip:#1b2836;--chip-on:#e4eaf0;--chip-on-ink:#0c1219;--ana:#b99af0;--cmp:#3dd6c6;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-sans);padding-block:20px 44px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font:600 28px/1.15 var(--f-sans);margin:0 0 4px;letter-spacing:-.01em;text-wrap:balance}
+.lede{margin:0;color:var(--mute);max-width:70ch}
+h2{font:600 12px/1.2 var(--f-sans);letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+h3{font:600 15px/1.3 var(--f-sans);margin:0 0 2px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px;min-width:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button.chip{font:500 13px var(--f-mono);background:var(--chip);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:6px 12px;cursor:pointer;min-height:36px}
+button.chip[aria-pressed=true]{background:var(--chip-on);color:var(--chip-on-ink);border-color:var(--chip-on)}
+button.chip:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.spacer{flex:1}
+.clock{font:500 13px var(--f-mono);color:var(--mute)}
+.top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px}
+@media (max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+.netwrap{position:relative;width:100%;aspect-ratio:1/1;max-height:520px}
+canvas#net{position:absolute;inset:0;width:100%;height:100%;display:block}
+.netlegend{display:flex;flex-wrap:wrap;gap:6px 14px;font:11.5px var(--f-mono);color:var(--mute);margin-top:8px;align-items:center}
+.ramp{display:inline-block;width:70px;height:8px;border-radius:2px;background:linear-gradient(90deg,var(--n0),var(--n1));vertical-align:middle}
+.verdict{display:flex;flex-direction:column;gap:12px}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{border:1px solid var(--rule);border-radius:6px;padding:10px 12px}
+.stat .l{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.stat .v{font:600 30px/1.1 var(--f-sans);margin-top:2px;font-variant-numeric:tabular-nums}
+.stat .s{font:12px var(--f-mono);color:var(--mute)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.says{margin:0;max-width:62ch}
+.charts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:820px){.charts{grid-template-columns:minmax(0,1fr)}}
+.chart{position:relative}
+.chart svg{width:100%;height:auto;display:block;touch-action:none}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;margin:4px 0 6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:6px 8px;font:12px/1.4 var(--f-mono);box-shadow:0 2px 8px rgba(0,0,0,.18);white-space:nowrap;z-index:3}
+.ax{fill:var(--mute);font:11px var(--f-mono)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.ctl{display:grid;gap:2px;margin-bottom:12px}
+.ctl .lab{font-weight:500;display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.ctl output{font:13px var(--f-mono);color:var(--accent)}
+.ctl p{margin:0;color:var(--mute);font-size:12.5px}
+input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0}
+ul.notes{list-style:none;padding:0;margin:0;display:grid;gap:9px}
+ul.notes li{max-width:80ch}
+.tag{font:500 11px var(--f-mono);margin-right:6px;white-space:nowrap}
+.t-assumed{color:var(--cond)}.t-computed{color:var(--cmp)}.t-cited{color:var(--mute)}.t-speculative{color:var(--ana)}.t-open{color:var(--mute)}
+details{margin-top:10px}summary{cursor:pointer;color:var(--accent);font-size:13px}
+table{border-collapse:collapse;width:100%;font:12.5px var(--f-mono)}
+th{font:500 11px var(--f-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);text-align:right;padding:4px 8px 6px}
+th:first-child,td:first-child{text-align:left}
+td{padding:3px 8px;border-top:1px solid var(--rule);text-align:right}
+.tbl{overflow-x:auto;max-height:260px;overflow-y:auto}
+a{color:var(--accent)}
+</style>
+
+<div class="wrap">
+ <header>
+  <h1>Karma Coin Pilot</h1>
+  <p class="lede">Two identical towns, same people, same network, same random events. One gets the coin and the other doesn't. At the sunset month the coin is withdrawn. The question is whether the helping carries on.</p>
+ </header>
+
+ <div class="card bar" role="group" aria-label="Playback">
+  <button class="chip" id="play" type="button">Play</button>
+  <button class="chip" id="restart" type="button">Replay from day 1</button>
+  <button class="chip" id="end" type="button">Skip to the end</button>
+  <button class="chip" id="newtown" type="button">New random town</button>
+  <span class="spacer"></span>
+  <button class="chip" data-speed="6" type="button" aria-pressed="false">Slow</button>
+  <button class="chip" data-speed="20" type="button" aria-pressed="true">Normal</button>
+  <button class="chip" data-speed="60" type="button" aria-pressed="false">Fast</button>
+  <span class="clock" id="clock"></span>
+ </div>
+
+ <div class="top">
+  <section class="card" aria-label="Town view">
+   <div class="bar" style="margin-bottom:8px"><h2 style="margin:0">Town view</h2><span class="spacer"></span>
+    <button class="chip" data-view="A" type="button" aria-pressed="true">With coin</button>
+    <button class="chip" data-view="B" type="button" aria-pressed="false">Control</button></div>
+   <div class="netwrap"><canvas id="net" role="img" aria-label="Network of people in the town, coloured by how settled the helping habit is"></canvas></div>
+   <div class="netlegend"><span>habit <span class="ramp"></span> settled</span><span style="color:var(--flash)">━ help today</span><span style="color:var(--fake)">┅ coin swapped between gamers</span></div>
+  </section>
+  <section class="card verdict" aria-label="Verdict">
+   <h2>So far</h2>
+   <div class="big">
+    <div class="stat"><div class="l"><span class="dot" style="background:var(--s1)"></span>Town with coin</div><div class="v" id="vA">0%</div><div class="s">in the helping habit</div></div>
+    <div class="stat"><div class="l"><span class="dot" style="background:var(--s2)"></span>Control town</div><div class="v" id="vB">0%</div><div class="s">in the helping habit</div></div>
+   </div>
+   <p class="says" id="says"></p>
+   <p class="says" id="tally" style="color:var(--mute);font-size:13.5px"></p>
+   <p class="says" id="coins" style="color:var(--mute);font:12.5px var(--f-mono)"></p>
+  </section>
+ </div>
+
+ <section class="card" aria-label="Charts">
+  <div class="legend" aria-label="Legend"><span><i style="background:var(--s1)"></i>Town with coin</span><span><i style="background:var(--s2)"></i>Control town</span><span style="color:var(--mute)">Shaded band: coin in use. Hover a chart for the numbers.</span></div>
+  <div class="charts">
+   <div class="chart" id="c1"></div>
+   <div class="chart" id="c2"></div>
+  </div>
+  <details><summary>Show the numbers as a table</summary><div class="tbl"><table id="tbl"><thead><tr><th>Month</th><th>Coin: in habit %</th><th>Control: in habit %</th><th>Coin: unmet %</th><th>Control: unmet %</th></tr></thead><tbody></tbody></table></div></details>
+ </section>
+
+ <div class="cols">
+  <section class="card" aria-label="The coin">
+   <h2>The coin</h2>
+   <div class="ctl"><div class="lab"><label for="nudge">Pull of a coin</label><output id="o-nudge"></output></div><input id="nudge" type="range" min="0" max="0.30" step="0.01" value="0.15"><p>How much more willing someone is to help while they hold a coin that is about to expire. Zero means a coin does nothing.</p></div>
+   <div class="ctl"><div class="lab"><label for="sunset">Withdrawn after month</label><output id="o-sunset"></output></div><input id="sunset" type="range" min="0" max="18" step="1" value="6"><p>0 means the coin is never withdrawn.</p></div>
+   <div class="ctl"><div class="lab"><label for="allot">Coins per person each month</label><output id="o-allot"></output></div><input id="allot" type="range" min="1" max="10" step="1" value="5"><p>Everything expires at month end and goes back to the reserve.</p></div>
+   <div class="ctl"><div class="lab"><label for="topups">Top-ups from the reserve</label><output id="o-topups"></output></div><input id="topups" type="range" min="0" max="5" step="1" value="2"><p>Extra coins a person can draw in a month if they run out.</p></div>
+   <div class="ctl" style="margin-bottom:0"><div class="lab"><label for="gamers">Coin swappers</label><output id="o-gamers"></output></div><input id="gamers" type="range" min="0" max="30" step="1" value="0"><p>People who pass coins back and forth with a partner and skip the real help.</p></div>
+  </section>
+  <section class="card" aria-label="The town">
+   <h2>The town</h2>
+   <div class="ctl"><div class="lab"><label for="N">People</label><output id="o-N"></output></div><input id="N" type="range" min="40" max="300" step="10" value="120"><p>Each person knows about six others, mostly nearby.</p></div>
+   <div class="ctl"><div class="lab"><label for="base">Baseline willingness to help</label><output id="o-base"></output></div><input id="base" type="range" min="0.10" max="0.45" step="0.01" value="0.25"><p>Chance a person says yes when asked, before any habit or coin.</p></div>
+   <div class="ctl"><div class="lab"><label for="needs">Needs per person per day</label><output id="o-needs"></output></div><input id="needs" type="range" min="0.05" max="0.40" step="0.01" value="0.20"><p>Each need goes to up to three people nearby, one after another.</p></div>
+  </section>
+  <section class="card" aria-label="The habit">
+   <h2>The habit</h2>
+   <div class="ctl"><div class="lab"><label for="tip">Tipping point</label><output id="o-tip"></output></div><input id="tip" type="range" min="0.30" max="0.45" step="0.005" value="0.36"><p>A person settles into the habit when the people around them say yes more often than this. Higher means a harder town to change.</p></div>
+   <div class="ctl"><div class="lab"><label for="normPow">Strength of the habit</label><output id="o-normPow"></output></div><input id="normPow" type="range" min="0" max="0.40" step="0.01" value="0.25"><p>How much extra willingness a settled habit adds.</p></div>
+   <div class="ctl" style="margin-bottom:0"><div class="lab"><label for="speed">How fast habits shift</label><output id="o-speed"></output></div><input id="speed" type="range" min="0.01" max="0.10" step="0.005" value="0.04"><p>Share of the gap closed each day. Smaller is slower.</p></div>
+  </section>
+ </div>
+
+ <section class="card" aria-label="Assumptions">
+  <h2>What this model assumes, and what it can tell you</h2>
+  <ul class="notes">
+   <li><span class="tag t-computed">[computed]</span>Coins are conserved. The reserve plus all coins held is the same number every day, in both towns. Expired coins return to the reserve and top-ups come out of it.</li>
+   <li><span class="tag t-computed">[computed]</span>The two towns share people, network and random events, so any gap between them comes from the coin alone.</li>
+   <li><span class="tag t-assumed">[assumed]</span>How people behave. A person says yes with chance baseline + strength × habit, plus the coin's pull if they hold a coin (or can top up). The pull grows through the month as expiry nears. The habit moves toward settled when nearby people say yes more often than the tipping point, and away when they say yes less often. These rules are my guess at how a norm forms. Nothing here is measured.</li>
+   <li><span class="tag t-cited">[cited]</span>The idea that norms can tip once enough people adopt them is well studied. I recall a 2018 experiment by Centola and colleagues putting the tipping share near a quarter of a group, which I haven't checked.</li>
+   <li><span class="tag t-assumed">[assumed]</span>The coin carries no status and unlocks nothing. Coin swappers therefore gain nothing, and they only distort the tally (see the note under the verdict).</li>
+   <li><span class="tag t-open">[open]</span>What it can tell you is how your rules interact under these assumptions: how long the coin has to run, how strong it has to be, and what happens if a few people play it. It can't tell you whether real people behave this way. The tipping point and the strength of the habit are the biggest unknowns, and a small real pilot with a simple tally of help given each month is how you would find out.</li>
+  </ul>
+ </section>
+</div>
+
+<script>
+// ---- Karma coin community model: twin communities, shared random numbers ----
+function h32(a,b,c,d){let x=(a|0)^Math.imul((b|0)+0x7f4a7c15,0x9E3779B1);x=Math.imul(x^(x>>>15),0x85EBCA6B)^(c|0);
+  x=Math.imul(x^(x>>>13),0xC2B2AE35)^Math.imul((d|0)+0x165667B1,0x27D4EB2F);x^=x>>>16;x=Math.imul(x,0x2C1B3C6D);x^=x>>>12;x=Math.imul(x,0x297A2D39);x^=x>>>15;return (x>>>0)/4294967296;}
+function gauss(seed,i,k){let s=0;for(let j=0;j<6;j++)s+=h32(seed,i,k,j+11);return (s-3)/Math.sqrt(0.5);}
+const DEF={N:120,nudge:0.15,allot:5,topups:2,sunset:6,months:18,baseMean:0.25,tip:0.36,normPow:0.25,speed:0.04,q:0.20,gamers:0,seed:7};
+// shared structure: network, base willingness, gamer pairs
+function buildWorld(P){
+  const N=P.N,adj=Array.from({length:N},()=>[]),has=new Set();
+  const add=(a,b)=>{if(a===b)return false;const k=a<b?a*N+b:b*N+a;if(has.has(k))return false;has.add(k);adj[a].push(b);adj[b].push(a);return true;};
+  for(let i=0;i<N;i++)for(let d=1;d<=3;d++){const j=(i+d)%N;
+    if(h32(P.seed,i,d,901)<0.1){let t=0,k;do{k=Math.floor(h32(P.seed,i,d,902+t)*N);t++;}while((k===i||has.has(i<k?i*N+k:k*N+i))&&t<20);add(i,k);}
+    else add(i,j);}
+  const base=[],ord=[];
+  for(let i=0;i<N;i++){base.push(Math.max(0.02,Math.min(0.85,P.baseMean+0.12*gauss(P.seed,i,5))));ord.push([h32(P.seed,i,6,0),i]);}
+  ord.sort((a,b)=>a[0]-b[0]);
+  const partner=new Array(N).fill(-1),ng=Math.floor(P.gamers/100*N/2)*2;
+  for(let k=0;k+1<ng;k+=2){partner[ord[k][1]]=ord[k+1][1];partner[ord[k+1][1]]=ord[k][1];}
+  return {N,adj,base,partner};
+}
+function newCommunity(P,W,coinOn){
+  const N=W.N,T=Math.round(N*P.allot*1.5);
+  return {P,W,coinOn,day:0,coins:new Array(N).fill(0),norm:new Array(N).fill(0),acc_:W.base.slice(),topUsed:new Array(N).fill(0),
+    reserve:T,total:T,months:[],acc:null,gotHelp:new Uint8Array(N),flash:[]};
+}
+function resetAcc(c){c.acc={acts:0,fake:0,needs:0,unmet:0};c.gotHelp.fill(0);}
+function coinActive(c,month){return c.coinOn&&(c.P.sunset===0||month<c.P.sunset);}
+function stepDay(c){
+  const P=c.P,W=c.W,N=W.N,day=c.day,month=Math.floor(day/30),dim=day%30,active=coinActive(c,month),seed=P.seed;
+  if(dim===0){
+    for(let i=0;i<N;i++){c.reserve+=c.coins[i];c.coins[i]=0;c.topUsed[i]=0;}
+    if(active)for(let i=0;i<N;i++){const t=Math.min(P.allot,c.reserve);c.coins[i]=t;c.reserve-=t;}
+    resetAcc(c);}
+  c.flash=[];
+  const urg=0.5+0.5*dim/29;
+  const prob=j=>{let p=W.base[j]+P.normPow*c.norm[j];
+    if(active&&W.partner[j]<0&&(c.coins[j]>0||(c.topUsed[j]<P.topups&&c.reserve>0)))p+=P.nudge*urg;
+    return Math.max(0,Math.min(0.95,p));};
+  for(let i=0;i<N;i++){
+    if(h32(seed,day,i,0)>=P.q)continue;
+    c.acc.needs++;const deg=W.adj[i].length;
+    const asks=[];let guard=0;
+    while(asks.length<Math.min(3,deg)&&guard<12){const k=W.adj[i][Math.floor(h32(seed,day,i,1+guard)*deg)];if(asks.indexOf(k)<0)asks.push(k);guard++;}
+    let helper=-1;
+    for(let a=0;a<asks.length;a++){const j=asks[a];
+      if(h32(seed,day,i,20+a)<prob(j)){helper=j;c.acc_[j]+=0.1*(1-c.acc_[j]);break;}
+      c.acc_[j]-=0.1*c.acc_[j];}
+    if(helper<0){c.acc.unmet++;continue;}
+    const j=helper;
+    if(active){if(c.coins[j]===0&&c.topUsed[j]<P.topups&&c.reserve>0){c.coins[j]=1;c.reserve--;c.topUsed[j]++;}
+      if(c.coins[j]>0){c.coins[j]--;c.coins[i]++;}}
+    c.acc.acts++;c.gotHelp[i]=1;
+    c.flash.push([j,i]);}
+  if(active){for(let j=0;j<N;j++){const k=W.partner[j];if(k<j)continue;if(k<0)continue;
+      if(h32(seed,day,j,7)<0.4){if(c.coins[j]>0){c.coins[j]--;c.coins[k]++;c.acc.fake++;c.flash.push([j,k]);}
+        else if(c.coins[k]>0){c.coins[k]--;c.coins[j]++;c.acc.fake++;c.flash.push([k,j]);}}}}
+  for(let j=0;j<N;j++){const nb=W.adj[j];let r=0;for(const n of nb)r+=c.acc_[n];r/=nb.length;
+    const tgt=1/(1+Math.exp(-(r-P.tip)/0.06));c.norm[j]+=P.speed*(tgt-c.norm[j]);}
+  if(dim===29){let held=0,hs=0,cov=0,hab=0;for(let i=0;i<N;i++){held+=c.coins[i];hs+=c.norm[i];hab+=c.norm[i]>0.5?1:0;cov+=c.gotHelp[i];}
+    const a=c.acc,d=N*30;
+    c.months.push({m:month+1,active,real:a.acts/d*100,rec:(a.acts+a.fake)/d*100,unmet:a.needs?a.unmet/a.needs*100:0,cov:cov/N*100,habit:hs/N,inHabit:hab/N*100,held,reserve:c.reserve});}
+  c.day++;
+}
+
+(function(){
+const $=id=>document.getElementById(id);
+const IDS=['nudge','sunset','allot','topups','gamers','N','base','needs','tip','normPow','speed'];
+const FMT={nudge:v=>(+v).toFixed(2),sunset:v=>+v===0?'never':'month '+v,allot:v=>v,topups:v=>v,gamers:v=>v+'%',N:v=>v,base:v=>(+v).toFixed(2),needs:v=>(+v).toFixed(2),tip:v=>(+v).toFixed(3),normPow:v=>(+v).toFixed(2),speed:v=>(+v).toFixed(3)};
+let seedN=7,view='A',playing=true,dps=20,A=null,B=null,P=null,pending=0,flashes=[],lastT=0,accum=0;
+function readP(){return {N:+$('N').value,nudge:+$('nudge').value,allot:+$('allot').value,topups:+$('topups').value,sunset:+$('sunset').value,months:18,
+  baseMean:+$('base').value,tip:+$('tip').value,normPow:+$('normPow').value,speed:+$('speed').value,q:+$('needs').value,gamers:+$('gamers').value,seed:seedN};}
+function labels(){IDS.forEach(id=>$('o-'+id).textContent=FMT[id]($(id).value));}
+function restart(){P=readP();const W=buildWorld(P);A=newCommunity(P,W,true);B=newCommunity(P,W,false);
+  // sunset can never exceed the run length
+  buildLayout(W);drawEdges();flashes=[];render(true);}
+function fastRun(){while(A.day<P.months*30){stepDay(A);stepDay(B);}playing=false;$('play').textContent='Play';flashes=[];render(true);}
+IDS.forEach(id=>$(id).addEventListener('input',()=>{labels();restart();fastRun();}));
+$('restart').addEventListener('click',()=>{playing=true;$('play').textContent='Pause';restart();lastT=0;accum=0;requestAnimationFrame(loop);});
+$('newtown').addEventListener('click',()=>{seedN=1+Math.floor(Math.random()*9999);restart();fastRun();});
+$('play').addEventListener('click',()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';if(playing){lastT=0;requestAnimationFrame(loop);}});
+$('end').addEventListener('click',()=>{fastRun();});
+document.querySelectorAll('[data-speed]').forEach(b=>b.addEventListener('click',()=>{dps=+b.dataset.speed;document.querySelectorAll('[data-speed]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));}));
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.view;document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render(false);}));
+
+// ---- network view
+const cv=$('net'),ctx=cv.getContext('2d'),edgeC=document.createElement('canvas');let pos=[],R0=1;
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function buildLayout(W){pos=[];for(let i=0;i<W.N;i++){const a=i/W.N*2*Math.PI-Math.PI/2;pos.push([Math.cos(a),Math.sin(a)]);}}
+function sizeNet(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),w=Math.max(260,Math.round(r.width*d)),h=Math.max(260,Math.round(r.height*d));
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;edgeC.width=w;edgeC.height=h;drawEdges();}return d;}
+function xy(i){const R=Math.min(cv.width,cv.height)*0.44;return [cv.width/2+pos[i][0]*R,cv.height/2+pos[i][1]*R];}
+function drawEdges(){if(!A)return;sizeNetOnly();const g=edgeC.getContext('2d');g.clearRect(0,0,edgeC.width,edgeC.height);g.strokeStyle=css('--edge');g.lineWidth=1;
+  const W=A.W;for(let i=0;i<W.N;i++)for(const j of W.adj[i]){if(j<i)continue;const a=xy(i),b=xy(j);g.beginPath();g.moveTo(a[0],a[1]);
+    const mx=cv.width/2+(a[0]+b[0]-cv.width)/2*0.55,my=cv.height/2+(a[1]+b[1]-cv.height)/2*0.55;g.quadraticCurveTo(mx,my,b[0],b[1]);g.stroke();}}
+function sizeNetOnly(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),w=Math.max(260,Math.round(r.width*d)),h=Math.max(260,Math.round(r.height*d));
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}if(edgeC.width!==w||edgeC.height!==h){edgeC.width=w;edgeC.height=h;}}
+function mixc(a,b,t){const pa=a.match(/\w\w/g).map(x=>parseInt(x,16)),pb=b.match(/\w\w/g).map(x=>parseInt(x,16));return 'rgb('+pa.map((v,i)=>Math.round(v+(pb[i]-v)*t)).join(',')+')';}
+function hex(c){c=c.trim();if(c[0]==='#'){return c.length===4?'#'+c[1]+c[1]+c[2]+c[2]+c[3]+c[3]:c;}return '#888888';}
+function drawNet(){sizeNetOnly();const C=view==='A'?A:B;ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(edgeC,0,0);
+  const n0=hex(css('--n0')).slice(1),n1=hex(css('--n1')).slice(1),W=C.W,r=Math.max(3,Math.min(cv.width,cv.height)/(W.N>150?95:70));
+  // flashes of today's help
+  const fl=view==='A'?flashes[0]:flashes[1];
+  if(fl){ctx.lineWidth=Math.max(1.5,cv.width/450);
+    for(const f of fl){const a=xy(f[0]),b=xy(f[1]);ctx.strokeStyle=f[2]?css('--fake'):css('--flash');ctx.setLineDash(f[2]?[5,4]:[]);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}ctx.setLineDash([]);}
+  for(let i=0;i<W.N;i++){const p=xy(i);ctx.fillStyle=mixc(n0,n1,Math.max(0,Math.min(1,C.norm[i])));
+    ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.fill();
+    if(W.partner[i]>=0&&C.coinOn){ctx.strokeStyle=css('--fake');ctx.lineWidth=1.5;ctx.stroke();}
+    else if(C.coinOn&&C.coins[i]>0&&coinNow(C)){ctx.strokeStyle=css('--ink');ctx.lineWidth=1;ctx.globalAlpha=.55;ctx.stroke();ctx.globalAlpha=1;}}}
+function coinNow(C){const m=Math.floor(Math.max(0,C.day-1)/30);return C.coinOn&&(C.P.sunset===0||m<C.P.sunset);}
+
+// ---- charts
+function chart(el,title,key,unit,better){
+  const W0=Math.max(300,Math.round(el.clientWidth||560)),H0=W0<420?250:270,m={l:36,r:W0<420?50:64,t:14,b:30},iw=W0-m.l-m.r,ih=H0-m.t-m.b,M=P.months;
+  const a=A.months,b=B.months,n=a.length;
+  const vals=a.concat(b).map(d=>d[key]);const ymax=key==='inHabit'?100:([20,40,60,80,100].find(v=>v>=Math.max(...vals))||100);
+  const X=mo=>m.l+(mo-1)/(M-1)*iw,Y=v=>m.t+ih-(v/ymax)*ih;
+  let s=`<svg viewBox="0 0 ${W0} ${H0}" role="img" aria-label="${title}">`;
+  s+=`<text class="ax" x="${m.l}" y="10" style="font-weight:500">${title}</text>`;
+  const ticks=key==='inHabit'?[0,25,50,75,100]:[0,ymax/4,ymax/2,ymax*3/4,ymax];
+  for(const t of ticks){s+=`<line x1="${m.l}" x2="${W0-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule)" stroke-width="1"/><text class="ax" x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${t}</text>`;}
+  for(let mo=1;mo<=M;mo+=(M>=18?3:1)){s+=`<text class="ax" x="${X(mo)}" y="${H0-10}" text-anchor="middle">${mo}</text>`;}
+  s+=`<text class="ax" x="${m.l+iw/2}" y="${H0-0}" text-anchor="middle" style="opacity:.0">month</text>`;
+  const sun=P.sunset===0?M:P.sunset;
+  s+=`<rect x="${X(1)}" y="${m.t}" width="${Math.max(0,X(Math.min(M,sun)+0.0001)-X(1))}" height="${ih}" fill="var(--s1)" opacity="0.08"/>`;
+  if(P.sunset>0&&P.sunset<M)s+=`<line x1="${X(sun+0.5)}" x2="${X(sun+0.5)}" y1="${m.t}" y2="${m.t+ih}" stroke="var(--mute)" stroke-dasharray="3 3"/><text class="ax" x="${X(sun+0.5)+4}" y="${m.t+11}">coin withdrawn</text>`;
+  const path=(arr)=>arr.map((d,i)=>(i?'L':'M')+X(d.m).toFixed(1)+' '+Y(d[key]).toFixed(1)).join('');
+  if(n>1){s+=`<path d="${path(b)}" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+          s+=`<path d="${path(a)}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;}
+  if(n>=1){const la=a[n-1],lb=b[n-1];
+    for(const [d,c] of [[lb,'var(--s2)'],[la,'var(--s1)']])s+=`<circle cx="${X(d.m)}" cy="${Y(d[key])}" r="4.5" fill="${c}" stroke="var(--panel)" stroke-width="2"/>`;
+    const ya=Y(la[key]),yb=Y(lb[key]);let yA=ya,yB=yb;if(Math.abs(ya-yb)<13){if(ya<=yb){yA=ya-7;yB=yb+7;}else{yA=ya+7;yB=yb-7;}}
+    s+=`<text class="ax" x="${X(la.m)+8}" y="${yA+4}" style="fill:var(--ink)">${la[key].toFixed(0)}${unit}</text><text class="ax" x="${X(lb.m)+8}" y="${yB+4}" style="fill:var(--ink)">${lb[key].toFixed(0)}${unit}</text>`;}
+  s+=`<line id="cx-${key}" x1="0" x2="0" y1="${m.t}" y2="${m.t+ih}" stroke="var(--mute)" stroke-width="1" visibility="hidden"/>`;
+  s+=`<rect id="hit-${key}" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/></svg><div class="tip" id="tip-${key}" hidden></div>`;
+  el.innerHTML=s;
+  const hit=el.querySelector('#hit-'+key),cx=el.querySelector('#cx-'+key),tip=el.querySelector('#tip-'+key),svg=el.querySelector('svg');
+  const move=e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W0;let mo=Math.round((px-m.l)/iw*(M-1))+1;mo=Math.max(1,Math.min(n,mo));if(n<1)return;
+    const da=a[mo-1],db=b[mo-1];cx.setAttribute('x1',X(mo));cx.setAttribute('x2',X(mo));cx.setAttribute('visibility','visible');
+    tip.hidden=false;tip.innerHTML=`month ${mo}${da.active?' (coin in use)':''}<br><span style="color:var(--s1)">●</span> coin ${da[key].toFixed(1)}${unit}<br><span style="color:var(--s2)">●</span> control ${db[key].toFixed(1)}${unit}`;
+    const rr=el.getBoundingClientRect();let lx=(e.clientX-rr.left)+12;if(lx>rr.width-150)lx=(e.clientX-rr.left)-150;tip.style.left=lx+'px';tip.style.top='28px';};
+  hit.addEventListener('pointermove',move);hit.addEventListener('pointerdown',move);
+  hit.addEventListener('pointerleave',()=>{cx.setAttribute('visibility','hidden');tip.hidden=true;});
+}
+function firstMonth(arr,k,t){const i=arr.findIndex(d=>d[k]>=t);return i<0?null:i+1;}
+function says(){
+  const a=A.months,b=B.months,n=a.length,M=P.months;let t='';
+  if(n===0){$('says').textContent='Month 1 is running.';return;}
+  const fa=firstMonth(a,'inHabit',50),fb=firstMonth(b,'inHabit',50);
+  if(fa){t+=`The town with the coin had half its people in the helping habit by month ${fa}. `;
+    t+=fb?(fb>fa?`The control town got there in month ${fb}, ${fb-fa} month${fb-fa===1?'':'s'} later. `:fb===fa?'The control town got there in the same month. ':`The control town got there earlier, in month ${fb}. `):'The control town has not got there yet. ';}
+  else t+=fb?`The control town reached half in month ${fb}, but the town with the coin has not yet. `:'Neither town has reached half its people in the habit yet. ';
+  if(P.sunset>0&&n>P.sunset){const k=n-P.sunset,la=a[n-1],lb=b[n-1],d=la.inHabit-lb.inHabit;
+    t+=`The coin was withdrawn ${k} month${k===1?'':'s'} ago. Gap now: ${d>=0?'+':''}${d.toFixed(0)} points of the town in the habit, and ${(lb.unmet-la.unmet).toFixed(1)} points fewer needs left unmet. `;}
+  else if(P.sunset===0&&n>=3){t+='The coin is never withdrawn in this run. ';}
+  if(n===M){const l3=k=>[0,1,2].reduce((s,i)=>s+a[n-1-i][k],0)/3,m3=k=>[0,1,2].reduce((s,i)=>s+b[n-1-i][k],0)/3;
+    t+=`Over the last three months: ${l3('inHabit').toFixed(0)}% in the habit with the coin against ${m3('inHabit').toFixed(0)}% without, and ${l3('unmet').toFixed(0)}% of needs unmet against ${m3('unmet').toFixed(0)}%.`;}
+  $('says').textContent=t;
+  const act=a.filter(d=>d.active).slice(-3),rec=act.reduce((s,d)=>s+d.rec,0),real=act.reduce((s,d)=>s+d.real,0);
+  $('tally').textContent=P.gamers>0&&act.length?`In the last ${act.length} month${act.length===1?'':'s'} the coin was in use, the tally recorded ${(rec/Math.max(real,1e-9)*100-100).toFixed(0)}% more acts than really happened. Swappers pass coins and skip the help, so the tally can be fooled and the real help count is the one to trust.`:'';
+}
+function tableRows(){const tb=document.querySelector('#tbl tbody');tb.innerHTML='';A.months.forEach((d,i)=>{const e=B.months[i],tr=document.createElement('tr');
+  tr.innerHTML=`<td>${d.m}${d.active?'*':''}</td><td>${d.inHabit.toFixed(0)}</td><td>${e.inHabit.toFixed(0)}</td><td>${d.unmet.toFixed(1)}</td><td>${e.unmet.toFixed(1)}</td>`;tb.appendChild(tr);});}
+function render(full){
+  const n=A.months.length;
+  $('clock').textContent=`day ${A.day} · month ${Math.min(P.months,Math.floor(A.day/30)+1)} of ${P.months}`;
+  const la=n?A.months[n-1]:null,lb=n?B.months[n-1]:null;
+  $('vA').textContent=la?la.inHabit.toFixed(0)+'%':'0%';$('vB').textContent=lb?lb.inHabit.toFixed(0)+'%':'0%';
+  const held=A.coins.reduce((x,y)=>x+y,0);
+  $('coins').textContent=`coins: ${held} held + ${A.reserve} in reserve = ${held+A.reserve} (always ${A.total})`;
+  drawNet();
+  if(full||(A.day%30===0)){chart($('c1'),'People in the helping habit (%)','inHabit','%');chart($('c2'),'Needs left unmet (%)','unmet','%');says();tableRows();}
+}
+function loop(t){if(!playing)return;if(!lastT)lastT=t;const dt=Math.min(0.1,(t-lastT)/1000);lastT=t;accum+=dt*dps;
+  let steps=Math.floor(accum);accum-=steps;
+  const total=P.months*30;
+  while(steps-->0&&A.day<total){stepDay(A);stepDay(B);flashes=[A.flash.map(f=>[f[0],f[1],P.gamers>0&&A.W.partner[f[0]]===f[1]]),B.flash.map(f=>[f[0],f[1],false])];}
+  render(false);
+  if(A.day>=total){playing=false;$('play').textContent='Play';render(true);return;}
+  requestAnimationFrame(loop);}
+new ResizeObserver(()=>{if(A){drawEdges();drawNet();}}).observe(cv);
+let rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(A)render(true);},150);});
+labels();restart();fastRun();
+window.__coin={get A(){return A},get B(){return B},get P(){return P},restart,render};
+})();
+</script>
+
+</body></html>

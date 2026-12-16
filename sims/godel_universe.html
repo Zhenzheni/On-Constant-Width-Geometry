@@ -1,0 +1,144 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Gödel Universe</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#f3f1ec;--fg:#1c2030;--mute:#656a79;--panel:#faf8f3;--line:#d6d1c4;--acc:#c8422b;--fut:#2c6fd6;--past:#c8422b;--ok:#1f8a5b;--cone:#2c6fd62e;--ctc:#c8422b22}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10121a;--fg:#e9e6dc;--mute:#9a9eac;--panel:#181b25;--line:#30354a;--acc:#ff7a5c;--fut:#6aa3ff;--past:#ff7a5c;--ok:#4fd39a;--cone:#6aa3ff33;--ctc:#ff7a5c22;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10121a;--fg:#e9e6dc;--mute:#9a9eac;--panel:#181b25;--line:#30354a;--acc:#ff7a5c;--fut:#6aa3ff;--past:#ff7a5c;--ok:#4fd39a;--cone:#6aa3ff33;--ctc:#ff7a5c22;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 "Newsreader",Georgia,serif;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto;display:grid;gap:16px}
+h1{font:600 28px/1.1 "Space Grotesk",system-ui,sans-serif;margin:0;text-wrap:balance}
+h2{font:600 13px "Space Grotesk",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);margin:0 0 6px}
+.sub{color:var(--mute);margin:4px 0 0;max-width:68ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+canvas{width:100%;display:block;border-radius:6px}
+.ctl{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+input[type=range]{width:100%}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.st{border:1px solid var(--line);border-radius:6px;padding:8px}
+.st b{display:block;font:600 20px "Space Grotesk",system-ui,sans-serif}
+.st span{font:500 11px "Space Grotesk",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.neg{color:var(--past)}.pos{color:var(--ok)}
+button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+.msg{font:500 16px "Space Grotesk",system-ui,sans-serif;min-height:1.6em}
+.small{font-size:13px;color:var(--mute)}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Space+Grotesk:wght@500;600&display=swap">
+<div class="wrap">
+<div><h1>Gödel's Rotating Universe</h1>
+<p class="sub">Gödel's 1949 solution of Einstein's equations: a universe filled with uniformly rotating dust, with a cosmological constant. Every point is equivalent, yet light cones tip over with distance from any chosen axis until they allow paths that return to their own past. Pick a radius and send a flash of light once around the circle.</p></div>
+
+<div class="card"><div class="ctl"><b>radius r</b><input id="r" type="range" min="5" max="170" value="120"><span id="rv"></span></div>
+<div class="msg" id="msg"></div></div>
+
+<div class="grid">
+<div class="card"><h2>Top view: the circle of radius r</h2><canvas id="c1" width="560" height="560"></canvas></div>
+<div class="card"><h2>Spacetime: angle φ against time t</h2><canvas id="c2" width="560" height="560"></canvas></div>
+</div>
+<div class="card"><h2>Light cones at increasing radius (coordinate φ horizontal, t up; shapes are in coordinate space, so angles are not proper angles)</h2><canvas id="c3" width="1000" height="300"></canvas></div>
+<div class="stats" id="st"></div>
+<div class="card small">
+<p><b>Metric</b> [cited: Gödel 1949; Hawking and Ellis 1973], signature (+ − − −), units 2a = 1: ds² = dt² − dr² + (sinh⁴r − sinh²r) dφ² + 2√2 sinh²r dt dφ − dz². Write S = sinh²r.</p>
+<p><b>What the page computes</b> [derived from that metric, checked numerically in the page]: a light ray moving along φ at fixed r obeys dt/dφ = −√2 S ± √(S² + S). A circle at fixed t has squared length (S² − S) dφ², so it is a legal timelike path (an observer's worldline) once S &gt; 1, i.e. r &gt; r<sub>c</sub> = ln(1+√2) ≈ 0.881. At exactly that radius the +φ light ray's time cost per loop reaches zero and beyond it goes negative.</p>
+<p><b>Not shown</b>: the z direction, geodesics curving in r, and the dust's own flow. Nothing here is a claim about our universe: observations show no such rotation [cited, not checked here]. The loops are real features of the solution [cited]; whether they are physically allowed is a separate, open, interpretive question.</p>
+</div>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var RC=Math.log(1+Math.SQRT2),TWO=2*Math.PI;
+function S(r){var s=Math.sinh(r);return s*s;}
+function sp(r){var s=S(r);return -Math.SQRT2*s+Math.sqrt(s*s+s);}
+function sm(r){var s=S(r);return -Math.SQRT2*s-Math.sqrt(s*s+s);}
+function css(k){return getComputedStyle(document.documentElement).getPropertyValue(k).trim();}
+var r=1.2,t0=performance.now()/1000,phase=0;
+function dtLoopPlus(r){return TWO*sp(r);}   // photon travelling +phi once around
+function dtLoopMinus(r){return TWO*(-sm(r));}// photon travelling -phi: dphi=-2pi, dt = sm*dphi
+function info(){
+  var s=S(r),a=dtLoopPlus(r),b=dtLoopMinus(r),tau=TWO*Math.sqrt(Math.max(0,s*s-s));
+  var msg=$('msg');
+  if(r<=RC) msg.innerHTML='Inside r<sub>c</sub> = '+RC.toFixed(3)+': both flashes take positive time to come around. Causality behaves normally here.';
+  else msg.innerHTML='<span class="neg">Beyond r<sub>c</sub>: the flash sent one way around arrives '+(-a).toFixed(2)+' time units before it left.</span>';
+  $('rv').textContent=r.toFixed(3);
+  $('st').innerHTML=[
+   ['sinh² r',s.toFixed(3),''],
+   ['Δt, flash sent +φ',a.toFixed(3),a<0?'neg':'pos'],
+   ['Δt, flash sent −φ',b.toFixed(3),b<0?'neg':'pos'],
+   ['loop at constant t is',s>1?'timelike':'spacelike',s>1?'neg':'pos'],
+   ['proper time for that loop',s>1?tau.toFixed(3):'n/a','']
+  ].map(function(x){return '<div class="st"><span>'+x[0]+'</span><b class="'+x[2]+'">'+x[1]+'</b></div>';}).join('');
+}
+function drawTop(){
+  var c=$('c1'),g=c.getContext('2d'),W=c.width,cx=W/2,cy=W/2,R=W*0.45,rm=1.7;
+  g.clearRect(0,0,W,W);g.fillStyle=css('--bg');g.fillRect(0,0,W,W);
+  function px(rr){return rr/rm*R;}
+  g.fillStyle=css('--ctc');g.beginPath();g.arc(cx,cy,R,0,TWO);g.arc(cx,cy,px(RC),0,TWO,true);g.fill();
+  g.strokeStyle=css('--mute');g.setLineDash([5,5]);g.lineWidth=1.5;g.beginPath();g.arc(cx,cy,px(RC),0,TWO);g.stroke();g.setLineDash([]);
+  g.fillStyle=css('--mute');g.font='13px "Space Grotesk",sans-serif';g.fillText('r = r_c',cx+px(RC)*0.72,cy-px(RC)*0.72-4);
+  g.fillText('loops through the past possible out here',cx-W*0.34,cy+R+4-18);
+  g.strokeStyle=css('--fg');g.lineWidth=2;g.beginPath();g.arc(cx,cy,px(r),0,TWO);g.stroke();
+  // photons
+  var ph=(phase%1),ang=ph*TWO;
+  function dot(a,col){g.fillStyle=col;g.beginPath();g.arc(cx+px(r)*Math.cos(a),cy-px(r)*Math.sin(a),7,0,TWO);g.fill();}
+  dot(ang,css('--fut'));dot(-ang,css('--past'));
+  g.fillStyle=css('--fg');g.beginPath();g.arc(cx,cy,4,0,TWO);g.fill();
+  g.fillStyle=css('--fut');g.fillText('flash sent +φ',12,22);g.fillStyle=css('--past');g.fillText('flash sent −φ',12,40);
+  g.fillStyle=css('--mute');g.fillText('dust rotates about the centre (any point can be the centre)',12,W-12);
+}
+function drawST(){
+  var c=$('c2'),g=c.getContext('2d'),W=c.width,H=c.height,m=50;
+  g.clearRect(0,0,W,H);g.fillStyle=css('--bg');g.fillRect(0,0,W,H);
+  var a=dtLoopPlus(r),b=dtLoopMinus(r),tmax=Math.max(1.5,Math.abs(a),Math.abs(b))*1.15;
+  function X(p){return m+(p/TWO)*(W-2*m);}
+  function Y(t){return H/2-(t/tmax)*(H/2-m);}
+  g.strokeStyle=css('--line');g.lineWidth=1;g.beginPath();g.moveTo(m,Y(0));g.lineTo(W-m,Y(0));g.moveTo(X(0),m/2);g.lineTo(X(0),H-m/2);g.stroke();
+  g.fillStyle=css('--mute');g.font='13px "Space Grotesk",sans-serif';g.fillText('φ: 0 → 2π',W-m-70,Y(0)-6);g.fillText('t',X(0)+6,m/2+10);
+  // +phi flash: t = sp * phi ; -phi flash: phi=-theta, same event pair mirrored: plot as phi from 2pi down to 0
+  function line(f,col,from,to){g.strokeStyle=col;g.lineWidth=3;g.beginPath();g.moveTo(X(from),Y(f(from)));g.lineTo(X(to),Y(f(to)));g.stroke();}
+  line(function(p){return sp(r)*p;},css('--fut'),0,TWO);
+  // -phi flash leaves at phi=2pi(=0) and travels to phi decreasing; t = sm*(phi-2pi)
+  line(function(p){return sm(r)*(p-TWO);},css('--past'),TWO,0);
+  g.fillStyle=css('--fg');g.beginPath();g.arc(X(0),Y(0),6,0,TWO);g.fill();g.fillText('sent',X(0)+9,Y(0)+18);
+  g.fillStyle=css('--fut');g.beginPath();g.arc(X(TWO),Y(a),6,0,TWO);g.fill();g.fillText('arrives t='+a.toFixed(2),X(TWO)-130,Y(a)+(a<0?20:-10));
+  g.fillStyle=css('--past');g.beginPath();g.arc(X(0),Y(b),6,0,TWO);g.fill();g.fillText('arrives t='+b.toFixed(2),X(0)+10,Y(b)+(b>0?-6:16));
+  // moving marker
+  var ph=phase%1,p=ph*TWO;
+  g.fillStyle=css('--fut');g.beginPath();g.arc(X(p),Y(sp(r)*p),8,0,TWO);g.fill();
+  g.fillStyle=css('--past');g.beginPath();g.arc(X(TWO-p),Y(sm(r)*(-p)),8,0,TWO);g.fill();
+  g.fillStyle=css('--mute');g.fillText('time per loop, units of 2a',m,H-12);
+}
+function drawCones(){
+  var c=$('c3'),g=c.getContext('2d'),W=c.width,H=c.height;
+  g.clearRect(0,0,W,H);g.fillStyle=css('--bg');g.fillRect(0,0,W,H);
+  var rs=[0.1,0.3,0.5,0.7,0.88,1.05,1.3,1.6],n=rs.length,L=52;
+  for(var i=0;i<n;i++){
+    var rr=rs[i],cx=W*(i+0.5)/n,cy=H*0.62,sP=sp(rr),sM=sm(rr);
+    // four ray angles in (dphi,dt) plane
+    var ang=[Math.atan2(sP,1),Math.atan2(-sP,-1),Math.atan2(sM,1),Math.atan2(-sM,-1)].map(function(a){return (a+3*Math.PI)%TWO;});
+    ang.sort(function(x,y){return x-y;});
+    var vert=Math.PI/2,lo=null,hi=null,k;
+    for(k=0;k<4;k++){var a0=ang[k],a1=(k<3)?ang[k+1]:ang[0]+TWO,v=vert<a0?vert+TWO:vert;if(v>=a0&&v<=a1){lo=a0;hi=a1;}}
+    // timelike sector containing the +t axis
+    g.fillStyle=css('--cone');g.strokeStyle=css('--fut');g.lineWidth=2;
+    g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,L,-hi,-lo);g.closePath();g.fill();
+    g.beginPath();g.moveTo(cx+L*Math.cos(lo),cy-L*Math.sin(lo));g.lineTo(cx,cy);g.lineTo(cx+L*Math.cos(hi),cy-L*Math.sin(hi));g.stroke();
+    g.fillStyle=css('--fg');g.beginPath();g.arc(cx,cy,3,0,TWO);g.fill();
+    g.fillStyle=(S(rr)>1)?css('--past'):css('--mute');g.font='13px "Space Grotesk",sans-serif';g.textAlign='center';
+    g.fillText('r = '+rr,cx,H-12);g.textAlign='left';
+    // horizontal reference
+    g.strokeStyle=css('--line');g.lineWidth=1;g.beginPath();g.moveTo(cx-L,cy);g.lineTo(cx+L,cy);g.stroke();
+  }
+  g.fillStyle=css('--mute');g.font='13px "Space Grotesk",sans-serif';g.fillText('Once the shaded cone swallows the horizontal line (right side), a path around φ can run back in time.',12,20);
+}
+$('r').oninput=function(){r=this.value/100;info();};
+function frame(){phase=(performance.now()/1000-t0)/6;drawTop();drawST();drawCones();requestAnimationFrame(frame);}
+info();frame();
+window._gd={sp:sp,sm:sm,RC:RC,S:S};
+})();
+</script>
+
+</body></html>

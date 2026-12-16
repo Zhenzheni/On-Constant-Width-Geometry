@@ -1,0 +1,373 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>The Unknot Universe</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: a live 3-sphere hero (Hopf fibres + the 30-vertex ring), a standing-wave strip, then a ledger of layers with status chips.
+   Amber and teal on near-black, following the project's own convention. */
+:root{
+  --bg:#06080f; --panel:#0c111d; --line:#1e2a3c; --fg:#e6ebf2; --dim:#8593a8;
+  --amber:#ffb347; --teal:#3fd0c0;
+  --c-derived:#3fd0c0; --c-computed:#6fa8ff; --c-cond:#ffb347; --c-analog:#c79bff; --c-spec:#ff7a90;
+  --display:"Space Grotesk","Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+body{background:var(--bg);color:var(--fg);font-family:var(--mono);font-size:13px;line-height:1.6;
+  padding-block:22px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto;display:grid;gap:26px}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(30px,6vw,56px);line-height:1;letter-spacing:-.03em;margin:0;text-wrap:balance}
+h1 i{font-style:normal;color:var(--amber)}
+h2{font-family:var(--display);font-weight:700;font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
+.lede{color:var(--dim);max-width:70ch;margin:10px 0 0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.cv{border:1px solid var(--line);background:#03050b;aspect-ratio:16/10;max-width:100%;position:relative;touch-action:none;cursor:grab;overflow:hidden}
+@media(max-width:640px){.cv{aspect-ratio:1/1.05}}
+#gl{position:absolute;inset:0}
+.hint{position:absolute;left:12px;bottom:9px;color:#93a1b8;font-size:11px;pointer-events:none;z-index:2;text-shadow:0 1px 4px #000}
+.rail{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;min-width:0}
+.box{border:1px solid var(--line);background:var(--panel);padding:12px 14px;display:grid;gap:8px}
+.box h3{margin:0;font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.tg{display:flex;align-items:center;gap:8px;cursor:pointer}
+.tg input{accent-color:var(--amber)}
+.sw{width:18px;height:3px;display:inline-block}
+.facts{display:grid;gap:3px;font-size:12px}
+.facts b{color:var(--teal);font-weight:500}
+input[type=range]{width:100%;accent-color:var(--amber)}
+.strip{border:1px solid var(--line);background:var(--panel);padding:14px;display:grid;gap:10px}
+.strip canvas{width:100%;height:190px;display:block}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.row label{display:flex;gap:10px;align-items:center;flex:1 1 280px;min-width:0}
+.row output{color:var(--amber);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ledger{display:grid;gap:0;border-top:1px solid var(--line)}
+.layer{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;padding:16px 0;border-bottom:1px solid var(--line)}
+@media(max-width:700px){.layer{grid-template-columns:minmax(0,1fr);gap:6px}}
+.layer h4{font-family:var(--display);font-size:15px;margin:0 0 6px;line-height:1.2}
+.layer p{margin:0 0 8px;max-width:78ch}
+.chip{display:inline-block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;padding:1px 7px;border:1px solid currentColor;margin:0 6px 4px 0}
+.chip.derived{color:var(--c-derived)} .chip.computed{color:var(--c-computed)} .chip.cond{color:var(--c-cond)} .chip.analog{color:var(--c-analog)} .chip.spec{color:var(--c-spec)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+ul{margin:6px 0 0;padding-left:18px} li{margin-bottom:6px}
+.m{color:var(--amber)}
+.foot{color:var(--dim);font-size:11.5px;max-width:90ch}
+button,input:focus-visible{outline-offset:2px}
+input:focus-visible{outline:2px solid var(--teal)}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>The <i>Unknot</i> Universe</h1>
+  <p class="lede">What the project looks like if every piece is allowed to be true at once: the Reuleaux seed, the Boerdijk–Coxeter ring, a GPM-style wave field, Aaron’s ladder, URF, and the growth frontier. Every layer carries its status, so you can see which parts the geometry proves and which parts are the model’s choice.</p>
+</header>
+
+<section class="hero" aria-label="Interactive three-sphere">
+  <div class="cv" id="cvbox"><div id="gl"></div><div class="hint">drag to turn · scroll to zoom</div></div>
+  <div class="rail">
+    <div class="box">
+      <h3>Layers</h3>
+      <label class="tg"><input type="checkbox" id="tF"><span class="sw" style="background:#9db0c6"></span>Woven Hopf fibres (36 on the ring’s torus)</label>
+      <label class="tg"><input type="checkbox" id="tG"><span class="sw" style="background:#a9d6ff"></span>Clifford torus, glass</label>
+      <label class="tg"><input type="checkbox" id="tC"><span class="sw" style="background:#ffcf94"></span>30 tetrahedral cells</label>
+      <label class="tg"><input type="checkbox" id="tS"><span class="sw" style="background:var(--amber)"></span>Ring spine and vertices</label>
+      <label class="tg"><input type="checkbox" id="tR"><span class="sw" style="background:var(--teal)"></span>Three rails, 120° apart</label>
+      <label class="tg"><input type="checkbox" id="tP"><span class="sw" style="background:#fff"></span>Slow orbit</label>
+      <label for="pole" style="display:grid;gap:3px">Projection pole <output id="poleV" class="m">0°</output><input id="pole" type="range" min="0" max="60" step="1" value="0"></label>
+    </div>
+    <div class="box">
+      <h3>Numbers on screen</h3>
+      <div class="facts">
+        <div>edge at 1, 2, 3 steps <b>0.6180 = 1/φ</b></div>
+        <div>step <b>12° and 132°</b> on radii <b>0.947, 0.320</b></div>
+        <div>30 steps <b>1 and 11 turns</b>, closes to 1e-15</div>
+        <div>rail offsets in the base <b>0°, 120°, 240°</b></div>
+      </div>
+    </div>
+    <div class="box">
+      <h3>Reading it</h3>
+      <div class="facts"><div>The 3-sphere is two solid tori glued along a Clifford torus, and every Hopf fibre is an unknot. The picture is a stereographic projection, so the cells you see are flattened copies of curved ones.</div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>The shells GPM asserted, derived from closure</h2>
+  <p class="lede" style="margin-top:0">On a closed 3-sphere of radius R a standing wave of mode n has the profile sin((n+1)χ)/sin χ. Its nodes sit at χ = jπ/(n+1), equally spaced in distance: r<sub>j</sub> = j·λ/2 with λ = 2πR/(n+1). GPM’s shell law r<sub>n</sub> = nλ/2 is exactly this spacing.</p>
+  <div class="strip">
+    <canvas id="w" width="1000" height="260" aria-label="Zonal standing wave on the three-sphere with nodes marked at equal spacing"></canvas>
+    <div class="row">
+      <label for="nn">Mode n <input id="nn" type="range" min="1" max="14" step="1" value="6"><output id="nnV"></output></label>
+      <div class="facts" style="flex:1 1 280px"><div>nodes <b id="oN"></b> · spacing λ/2 <b id="oS"></b> · eigenvalue n(n+2)/R² <b id="oE"></b> · degeneracy (n+1)² <b id="oD"></b></div></div>
+    </div>
+  </div>
+  <p class="foot" style="margin-top:8px">The mathematics is standard. Reading these waves as GPM’s pressure field is the model’s assumption. The shells stop at the antipode, χ = π, because the space is finite.</p>
+</section>
+
+<section>
+  <h2>The model, layer by layer</h2>
+  <div class="ledger">
+    <div class="layer"><div><span class="chip derived">derived</span><h4>0 · Seed</h4></div><div>
+      <p>Retain the three generating circles of the Reuleaux triangle. The fork law θ(d) = 2π/3 − 2·arcsin(d/2s) and the Crux (no point lies on all three circles) follow, then the forced lift to a tetrahedron, then the Boerdijk–Coxeter helix. The helix screws 131.81° per tetrahedron and never closes in flat space.</p></div></div>
+
+    <div class="layer"><div><span class="chip derived">derived</span><span class="chip cond">assumed</span><h4>1 · Container</h4></div><div>
+      <p>The only space where the helix closes is the 3-sphere, as the 600-cell. It splits into 20 rings of 30 tetrahedra. Each ring’s spine is an unknot with winding (1,11). Each ring has three rails that are Hopf fibres, so any two link once and the three form a T(3,3) link.</p>
+      <p>The geometry forces closure to need S³. That space is the universe is the model’s choice, and nothing here derives it. Toroidal and unknot both hold literally: S³ is two solid tori glued together, and the fibres are unknots.</p></div></div>
+
+    <div class="layer"><div><span class="chip cond">conditional</span><h4>2 · Field</h4></div><div>
+      <p>GPM’s standing pressure waves live on S³. The spectrum is n(n+2)/R² with degeneracy (n+1)², and the shells land at jλ/2 by the strip above. Quantisation here comes from the space closing on itself, so GPM’s “harmonic shells” are no longer imposed by hand. What the field is made of stays GPM’s assumption.</p></div></div>
+
+    <div class="layer"><div><span class="chip computed">computed</span><span class="chip analog">analogy</span><h4>3 · Defect</h4></div><div>
+      <p>Tetrahedra cannot tile flat space (their dihedral angle is 70.53°, against the 72° needed). Curving space to S³ cures it, which is the known frustration picture behind the 600-cell. The flat helix’s near-misses form the register ladder 1, 10, 61, and at 30 steps it misses by 5.69°, or 0.19° from an exact 132° screw.</p>
+      <p>Reading: structure is what remains when a perfect local pattern is forced into a space that cannot hold it. That is a reading, not a theorem.</p></div></div>
+
+    <div class="layer"><div><span class="chip computed">computed</span><span class="chip spec">speculative</span><h4>4 · Edge</h4></div><div>
+      <p>The growth frontier: at ratio 2 the nested bundles collapse onto a solid hexagon (7, 37, 169, … sites, similarity dimension 2.81). At ratio √7 with a 19.1° twist every site is distinct, open slots fall as (3/7)<sup>g</sup>, and the boundary has dimension about 1.129. An assembly with a complete interior and an open fractal edge is the shape of something still joining.</p></div></div>
+
+    <div class="layer"><div><span class="chip computed">computed</span><h4>5 · Aaron’s ladder</h4></div><div>
+      <p>His T0…T3 ladder (2πr⁰, 2πr, πr², (4/3)πr³) are the first rungs of the n-sphere measures, and the next rung up is S³ itself with volume 2π²R³. The extra C terms are not needed. The “Gamma” coefficients do not match real ball volumes, which are pure monomials.</p></div></div>
+
+    <div class="layer"><div><span class="chip analog">analogy</span><span class="chip spec">speculative</span><h4>6 · Life</h4></div><div>
+      <p>Linking number splits as Lk = Tw + Wr, so the ring’s linking is shared between twist and writhe, the same bookkeeping DNA obeys. Growth edges, self-assembly and a staggered three-strand bundle all resemble biology. The geometry is mirror-symmetric, so it supplies no reason for one handedness. Metabolism and replication are absent.</p></div></div>
+  </div>
+</section>
+
+<section class="two">
+  <div>
+    <h2>What would test it</h2>
+    <ul>
+      <li>Closed topology. For S³ the curvature bound (|Ω<sub>K</sub>| about 0.002, as far as I know) puts R near 100 Gpc, roughly seven times the observable radius. Locally the space looks flat, so most of this layer cannot be seen.</li>
+      <li>A finite quotient. The 600-cell’s 120 vertices are the binary icosahedral group, whose quotient is the Poincaré dodecahedral space, once proposed for the low CMB quadrupole. Searches for matching circles have so far come back empty, which I would re-check before leaning on it.</li>
+      <li>The fitted layer. Rotation curves against RAR and halo baselines on the same 175 galaxies, once the geometric profile’s formula is written down.</li>
+      <li>Shell spacing. A system’s shells must share one λ and equal spacing. WR 140 is a first look, and I would rule out simple wind speed times orbital period first.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>What it does not say</h2>
+    <ul>
+      <li>It does not derive the pressure field, 511 keV, redshift or lensing. The geometry gives structure, not substance.</li>
+      <li>It does not select S³. Another closed space would give different spectra.</li>
+      <li>Navier–Stokes smoothness is not addressed.</li>
+      <li>The k = 3.284 rotation-curve fit is still a fit.</li>
+      <li>No mass, charge or constant has been computed from s.</li>
+    </ul>
+  </div>
+</section>
+<p class="foot">Drawing: stereographic projection of the 3-sphere from a moving pole. Ring coordinates come from the project’s computed 600-cell ring: steps of 12° and 132° on radii 0.947 and 0.320, edge 1/φ.</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/BokehShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/BokehPass.js"></script>
+<script>
+(function(){
+  var T=window.THREE;
+  var box=document.getElementById('cvbox'),host=document.getElementById('gl');
+  if(!T||!host){ if(host){host.textContent='3D view needs WebGL.'} return; }
+  var D=Math.PI/180,R1=0.947274,R2=0.320426;
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var st={F:true,Sp:true,Ra:true,Gl:true,Ce:true,auto:!reduce,pole:0,drag:false};
+
+  var renderer;
+  try{renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'})}catch(e){host.textContent='3D view needs WebGL.';return}
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
+  host.appendChild(renderer.domElement);
+  renderer.domElement.style.cssText='display:block;width:100%;height:100%';
+
+  var scene=new T.Scene();
+  scene.fog=new T.FogExp2(0x03050b,0.045);
+  var camera=new T.PerspectiveCamera(34,1,0.1,60);
+
+  // ---- procedural studio environment so metal and glass have something real to reflect
+  function makeEnv(){
+    var s=new T.Scene();
+    var sg=new T.SphereGeometry(50,32,16),cols=[],pa=sg.attributes.position;
+    for(var i=0;i<pa.count;i++){var h=pa.getY(i)/50,u=Math.max(0,Math.min(1,(h+0.5)/1.4));u=u*u*(3-2*u);
+      cols.push(0.006+0.039*u,0.008+0.052*u,0.014+0.086*u)}
+    sg.setAttribute('color',new T.Float32BufferAttribute(cols,3));
+    var bg=new T.Mesh(sg,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide}));
+    s.add(bg);
+    function panel(w,h,x,y,z,col,k){var m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(col).multiplyScalar(k),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)}
+    panel(16,9,-15,13,10,0xfff0dc,4.2);
+    panel(4,20,18,3,-9,0x9fd8ff,3);
+    panel(26,2,0,-11,13,0xffb347,1.6);
+    panel(12,12,0,24,-6,0xffffff,1.2);
+    panel(3,14,-20,0,-10,0x7fe9d8,1.8);
+    var pm=new T.PMREMGenerator(renderer);var rt=pm.fromScene(s,0.025);pm.dispose();return rt.texture;
+  }
+  var env=makeEnv();if(!/noenv/.test(location.search))scene.environment=env;
+  var key=new T.DirectionalLight(0xffe2bd,1.1);key.position.set(-4,6,5);scene.add(key);
+  var rim=new T.DirectionalLight(0x8fd0ff,0.8);rim.position.set(5,2,-6);scene.add(rim);
+
+  // ---- maths
+  function rot(p,t){var c=Math.cos(t),s=Math.sin(t);return [p[0]*c-p[3]*s,p[1],p[2],p[0]*s+p[3]*c]}
+  function proj(p){var q=rot(p,st.pole*D);var w=1.0-q[3];if(w<0.16)return null;return new T.Vector3(q[0]/w,q[2]/w,q[1]/w)}
+  function fibre(eta,psi,f){var a=Math.cos(eta*D),b=Math.sin(eta*D);return [a*Math.cos(f),a*Math.sin(f),b*Math.cos(f+psi),b*Math.sin(f+psi)]}
+  var ring=[];for(var k=0;k<30;k++)ring.push([R1*Math.cos(12*k*D),R1*Math.sin(12*k*D),R2*Math.cos(132*k*D),R2*Math.sin(132*k*D)]);
+  var ETA0=Math.acos(R1)/D;
+  var railCol=[0x2fe3cf,0x5f9bff,0xb591ff];
+
+  var M={
+    weave:new T.MeshStandardMaterial({color:0x8493a8,metalness:1,roughness:0.3,envMapIntensity:0.95}),
+    gold:new T.MeshStandardMaterial({color:0xffc25c,metalness:1,roughness:0.24,envMapIntensity:1.3}),
+    glass:new T.MeshPhysicalMaterial({color:0xa9d6ff,metalness:0,roughness:0.06,clearcoat:1,clearcoatRoughness:0.04,transparent:true,opacity:0.085,envMapIntensity:1.5,side:T.DoubleSide,depthWrite:false}),
+    cell:new T.MeshPhysicalMaterial({color:0xffcf94,metalness:0,roughness:0.08,clearcoat:1,clearcoatRoughness:0.05,transparent:true,opacity:0.09,envMapIntensity:1.3,side:T.DoubleSide,depthWrite:false}),
+    edge:new T.LineBasicMaterial({color:0xffc98a,transparent:true,opacity:0.32}),
+    far:[0,1,2,3].map(function(i){return new T.MeshBasicMaterial({color:new T.Color().setHSL(0.56-i*0.035,0.55,0.55),transparent:true,opacity:0.26-i*0.04})})
+  };
+  var railM=railCol.map(function(c){return new T.MeshPhysicalMaterial({color:c,metalness:0.55,roughness:0.2,clearcoat:1,clearcoatRoughness:0.08,emissive:new T.Color(c).multiplyScalar(0.16),envMapIntensity:1.4})});
+
+  var group=new T.Group();scene.add(group);
+  function disposeGroup(){
+    for(var i=group.children.length-1;i>=0;i--){var o=group.children[i];group.remove(o);if(o.geometry)o.geometry.dispose()}
+  }
+  function tube(fn,segs,rad,mat,closed){
+    var pts=[];for(var i=0;i<segs;i++){var p=proj(fn(i/segs*2*Math.PI));if(p)pts.push(p)}
+    if(pts.length<8)return null;
+    var cu=new T.CatmullRomCurve3(pts,closed!==false,'catmullrom',0.5);
+    var g=new T.TubeGeometry(cu,Math.min(220,segs*2),rad,8,closed!==false);
+    return new T.Mesh(g,mat)
+  }
+  function seg(a,b,rad,mat){
+    var d=new T.Vector3().subVectors(b,a),len=d.length();
+    var m=new T.Mesh(new T.CylinderGeometry(rad,rad,len,8,1),mat);
+    m.position.copy(a).addScaledVector(d,0.5);
+    m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return m
+  }
+  function build(){
+    disposeGroup();
+    var i,k,m;
+    var P=ring.map(proj);
+    // glass torus that carries the ring
+    if(st.Gl){
+      var NA=180,NB=48,pos=[],idx=[];
+      for(i=0;i<=NA;i++){var a=i/NA*2*Math.PI;for(k=0;k<=NB;k++){var b=k/NB*2*Math.PI;
+        var p=proj([R1*Math.cos(a),R1*Math.sin(a),R2*Math.cos(b),R2*Math.sin(b)])||new T.Vector3();pos.push(p.x,p.y,p.z)}}
+      for(i=0;i<NA;i++)for(k=0;k<NB;k++){var a0=i*(NB+1)+k,a1=(i+1)*(NB+1)+k;idx.push(a0,a1,a0+1,a1,a1+1,a0+1)}
+      var gg=new T.BufferGeometry();gg.setAttribute('position',new T.Float32BufferAttribute(pos,3));gg.setIndex(idx);gg.computeVertexNormals();
+      m=new T.Mesh(gg,M.glass);m.renderOrder=1;group.add(m);
+    }
+    // woven fibres on the ring torus
+    if(st.F){
+      for(i=0;i<36;i++){(function(psi){
+        var t=tube(function(f){return fibre(ETA0,psi,f)},120,0.0058,M.weave);if(t)group.add(t)})(i*10*D)}
+      [32,46,58].forEach(function(e,ti){
+        for(i=0;i<12;i++){(function(psi){
+          var t=tube(function(f){return fibre(e,psi,f)},140,0.0026,M.far[ti+1]);if(t)group.add(t)})(i/12*2*Math.PI+ti*0.13)}});
+    }
+    // rails: Hopf fibres 0, 120, 240 degrees apart
+    if(st.Ra){
+      for(i=0;i<3;i++){(function(r){
+        var t=tube(function(f){return fibre(ETA0,r*120*D,f)},160,0.019,railM[r]);if(t)group.add(t)})(i)}
+    }
+    // tetrahedral cells k..k+3
+    if(st.Ce){
+      for(k=0;k<30;k++){
+        var v=[P[k],P[(k+1)%30],P[(k+2)%30],P[(k+3)%30]];if(v.some(function(x){return!x}))continue;
+        var f=[[0,1,2],[0,1,3],[0,2,3],[1,2,3]],pp=[];
+        f.forEach(function(t){t.forEach(function(j){pp.push(v[j].x,v[j].y,v[j].z)})});
+        var tg=new T.BufferGeometry();tg.setAttribute('position',new T.Float32BufferAttribute(pp,3));tg.computeVertexNormals();
+        m=new T.Mesh(tg,M.cell);m.renderOrder=2;group.add(m);
+        group.add(new T.LineSegments(new T.EdgesGeometry(tg),M.edge));
+      }
+    }
+    // spine and vertices
+    if(st.Sp){
+      for(k=0;k<30;k++){var a=P[k],b=P[(k+1)%30];if(a&&b)group.add(seg(a,b,0.0085,M.gold))}
+      for(k=0;k<30;k++){if(!P[k])continue;
+        var pm=new T.MeshPhysicalMaterial({color:railCol[k%3],metalness:0.9,roughness:0.16,clearcoat:1,clearcoatRoughness:0.05,envMapIntensity:1.6,emissive:new T.Color(railCol[k%3]).multiplyScalar(0.12)});
+        m=new T.Mesh(new T.SphereGeometry(0.04,32,20),pm);m.position.copy(P[k]);group.add(m)}
+    }
+  }
+
+  // ---- post: depth of field, bloom, filmic finish
+  var composer,bloom,bokeh,fin,W=2,H=2;
+  var FinalShader={uniforms:{tDiffuse:{value:null},time:{value:0}},
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'uniform sampler2D tDiffuse;uniform float time;varying vec2 vUv;'+
+      'vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}'+
+      'float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}'+
+      'void main(){vec2 d=vUv-.5;float r=dot(d,d);vec2 o=d*r*.014;vec3 c;'+
+      'c.r=texture2D(tDiffuse,vUv+o).r;c.g=texture2D(tDiffuse,vUv).g;c.b=texture2D(tDiffuse,vUv-o).b;'+
+      'c*=1.-1.5*r;c=aces(c*0.92);c=pow(c,vec3(1./2.2));c+=(hash(vUv*vec2(1731.,1093.)+time)-.5)*.03;gl_FragColor=vec4(c,1.);}'};
+  function setupComposer(){
+    var rt;
+    try{if(/nomsaa/.test(location.search))rt=new T.WebGLRenderTarget(W,H,{format:T.RGBAFormat,type:T.HalfFloatType});else if(/ldr/.test(location.search))rt=undefined;else{rt=new T.WebGLMultisampleRenderTarget(W,H,{format:T.RGBAFormat,type:T.HalfFloatType});rt.samples=4}}catch(e){rt=undefined}
+    composer=new T.EffectComposer(renderer,rt);
+    composer.addPass(new T.RenderPass(scene,camera));
+    bokeh=new T.BokehPass(scene,camera,{focus:4.6,aperture:0.00022,maxblur:0.0085,width:W,height:H});
+    if(!/nobokeh/.test(location.search))composer.addPass(bokeh); else bokeh=null;
+    if(!/nobloom/.test(location.search)){bloom=new T.UnrealBloomPass(new T.Vector2(W,H),0.5,0.75,0.8);composer.addPass(bloom)}
+    fin=new T.ShaderPass(FinalShader);composer.addPass(fin);
+  }
+  function resize(){
+    var r=box.getBoundingClientRect();W=Math.max(2,Math.floor(r.width));H=Math.max(2,Math.floor(r.height));
+    renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();
+    if(!composer)setupComposer();
+    composer.setSize(W,H);
+    if(bokeh){bokeh.uniforms['aspect'].value=camera.aspect}
+  }
+
+  // ---- orbit
+  var o={th:0.7,ph:1.05,rad:4.7,vth:0,vph:0};
+  function cam(){
+    var s=Math.sin(o.ph);camera.position.set(o.rad*s*Math.sin(o.th),o.rad*Math.cos(o.ph),o.rad*s*Math.cos(o.th));camera.lookAt(0,0,0)}
+  var lx=0,ly=0;
+  box.addEventListener('pointerdown',function(e){st.drag=true;lx=e.clientX;ly=e.clientY;try{box.setPointerCapture(e.pointerId)}catch(_){}box.style.cursor='grabbing'});
+  box.addEventListener('pointermove',function(e){if(!st.drag)return;o.vth=-(e.clientX-lx)*0.006;o.vph=-(e.clientY-ly)*0.006;o.th+=o.vth;o.ph=Math.max(0.15,Math.min(3.0,o.ph+o.vph));lx=e.clientX;ly=e.clientY});
+  function up(){st.drag=false;box.style.cursor='grab'}
+  box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+  box.addEventListener('wheel',function(e){e.preventDefault();o.rad=Math.max(2.4,Math.min(9,o.rad*(1+e.deltaY*0.0012)))},{passive:false});
+
+  // ---- controls
+  [['tF','F'],['tS','Sp'],['tR','Ra'],['tG','Gl'],['tC','Ce'],['tP','auto']].forEach(function(p){
+    var e=document.getElementById(p[0]);if(!e)return;e.checked=st[p[1]];e.addEventListener('change',function(){st[p[1]]=e.checked;dirty=true})});
+  var dirty=true,pole=document.getElementById('pole');
+  if(pole)pole.addEventListener('input',function(){st.pole=parseFloat(pole.value);dirty=true;var ov=document.getElementById('poleV');if(ov)ov.textContent=st.pole.toFixed(0)+'°'});
+
+  var t0=performance.now();
+  function frame(now){
+    if(dirty){build();dirty=false}
+    if(st.auto&&!st.drag)o.th+=0.0016;
+    if(!st.drag){o.vth*=0.94}
+    cam();
+    if(bokeh){bokeh.uniforms['focus'].value=camera.position.length()}
+    if(fin)fin.uniforms.time.value=(now-t0)*0.001%10;
+    if(/nocomp/.test(location.search))renderer.render(scene,camera);else composer.render();
+    requestAnimationFrame(frame)}
+  resize();
+  if(window.ResizeObserver)new ResizeObserver(resize).observe(box);else window.addEventListener('resize',resize);
+  requestAnimationFrame(frame);
+})();
+</script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  // standing wave strip
+  var w=$('w'),wc=w.getContext('2d'),nn=$('nn');
+  function wave(){
+    var n=parseInt(nn.value,10),W=w.width,H=w.height,pad=40;
+    $('nnV').textContent=n;$('oN').textContent=n;$('oS').textContent='πR/'+(n+1);$('oE').textContent=n*(n+2);$('oD').textContent=(n+1)*(n+1);
+    wc.fillStyle='#0c111d';wc.fillRect(0,0,W,H);
+    var X=function(c){return pad+c/Math.PI*(W-2*pad)};
+    var mid=H/2-4,amp=H/2-40,fmax=n+1;
+    wc.strokeStyle='#1e2a3c';wc.lineWidth=1;wc.beginPath();wc.moveTo(pad,mid);wc.lineTo(W-pad,mid);wc.stroke();
+    wc.strokeStyle='#ffb347';wc.lineWidth=2.4;wc.beginPath();
+    for(var i=0;i<=600;i++){var c=Math.max(1e-4,Math.min(Math.PI-1e-4,i/600*Math.PI));var f=Math.sin((n+1)*c)/Math.sin(c)/fmax;var x=X(c),y=mid-f*amp;if(i===0)wc.moveTo(x,y);else wc.lineTo(x,y)}
+    wc.stroke();
+    wc.font='12px JetBrains Mono, monospace';wc.textAlign='center';
+    for(var j=1;j<=n;j++){var c=j*Math.PI/(n+1);wc.fillStyle='#3fd0c0';wc.beginPath();wc.arc(X(c),mid,4.5,0,6.283);wc.fill();
+      if(n<=9||j%2===1){wc.fillStyle='#8593a8';wc.fillText('r'+j,X(c),mid+22)}}
+    wc.fillStyle='#e6ebf2';wc.textAlign='left';wc.fillText('χ = 0',pad-4,H-10);
+    wc.textAlign='right';wc.fillText('χ = π (antipode)',W-pad+4,H-10);
+  }
+  nn.addEventListener('input',wave);wave();
+})();
+</script>
+
+</body></html>

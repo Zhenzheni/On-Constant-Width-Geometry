@@ -1,0 +1,1048 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>What The Field Hides</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#000000;
+  --panel:rgba(22,10,8,0.78);
+  --panel-edge:rgba(255,255,255,0.09);
+  --fg:#fdece0;
+  --muted:#c2a090;
+  --accent:#ffb37a;
+  --void:#ff5f7e;
+  --font-display:'Space Grotesk',system-ui,sans-serif;
+  --font-body:'Space Grotesk',system-ui,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-body);overflow:hidden;}
+#stage{position:fixed;inset:0;}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;}
+
+.hint{
+  position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  font-family:var(--font-mono);font-size:11px;letter-spacing:.04em;color:var(--muted);
+  pointer-events:none;z-index:5;
+}
+
+#panel{
+  position:fixed;top:calc(16px + env(safe-area-inset-top,0px));right:16px;width:324px;
+  max-height:calc(100vh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  overflow-y:auto;background:var(--panel);border:1px solid var(--panel-edge);border-radius:16px;
+  backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);
+  padding:18px 20px calc(18px + env(safe-area-inset-bottom,0px));z-index:10;
+  box-shadow:0 20px 60px rgba(0,0,0,0.6);transition:box-shadow .3s;
+}
+#panel.pulse{box-shadow:0 0 0 1px rgba(159,212,255,0.5), 0 20px 60px rgba(0,0,0,0.6);}
+
+.eyebrow{
+  font-family:var(--font-mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--accent);margin:0 0 6px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.pillrow{display:flex;gap:6px;flex-wrap:wrap;}
+.pill{
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.05em;color:var(--muted);
+  background:rgba(255,255,255,0.04);border:1px solid var(--panel-edge);border-radius:20px;
+  padding:4px 9px;cursor:pointer;white-space:nowrap;
+}
+.pill:hover{color:var(--fg);}
+.pill.on{color:var(--accent);border-color:rgba(159,212,255,0.45);background:rgba(159,212,255,0.1);}
+
+h1{font-family:var(--font-display);font-weight:700;font-size:23px;line-height:1.1;margin:0 0 6px;text-wrap:balance;}
+.sub{font-size:12.5px;color:var(--muted);line-height:1.5;margin:0 0 14px;}
+
+.section{margin-bottom:14px;}
+.section-label{font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 7px;}
+
+.spinRow{display:flex;align-items:center;gap:10px;margin-bottom:5px;}
+.spinRow input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:4px;}
+.spinLabel{font-family:var(--font-mono);font-size:10.5px;color:var(--muted);width:58px;flex:none;}
+.spinVal{font-family:var(--font-mono);font-size:11px;color:var(--fg);flex:none;text-align:right;min-width:62px;}
+
+.inspector{
+  border:1px solid var(--panel-edge);border-radius:12px;padding:11px 13px;background:rgba(255,255,255,0.025);
+  font-family:var(--font-mono);font-size:11.5px;color:var(--muted);line-height:1.6;
+}
+.inspector b{color:var(--fg);font-weight:500;}
+.inspector .dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:6px;}
+
+.unitView{display:none;margin-top:10px;}
+.unitView.show{display:block;}
+.unitView canvas{width:100%;height:150px;display:block;border-radius:9px;background:rgba(0,0,0,0.4);border:1px solid var(--panel-edge);}
+.unitCaption{font-family:var(--font-mono);font-size:10.5px;line-height:1.5;color:var(--muted);margin:7px 0 0;}
+.unitCaption b{color:var(--fg);font-weight:500;}
+
+.facts{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;}
+.fact{font-size:11.5px;line-height:1.5;color:var(--muted);padding-left:12px;border-left:2px solid var(--panel-edge);}
+.fact b{color:var(--fg);font-family:var(--font-mono);font-weight:500;}
+.fact.flag{border-left-color:var(--void);}
+.fact.flag b{color:var(--void);}
+
+.foot{font-size:11px;line-height:1.6;color:var(--muted);border-top:1px solid var(--panel-edge);padding-top:12px;margin-top:4px;}
+.foot strong{color:var(--fg);}
+
+@media (max-width:720px){
+  #panel{left:16px;right:16px;top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:auto;max-height:60vh;}
+  .hint{display:none;}
+  h1{font-size:20px;}
+}
+#webglFail{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;color:var(--muted);font-family:var(--font-mono);font-size:13px;}
+
+#alignFlash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;
+  background:radial-gradient(circle at 50% 50%, rgba(255,244,224,0.9) 0%, rgba(255,179,122,0.3) 38%, rgba(0,0,0,0) 72%);}
+#alignLabel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-family:var(--font-mono);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--accent);opacity:0;pointer-events:none;z-index:6;text-shadow:0 0 18px rgba(159,212,255,0.85);
+  transition:opacity .7s ease-out;white-space:nowrap;}
+#alignLabel.show{opacity:0.95;transition:opacity .15s ease-in;}
+
+#spatialFlash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;
+  background:radial-gradient(circle at 50% 50%, rgba(255,95,126,0.82) 0%, rgba(255,95,126,0.22) 42%, rgba(0,0,0,0) 74%);}
+#spatialLabel{position:fixed;top:50%;left:50%;transform:translate(-50%,calc(-50% + 28px));
+  font-family:var(--font-mono);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--void);opacity:0;pointer-events:none;z-index:6;text-shadow:0 0 18px rgba(201,168,255,0.85);
+  transition:opacity .7s ease-out;white-space:nowrap;}
+#spatialLabel.show{opacity:0.95;transition:opacity .15s ease-in;}
+</style>
+
+<div id="stage"><div id="webglFail" hidden>WebGL didn't start in this viewer — the field needs it. Everything else on the page still describes the result.</div></div>
+<div id="alignFlash"></div>
+<div id="alignLabel">⟡ six plates, momentarily aligned</div>
+<div id="spatialFlash"></div>
+<div id="spatialLabel">◈ six axes, briefly in rhyme</div>
+<div class="hint">drag to orbit · scroll to zoom · click an emerged point to inspect it (and trace it across plates) · click empty space on a plate to spotlight it</div>
+
+<div id="panel">
+  <p class="eyebrow">
+    <span>Three-Mode Substrate · just for fun</span>
+    <span class="pillrow">
+      <button id="runToggle" class="pill on" type="button">⏸ running</button>
+      <button id="audioToggle" class="pill" type="button">🔊 pings</button>
+    </span>
+  </p>
+  <h1>What The Field Hides</h1>
+  <p class="sub">The screen isn't empty space — it's standing in for the field itself. Nothing is drawn to show the field directly. Six plates sit stacked in it, each growing, sealing, and fading on its own clock — everything you see on any of them is geometry that has crossed a threshold and become visible against the dark.</p>
+
+  <div class="section">
+    <p class="section-label">Growth</p>
+    <div class="spinRow"><span class="spinLabel">Speed</span><input type="range" id="speedSlider" min="0.3" max="3" step="0.05" value="1"></div>
+    <div class="spinRow">
+      <span class="spinLabel">Cycle</span>
+      <span style="display:flex;gap:6px;flex:1;">
+        <button id="restartBtn" class="pill" type="button" style="flex:1;">↻ restart now</button>
+      </span>
+    </div>
+    <div class="spinRow"><span class="spinLabel">On dock</span><button id="rippleToggle" class="pill on" type="button" style="flex:1;">◎ ripple</button></div>
+    <div class="spinRow"><span class="spinLabel">Sealed</span><button id="pulseToggle" class="pill on" type="button" style="flex:1;">✦ six-state pulse</button></div>
+    <div class="spinRow"><span class="spinLabel">Emerged</span><span class="spinVal" id="tallyDisplay">0 / 0</span></div>
+    <div class="spinRow"><span class="spinLabel">Ghost diff</span><span class="spinVal" id="diffDisplay">0</span></div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">Inspector</p>
+    <div class="inspector" id="inspector">Click any emerged point to inspect it — the same (q, r) position lights up on every plate it has also reached. Dim, unemerged points can't be picked yet.</div>
+    <div class="unitView" id="unitView">
+      <canvas id="unitCanvas"></canvas>
+      <p class="unitCaption" id="unitCaption"></p>
+    </div>
+  </div>
+
+  <div class="facts">
+    <div class="fact"><b>19% → 0.0%.</b> What decides whether a point has &ldquo;emerged&rdquo; from black is the same real number as the other piece: an isolated unit is 19% void; dock all six neighbours and it drops to exactly 0.0%. Brightness here is that void% turned into visibility — sealed is bright, open is nearly black, no points in between are faked.</div>
+    <div class="fact"><b>Rising out of the plane.</b> A point also lifts toward you as it seals — fully open units sit sunk back in the dark field, fully docked ones surface all the way to the front. The lift amount is the same void% number again, read as depth instead of colour. This page's own invention for how to show it, not a third quantity.</div>
+    <div class="fact"><b>Colour by angle, three-fold.</b> Every point also sits somewhere on a cool-to-warm ramp depending which way it is from the centre, cycling through three times per full turn — the real three-fold symmetry of the void, borrowed again, this time as hue instead of a count. Sealed points at the &ldquo;warm&rdquo; angles flare gold at the peak of their pulse; everywhere else stays in the cooler violet-to-cyan range. The mapping itself (angle → hue) is invented; the period-3 is not.</div>
+    <div class="fact"><b>A ghost stays behind.</b> When a cycle finishes and fades, a faint, motionless imprint of that completed lattice is left in the plane — dim, unlit, not rising or pulsing — while the next cycle grows up through it from nothing. Because the geometry regrows identically every time, the ghost always has the same shape; it's a memory of the process repeating, not a record of anything that changed.</div>
+    <div class="fact"><b>Six plates, not one.</b> The same stacked, fanned arrangement as this project's other six-sheet page, but here each plate is a whole field in itself — its own growth, its own ghost, its own ripples and pulse — on its own clock. Each starts after its own short delay and runs at its own slightly different pace, so they spawn in sequence rather than all at once, and drift in and out of sync with each other the longer you watch. Six copies of one real rule, timed independently; the timing itself is invented, the rule each one runs is not.</div>
+    <div class="fact"><b>Waiting its turn.</b> A plate that hasn't started yet isn't simply absent — while it waits out its own start delay, a faint, slow shimmer breathes at its centre, just enough to mark &ldquo;about to begin&rdquo; rather than &ldquo;off.&rdquo; Pure placeholder, gone the instant growth starts.</div>
+    <div class="fact"><b>Never quite still.</b> Each plate also tilts and turns slowly on its own axis, at its own speed, on top of its own growth clock — a slow drift layered over a slow drift. Purely decorative, same spirit as the slow spin on this project's other six-sheet page; nothing about it is measured.</div>
+    <div class="fact"><b>An alignment moment.</b> Because all six plates drift at different speeds, it's rare for them to all be fully sealed and holding at once — but when it happens, the whole field flashes once, unscheduled. Nothing is &ldquo;supposed&rdquo; to line up; the flash just marks a coincidence of six independent clocks, the way six people clapping in time sometimes briefly fall into the same beat by accident.</div>
+    <div class="fact"><b>A second, quieter coincidence.</b> The six plates' slow independent tilt/spin is a separate clock from their growth — so a second, violet flash marks the rarer moment when all six also happen to swing back near the flat, untilted orientation they each started from, at the same time. Two unrelated coincidences, two different flashes; nothing connects them on purpose.</div>
+    <div class="fact"><b>Spotlight a plate.</b> Click empty space on any plate (not a point) to dim the other five and watch just that one; click again to bring them back. Same move as the other six-sheet page.</div>
+    <div class="fact"><b>One point, six plates.</b> Click an emerged point and every plate that has also reached that same (q, r) position gets a brief marker at that spot — not just the one you clicked. It's the fastest way to see how unevenly the six plates are actually keeping pace with each other.</div>
+    <div class="fact"><b>Ripple bleed.</b> A dock ripple doesn't stay confined to its own plate — a fainter, slightly delayed echo of it also crosses into the plate immediately above and below, at the same (q, r) spot. Standing in for the idea that the six plates aren't fully sealed off from each other; the bleed itself, like the ripple, is invented staging.</div>
+    <div class="fact"><b>Six pitches, not one.</b> Each plate's dock-pings are shifted to their own pitch range, so with sound on you can start to hear which of the six plates just sealed a point, not only see it — lower plates ring lower, higher plates ring higher. The mapping (plate → register) is invented; the event that triggers each ping is not.</div>
+    <div class="fact"><b>Panned by where it is, not which plate it's on.</b> A dock-ping's left/right position follows that point's actual spot in the current camera view, not a fixed per-plate channel — orbit the scene and a ping that panned left a moment ago can pan right the next, because what moved was your viewpoint, not the rule.</div>
+    <div class="fact"><b>Ghost-to-ghost diff.</b> Each plate's regrowth is checked against its own previous cycle's ghost, point by point, the moment it finishes growing — same (q, r), same final void%, cycle after cycle. The &ldquo;Ghost diff&rdquo; counter above is that check's running tally. It's expected to sit at 0 forever, because the geometry regrows identically every time; a nonzero count (a stark white ring if it ever fires) would mean this page's own regrowth had quietly gone wrong, not that the field had changed. An almost-always-idle check, kept for honesty rather than spectacle.</div>
+    <div class="fact flag"><b>The premise itself is Lineage B, not Lineage A.</b> The project's own notes keep two separate lineages: Lineage A is the careful, static geometry (void, join, curved-shell modes — what the rest of this project's pages draw from) and explicitly refuses every dynamical/physical claim; Lineage B is where the &ldquo;Strong Nuclear Field,&rdquo; residual stress/tension, and a six-state pressure-length cycle get speculated about, openly unclosed and never meant to supersede Lineage A. Treating the black background as &ldquo;the field&rdquo; borrows Lineage B's premise on purpose, for the sake of a picture — it is not a claim the project has made or settled.</div>
+    <div class="fact"><b>Ripple on dock.</b> Every time a point's void% drops — a real event, a neighbour becoming present — a short ring of light moves out through the dark from that point, tinted one of three colours by how deep in the field it happened. Standing in for stress propagating through the field; the ripple's shape, speed, and colour are invented, the event that triggers it is not.</div>
+    <div class="fact"><b>The six-state pulse.</b> Fully sealed points (0.0% void) start a slow six-step brightness cycle instead of holding still. It's modelled on Lineage B's own description of a residual-stress dipole (tension / pressure) crossed with three shape regimes, which multiplies out to six — but that source material describes the idea in words and never actually lists six named states outright, so the step count here is this page reading that passage literally, not a figure the project has confirmed. Toggle it off to see sealed points hold steady instead.</div>
+    <div class="fact"><b>The field itself stays unrendered.</b> There's no shader standing in for the SNF, no colour wash, no texture — the black is just black. Only geometry that clears the threshold gets drawn. That absence is the point: you're told what the background is supposed to mean, not shown it.</div>
+  </div>
+
+  <div class="fact flag" style="margin-bottom:14px;">
+    <b>What's real vs. what's play:</b> 19%, 0.0%, the join (a unit's void closing as neighbours dock), and the three-fold symmetry are derived. Reading the black background as &ldquo;the Strong Nuclear Field,&rdquo; the six-state pulse, and the ripple-on-dock are this page's dramatization of Lineage B's own open speculation — not derived, not settled, kept separate per the project's protocol. The growth loop, the lift-toward-camera, the angle-to-hue colour mapping, the ghost imprint, the six independently-timed plates, their slow independent tilt/spin, the two alignment flashes, the pending-plate shimmer, the spotlight click, the cross-plate point trace, the ripple bleed, the view-relative ping panning, the emerged tally, the per-plate pitches, and the ping tones generally are pure invented staging on top of that, for the sake of something to watch. The ghost-to-ghost diff check is the one exception worth naming on its own: it isn't staging a result, it's verifying one — confirming, cycle after cycle, that the regrowth this page draws is actually identical each time, the way the rest of the page's commentary assumes it is.
+  </div>
+
+  <div class="foot">Each point on each of the six plates is one four-sphere unit, same construction as the rest of this project. Every plate loops on its own — pause all six at once with &ldquo;running&rdquo; in the top bar, or restart them together with &ldquo;restart now&rdquo; below.</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+  "use strict";
+  var stageEl = document.getElementById('stage');
+  var failEl = document.getElementById('webglFail');
+  if (!window.THREE) { failEl.hidden = false; return; }
+
+  // ---------- lattice: identical docking rule to the rest of the project ----------
+  var DIRS = [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+  var N_MAX = 13;
+  var SPACING = 1.0;
+  function inField(q,r,N){ return Math.abs(q)<=N && Math.abs(r)<=N && Math.abs(q+r)<=N; }
+  function axialToXY(q,r){ return [ SPACING*1.5*q, SPACING*Math.sqrt(3)*(r + q/2) ]; }
+
+  function buildField(N){
+    var list = [];
+    for (var q=-N; q<=N; q++){
+      for (var r=-N; r<=N; r++){
+        if (!inField(q,r,N)) continue;
+        var present = 0;
+        DIRS.forEach(function(d){ if (inField(q+d[0], r+d[1], N)) present++; });
+        var voidFrac = (6-present)/6 * 0.19;
+        var xy = axialToXY(q,r);
+        list.push({ q:q, r:r, present:present, voidFrac:voidFrac, x:xy[0], y:xy[1] });
+      }
+    }
+    return list;
+  }
+  var refField = buildField(N_MAX);
+  var xyRadius = 0.1;
+  refField.forEach(function(p){ xyRadius = Math.max(xyRadius, Math.sqrt(p.x*p.x+p.y*p.y)); });
+  var LIFT = 1.2; // how far a fully-sealed point rises toward the camera out of the dark plane
+
+  // ---------- six plates, not one ----------
+  // same depth spacing and fan tilt as this project's other six-sheet piece
+  // (Where The Void Goes) — six independent fields, each growing, sealing
+  // and fading on its own clock, not one field alone
+  var PLATE_COUNT = 6;
+  var PLATE_Z = [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5];
+  var PLATE_ROT = [0.30, 0.18, 0.06, -0.06, -0.18, -0.30];
+  var maxPivot = Math.max.apply(null, PLATE_Z.map(Math.abs)) + LIFT;
+  var boundRadius = Math.sqrt(xyRadius*xyRadius + maxPivot*maxPivot) * 1.05;
+  var MAX_UNITS = refField.length;
+  var TOTAL_UNITS_ALL_PLATES = MAX_UNITS * PLATE_COUNT;
+
+  // ---------- renderer ----------
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x000000);
+  // no fog, no starfield, nothing standing in for the field — see the panel's own note
+
+  var camera = new THREE.PerspectiveCamera(46, innerWidth/innerHeight, 0.05, boundRadius*20);
+  var camDir = new THREE.Vector3(0.3, 0.46, 1).normalize();
+  camera.position.copy(camDir).multiplyScalar(boundRadius*1.5);
+
+  var renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias:true, alpha:false }); }
+  catch(e){ failEl.hidden = false; return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.domElement.style.touchAction = 'none';
+  stageEl.appendChild(renderer.domElement);
+
+  var controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.06;
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = 0.3;
+  controls.minDistance = boundRadius*0.1;
+  controls.maxDistance = boundRadius*3;
+  controls.update();
+
+  // ---------- point shader: colour + lift + six-state pulse, all driven by uPotential ----------
+  var coreVert = [
+    'attribute float aPotential;', // 0 = fully open/frontier, 1 = fully sealed
+    'attribute float aSpawn;',     // time this point's slot was last (re)used — for fade-in
+    'uniform float uTime;',
+    'uniform float uLift;',
+    'uniform float uPulseOn;',
+    'uniform float uGlobalFade;',
+    'uniform float uDim;', // spotlight: 1 = normal, dimmed when another plate is soloed
+    'varying float vPotential;',
+    'varying float vAlpha;',
+    'varying float vAngle;',
+    'varying float vPulseWarm;',
+    'void main(){',
+    '  vPotential = aPotential;',
+    '  vAngle = atan(position.y, position.x);',
+    '  float age = max(0.0, uTime - aSpawn);',
+    '  float fadeIn = clamp(age/0.6, 0.0, 1.0);',
+    '  float base = 0.035 + 0.965*pow(aPotential, 2.2);',
+    '  float pulse = 1.0;',
+    '  if (uPulseOn > 0.5 && aPotential > 0.999){',
+    '    float phase = mod(uTime*0.6, 6.0);',
+    '    float stepf = floor(phase);',
+    '    float frac = smoothstep(0.0, 1.0, phase-stepf);',
+    '    float a;',
+    '    if (stepf < 0.5) a = 1.0;',
+    '    else if (stepf < 1.5) a = 1.16;',
+    '    else if (stepf < 2.5) a = 1.28;',
+    '    else if (stepf < 3.5) a = 1.16;',
+    '    else if (stepf < 4.5) a = 1.0;',
+    '    else a = 0.86;',
+    '    float nextStep = mod(stepf+1.0, 6.0);',
+    '    float b;',
+    '    if (nextStep < 0.5) b = 1.0;',
+    '    else if (nextStep < 1.5) b = 1.16;',
+    '    else if (nextStep < 2.5) b = 1.28;',
+    '    else if (nextStep < 3.5) b = 1.16;',
+    '    else if (nextStep < 4.5) b = 1.0;',
+    '    else b = 0.86;',
+    '    pulse = mix(a,b,frac);',
+    '  }',
+    '  vPulseWarm = max(0.0, pulse - 1.0);',
+    '  vAlpha = base * pulse * fadeIn * uGlobalFade * uDim;',
+    '  float z = -uLift + aPotential*uLift;',
+    '  vec3 pos = vec3(position.x, position.y, z);',
+    '  vec4 mv = modelViewMatrix * vec4(pos,1.0);',
+    '  float size = 1.6 + aPotential*2.6;',
+    '  gl_PointSize = size * (260.0 / -mv.z);',
+    '  gl_Position = projectionMatrix * mv;',
+    '}'
+  ].join('\n');
+  var coreFrag = [
+    'varying float vPotential;',
+    'varying float vAlpha;',
+    'varying float vAngle;',
+    'varying float vPulseWarm;',
+    'void main(){',
+    '  vec2 c = gl_PointCoord - vec2(0.5);',
+    '  float d = length(c);',
+    '  float a = smoothstep(0.5, 0.0, d) * vAlpha;',
+    '  if (a <= 0.0025) discard;',
+    // two colour ramps — a cool one and a warm one — blended by angle around
+    // the field's own centre with a period of 3, the real three-fold void
+    // symmetry turned into a hue instead of just a brightness
+    '  vec3 cLowA = vec3(0.09, 0.03, 0.02);',
+    '  vec3 cMidA = vec3(0.52, 0.19, 0.07);',
+    '  vec3 cHighA = vec3(1.0, 0.56, 0.22);',
+    '  vec3 cLowB = vec3(0.10, 0.02, 0.04);',
+    '  vec3 cMidB = vec3(0.66, 0.11, 0.24);',
+    '  vec3 cHighB = vec3(1.0, 0.82, 0.32);',
+    '  vec3 colA = vPotential < 0.5 ? mix(cLowA, cMidA, vPotential*2.0) : mix(cMidA, cHighA, (vPotential-0.5)*2.0);',
+    '  vec3 colB = vPotential < 0.5 ? mix(cLowB, cMidB, vPotential*2.0) : mix(cMidB, cHighB, (vPotential-0.5)*2.0);',
+    '  float hueMix = 0.5 + 0.5*sin(3.0*vAngle);',
+    '  vec3 col = mix(colA, colB, hueMix);',
+    '  col += vec3(0.3, 0.14, -0.08) * vPulseWarm;', // a brighter gold flare at the pulse's high steps
+    '  gl_FragColor = vec4(col, a);',
+    '}'
+  ].join('\n');
+  var coreMat = new THREE.ShaderMaterial({
+    uniforms: { uTime:{value:0}, uLift:{value:LIFT}, uPulseOn:{value:1}, uGlobalFade:{value:1}, uDim:{value:1} },
+    vertexShader: coreVert, fragmentShader: coreFrag,
+    transparent:true, depthWrite:false, blending: THREE.AdditiveBlending
+  });
+
+  // ---------- ghost lattice: a faint, settled imprint of the last completed
+  // cycle, left behind in the plane while the next cycle grows and rises on
+  // top of it. Pure invented memory — the geometry regrows identically each
+  // time, so the ghost is always the same shape; what's real is only the
+  // per-point void% that shaped it in the first place.
+  var ghostVert = [
+    'attribute float aPotential;',
+    'varying float vPotential;',
+    'varying float vAlpha;',
+    'varying float vAngle;',
+    'uniform float uDim;',
+    'void main(){',
+    '  vPotential = aPotential;',
+    '  vAngle = atan(position.y, position.x);',
+    '  vAlpha = (0.015 + 0.32*pow(aPotential, 2.0)) * uDim;',
+    '  vec4 mv = modelViewMatrix * vec4(position,1.0);',
+    '  float size = 1.2 + aPotential*1.5;',
+    '  gl_PointSize = size * (260.0 / -mv.z);',
+    '  gl_Position = projectionMatrix * mv;',
+    '}'
+  ].join('\n');
+  var ghostFrag = [
+    'varying float vPotential;',
+    'varying float vAlpha;',
+    'varying float vAngle;',
+    'void main(){',
+    '  vec2 c = gl_PointCoord - vec2(0.5);',
+    '  float d = length(c);',
+    '  float a = smoothstep(0.5, 0.0, d) * vAlpha;',
+    '  if (a <= 0.0025) discard;',
+    '  vec3 cLowA = vec3(0.09, 0.03, 0.02);',
+    '  vec3 cMidA = vec3(0.38, 0.15, 0.07);',
+    '  vec3 cHighA = vec3(0.58, 0.36, 0.16);',
+    '  vec3 cLowB = vec3(0.10, 0.02, 0.04);',
+    '  vec3 cMidB = vec3(0.46, 0.10, 0.18);',
+    '  vec3 cHighB = vec3(0.58, 0.44, 0.22);',
+    '  vec3 colA = vPotential < 0.5 ? mix(cLowA, cMidA, vPotential*2.0) : mix(cMidA, cHighA, (vPotential-0.5)*2.0);',
+    '  vec3 colB = vPotential < 0.5 ? mix(cLowB, cMidB, vPotential*2.0) : mix(cMidB, cHighB, (vPotential-0.5)*2.0);',
+    '  float hueMix = 0.5 + 0.5*sin(3.0*vAngle);',
+    '  vec3 col = mix(colA, colB, hueMix);',
+    '  gl_FragColor = vec4(col, a);',
+    '}'
+  ].join('\n');
+  var ghostMat = new THREE.ShaderMaterial({
+    uniforms: { uDim: { value: 1 } },
+    vertexShader: ghostVert, fragmentShader: ghostFrag,
+    transparent:true, depthWrite:false, blending: THREE.AdditiveBlending
+  });
+  function snapshotGhost(plate, count){
+    plate.ghostGeo.attributes.position.array.set(plate.posArr.subarray(0, count*3));
+    plate.ghostGeo.attributes.position.needsUpdate = true;
+    plate.ghostGeo.attributes.aPotential.array.set(plate.potArr.subarray(0, count));
+    plate.ghostGeo.attributes.aPotential.needsUpdate = true;
+    plate.ghostGeo.setDrawRange(0, count);
+    // keyed by (q,r), not buffer index, so the next cycle can compare each
+    // point to what this same spot measured out to last time
+    var map = {};
+    for (var i=0; i<count; i++){
+      var m = plate.liveMeta[i];
+      if (m) map[m.q+','+m.r] = m.voidFrac;
+    }
+    plate.ghostMapByKey = map;
+  }
+
+  // ---------- ripple pool (ring of light on a fresh dock event) ----------
+  var RIPPLE_POOL = 24, RIPPLE_DUR = 0.8;
+  // three tint families instead of one fixed colour, picked by how deep in
+  // the field the dock event happened — more colour variety, still tied to
+  // a real quantity (ring distance), not random
+  var RIPPLE_TINTS = [ [1.0,0.62,0.32], [1.0,0.42,0.58], [1.0,0.84,0.4] ];
+  var DIFF_TINT_IDX = 3; // reserved: a stark white-hot ring, only ever used by the ghost-diff check
+  var DIFF_TINT = [1.0,1.0,1.0];
+  function rippleTintFor(idx){ return idx === DIFF_TINT_IDX ? DIFF_TINT : RIPPLE_TINTS[idx % RIPPLE_TINTS.length]; }
+  var rippleVert = [
+    'attribute float aStart;',
+    'attribute vec3 aTint;',
+    'attribute float aEcho;', // 0 = this plate's own ripple, 1 = a bled-over echo from a neighbour plate
+    'uniform float uTime;',
+    'uniform float uDur;',
+    'varying float vProg;',
+    'varying vec3 vTint;',
+    'varying float vEcho;',
+    'void main(){',
+    '  vProg = (uTime - aStart) / uDur;',
+    '  vTint = aTint;',
+    '  vEcho = aEcho;',
+    '  vec4 mv = modelViewMatrix * vec4(position,1.0);',
+    '  float p = clamp(vProg, 0.0, 1.0);',
+    '  float maxSize = mix(60.0, 38.0, aEcho);',
+    '  float size = mix(4.0, maxSize, p);',
+    '  gl_PointSize = size * (260.0 / -mv.z);',
+    '  gl_Position = projectionMatrix * mv;',
+    '}'
+  ].join('\n');
+  var rippleFrag = [
+    'varying float vProg;',
+    'varying vec3 vTint;',
+    'varying float vEcho;',
+    'uniform float uDim;', // spotlight: dim this plate's ripples when another plate is soloed
+    'void main(){',
+    '  if (vProg < 0.0 || vProg > 1.0) discard;',
+    '  vec2 c = gl_PointCoord - vec2(0.5);',
+    '  float d = length(c);',
+    '  float ring = smoothstep(0.5, 0.38, d) * smoothstep(0.22, 0.34, d);',
+    '  float a = ring * (1.0 - vProg);',
+    '  if (a <= 0.004) discard;',
+    '  float echoFade = mix(1.0, 0.4, vEcho);',
+    '  gl_FragColor = vec4(vTint, a*0.9*uDim*echoFade);',
+    '}'
+  ].join('\n');
+  var rippleMat = new THREE.ShaderMaterial({
+    uniforms: { uTime:{value:0}, uDur:{value:RIPPLE_DUR}, uDim:{value:1} },
+    vertexShader: rippleVert, fragmentShader: rippleFrag,
+    transparent:true, depthWrite:false, blending: THREE.AdditiveBlending
+  });
+  function triggerRipple(plate, x, y, z, now, tintIdx, isEcho){
+    var idx = plate.rippleCursor; plate.rippleCursor = (plate.rippleCursor+1) % RIPPLE_POOL;
+    var geo = plate.rippleGeo;
+    geo.attributes.position.array[idx*3]=x;
+    geo.attributes.position.array[idx*3+1]=y;
+    geo.attributes.position.array[idx*3+2]=z;
+    geo.attributes.position.needsUpdate = true;
+    geo.attributes.aStart.array[idx]=now;
+    geo.attributes.aStart.needsUpdate = true;
+    var tint = rippleTintFor(tintIdx);
+    geo.attributes.aTint.array[idx*3]=tint[0];
+    geo.attributes.aTint.array[idx*3+1]=tint[1];
+    geo.attributes.aTint.array[idx*3+2]=tint[2];
+    geo.attributes.aTint.needsUpdate = true;
+    geo.attributes.aEcho.array[idx]= isEcho ? 1 : 0;
+    geo.attributes.aEcho.needsUpdate = true;
+  }
+  // a dock ripple's echo into the plate immediately above/below — same
+  // (q,r) spot, fainter, slightly delayed, only when that neighbour plate
+  // has actually grown out far enough to have a slot there yet
+  var ECHO_DELAY = 0.09;
+  function bleedRipple(sourceIdx, q, r, x, y, now, tintIdx){
+    [sourceIdx-1, sourceIdx+1].forEach(function(ni){
+      if (ni < 0 || ni >= PLATE_COUNT) return;
+      var neighbour = plates[ni];
+      if (!neighbour || neighbour.phase === 'pending') return;
+      var key = q+','+r;
+      if (!neighbour.prevMap[key]) return; // neighbour hasn't reached this spot yet
+      triggerRipple(neighbour, x, y, 0, now/1000 + ECHO_DELAY, tintIdx, true);
+    });
+  }
+
+  // ---------- cross-plate trace marker: when an emerged point is clicked,
+  // a brief ring lights up at that same (q,r) spot on every plate that has
+  // also reached it — not just the one that was clicked ----------
+  var traceGeo = new THREE.RingGeometry(0.1, 0.16, 28);
+  var traceMats = [];
+  var traceMeshes = [];
+  for (var tmi=0; tmi<PLATE_COUNT; tmi++){
+    var tm = new THREE.MeshBasicMaterial({ color:0xffe3c4, transparent:true, opacity:0, depthWrite:false, side:THREE.DoubleSide, blending:THREE.AdditiveBlending });
+    traceMats.push(tm);
+    var mesh = new THREE.Mesh(traceGeo, tm);
+    mesh.visible = false;
+    traceMeshes.push(mesh);
+  }
+  var traceUntil = [0,0,0,0,0,0];
+  var TRACE_DUR = 2200;
+  function traceAcrossPlates(q, r, now){
+    var key = q+','+r;
+    plates.forEach(function(pl, i){
+      var p = pl.prevMap[key];
+      if (!p){ traceUntil[i] = 0; return; }
+      traceMeshes[i].position.set(p.x, p.y, 0.01);
+      traceUntil[i] = now + TRACE_DUR;
+    });
+  }
+
+  // ---------- audio: a soft ping on every dock event, nothing else ----------
+  var audioToggle = document.getElementById('audioToggle');
+  var audioCtx = null, master = null, audioOn = false;
+  function startAudio(){
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    master = audioCtx.createGain();
+    master.gain.value = 0.42; // softer overall — the original level read as harsh
+    master.connect(audioCtx.destination);
+  }
+  function stopAudio(){
+    if (!audioCtx) return;
+    var ctx = audioCtx;
+    setTimeout(function(){ ctx.close(); }, 50);
+    audioCtx = null; master = null;
+  }
+  audioToggle.addEventListener('click', function(){
+    audioOn = !audioOn;
+    audioToggle.textContent = audioOn ? '🔇 stop' : '🔊 pings';
+    audioToggle.classList.toggle('on', audioOn);
+    if (audioOn) startAudio(); else stopAudio();
+  });
+  var PENT = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25]; // C major pentatonic-ish, low to high ring
+  // each of the six plates gets its own register instead of sharing one —
+  // purely so a dock event on plate 0 sounds different from plate 5, not a
+  // measured quantity
+  var PLATE_PITCH_MUL = [0.5, 0.667, 0.84, 1.0, 1.26, 1.682];
+  var panSupported = typeof AudioContext !== 'undefined' && !!AudioContext.prototype.createStereoPanner;
+  function playTone(freq, peakGain, dur, pan){
+    if (!audioOn || !audioCtx || !master) return;
+    var t0 = audioCtx.currentTime;
+    var osc = audioCtx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    var g = audioCtx.createGain();
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(peakGain, t0+0.025); // a touch softer onset
+    g.gain.exponentialRampToValueAtTime(0.0006, t0+dur);
+    osc.connect(g);
+    if (panSupported && pan !== undefined){
+      var panner = audioCtx.createStereoPanner();
+      panner.pan.value = Math.max(-1, Math.min(1, pan));
+      g.connect(panner); panner.connect(master);
+    } else {
+      g.connect(master);
+    }
+    osc.start(t0); osc.stop(t0+dur+0.05);
+  }
+  // depth-sorted pan: where a plate's dock point currently sits in the
+  // camera's view decides left/right, not which plate it's on — so six
+  // simultaneous dock events spread out across the stereo field the same
+  // way they spread out across the screen
+  function computePan(plate, localX, localY){
+    var v = new THREE.Vector3(localX, localY, 0);
+    plate.group.updateMatrixWorld();
+    plate.group.localToWorld(v);
+    camera.updateMatrixWorld();
+    v.project(camera);
+    if (!isFinite(v.x)) return 0;
+    return Math.max(-1, Math.min(1, v.x));
+  }
+  function playPing(plateIdx, ringFrac, pan){
+    if (!audioOn || !audioCtx || !master) return;
+    var idx = Math.min(PENT.length-1, Math.floor(ringFrac*PENT.length));
+    var mul = PLATE_PITCH_MUL[plateIdx % PLATE_PITCH_MUL.length];
+    playTone(PENT[idx]*mul, 0.045, 0.5, pan);
+  }
+
+  // ---------- six plates, each with its own buffers, geometry, and clock ----------
+  function makePlate(idx){
+    var group = new THREE.Group();
+    group.position.z = PLATE_Z[idx];
+    group.rotation.z = PLATE_ROT[idx];
+    scene.add(group);
+
+    var mat = coreMat.clone(); // its own uGlobalFade/uTime/uPulseOn, independent of the other five
+    var posArr = new Float32Array(MAX_UNITS*3);
+    var potArr = new Float32Array(MAX_UNITS);
+    var spawnArr = new Float32Array(MAX_UNITS);
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+    geo.setAttribute('aPotential', new THREE.BufferAttribute(potArr, 1));
+    geo.setAttribute('aSpawn', new THREE.BufferAttribute(spawnArr, 1));
+    geo.setDrawRange(0, 0);
+    var points = new THREE.Points(geo, mat);
+    group.add(points);
+
+    var ghostMatOwn = ghostMat.clone(); // independent uDim, so soloing a plate can dim its ghost too
+    var ghostPos = new Float32Array(MAX_UNITS*3);
+    var ghostPot = new Float32Array(MAX_UNITS);
+    var ghostGeo = new THREE.BufferGeometry();
+    ghostGeo.setAttribute('position', new THREE.BufferAttribute(ghostPos, 3));
+    ghostGeo.setAttribute('aPotential', new THREE.BufferAttribute(ghostPot, 1));
+    ghostGeo.setDrawRange(0, 0);
+    var ghostPoints = new THREE.Points(ghostGeo, ghostMatOwn);
+    group.add(ghostPoints);
+
+    var rippleMatOwn = rippleMat.clone(); // independent uTime/uDim per plate
+    var ripplePos = new Float32Array(RIPPLE_POOL*3);
+    var rippleStart = new Float32Array(RIPPLE_POOL);
+    var rippleTint = new Float32Array(RIPPLE_POOL*3);
+    var rippleEcho = new Float32Array(RIPPLE_POOL);
+    for (var rpi=0; rpi<RIPPLE_POOL; rpi++){ rippleStart[rpi] = -999; }
+    var rippleGeo = new THREE.BufferGeometry();
+    rippleGeo.setAttribute('position', new THREE.BufferAttribute(ripplePos, 3));
+    rippleGeo.setAttribute('aStart', new THREE.BufferAttribute(rippleStart, 1));
+    rippleGeo.setAttribute('aTint', new THREE.BufferAttribute(rippleTint, 3));
+    rippleGeo.setAttribute('aEcho', new THREE.BufferAttribute(rippleEcho, 1));
+    var ripplePoints = new THREE.Points(rippleGeo, rippleMatOwn);
+    group.add(ripplePoints);
+
+    group.add(traceMeshes[idx]); // this plate's cross-plate trace marker, hidden until used
+
+    // an invisible proxy plane, sized to the field, so a click on empty
+    // space over a plate (missing every point) can still be told which
+    // plate it landed on — used to solo/un-solo that plate, and also
+    // carries the faint pending-shimmer while the plate waits its turn
+    var proxyGeo = new THREE.PlaneGeometry(xyRadius*2.4, xyRadius*2.4);
+    var proxyMat = new THREE.MeshBasicMaterial({ color:0xffb37a, transparent:true, opacity:0, depthWrite:false, side:THREE.DoubleSide });
+    var proxyMesh = new THREE.Mesh(proxyGeo, proxyMat);
+    group.add(proxyMesh);
+
+    // each plate runs a little faster or slower than the others, and starts
+    // after its own delay, so six plates don't spawn and loop in lockstep —
+    // they drift in and out of phase with each other like six separate
+    // instances of the same process
+    var speedMul = 0.75 + 0.5*Math.random();
+    var startDelay = idx*650 + Math.random()*300;
+
+    // a slow, independent tilt/spin on top of the growth clock — pure
+    // decoration, same spirit as the other six-sheet page's slow spin
+    var tiltSpeedX = (Math.random()-0.5)*0.05;
+    var tiltSpeedY = (Math.random()-0.5)*0.05;
+    var spinSpeedZ = (Math.random()-0.5)*0.035;
+
+    return {
+      idx: idx, group: group, mat: mat, ghostMat: ghostMatOwn, rippleMat: rippleMatOwn,
+      posArr: posArr, potArr: potArr, spawnArr: spawnArr, geo: geo, points: points,
+      ghostPos: ghostPos, ghostPot: ghostPot, ghostGeo: ghostGeo, ghostPoints: ghostPoints,
+      rippleGeo: rippleGeo, rippleCursor: 0, proxyMesh: proxyMesh, proxyMat: proxyMat,
+      liveMeta: [], emergedCount: 0, ghostMapByKey: null,
+      shellN: 0, prevMap: {}, spawnTimeByKey: {},
+      phase: 'pending', phaseStart: performance.now(), pendingUntil: performance.now() + startDelay,
+      shimmerSeed: Math.random()*Math.PI*2,
+      speedMul: speedMul,
+      tiltSpeedX: tiltSpeedX, tiltSpeedY: tiltSpeedY, spinSpeedZ: spinSpeedZ
+    };
+  }
+  var plates = [];
+  for (var pi=0; pi<PLATE_COUNT; pi++){ plates.push(makePlate(pi)); }
+
+  // ---------- growth / regrow loop, run independently per plate ----------
+  var GROW_BASE_MS = 480, HOLD_MS = 2600, FADE_MS = 1600;
+  var growSpeed = 1;
+  var speedSlider = document.getElementById('speedSlider');
+  speedSlider.addEventListener('input', function(){ growSpeed = parseFloat(speedSlider.value); });
+  var running = true;
+
+  var diffTotal = 0; // running count across the whole session — expected to stay at 0
+  // ghost-to-ghost diff: once a plate finishes growing, check every point
+  // against the ghost snapshot left by its own previous cycle (same q,r
+  // key). The geometry regrows identically each time, so this should find
+  // nothing, cycle after cycle — a standing, almost-always-idle check that
+  // the regrowth really is honest, not a feature that does anything most
+  // of the time.
+  function checkGhostDiff(plate, now){
+    if (!plate.ghostMapByKey) return; // first cycle has no ghost yet to compare against
+    plate.liveMeta.forEach(function(m){
+      var gv = plate.ghostMapByKey[m.q+','+m.r];
+      if (gv === undefined) return;
+      if (Math.abs(m.voidFrac - gv) > 1e-6){
+        triggerRipple(plate, m.x, m.y, 0, now/1000, DIFF_TINT_IDX, false);
+        diffTotal++;
+      }
+    });
+  }
+
+  function resetCycle(plate){
+    plate.shellN = 0; plate.prevMap = {}; plate.liveMeta.length = 0; plate.spawnTimeByKey = {};
+    plate.emergedCount = 0;
+    plate.geo.setDrawRange(0, 0);
+    plate.phase = 'growing'; plate.phaseStart = performance.now();
+  }
+
+  function applyShell(plate, now){
+    var field = buildField(plate.shellN);
+    var newMap = {};
+    var emerged = 0;
+    for (var i=0; i<field.length; i++){
+      var p = field[i];
+      var key = p.q+','+p.r;
+      newMap[key] = p;
+      var prev = plate.prevMap[key];
+      var isNew = !prev;
+      var dockedFurther = prev && p.voidFrac < prev.voidFrac - 1e-9;
+      plate.posArr[i*3]=p.x; plate.posArr[i*3+1]=p.y; plate.posArr[i*3+2]=0;
+      var potential = 1 - p.voidFrac/0.19;
+      plate.potArr[i] = potential;
+      if (p.present === 6) emerged++;
+      // the field's own array order shifts as N grows (a point's buffer slot
+      // isn't stable across ticks), so fade-in timing is tracked by (q,r)
+      // key in a side table, not by buffer index
+      if (isNew) plate.spawnTimeByKey[key] = now/1000;
+      plate.spawnArr[i] = plate.spawnTimeByKey[key];
+      plate.liveMeta[i] = p;
+      if ((isNew || dockedFurther) && rippleOn){
+        var distIn = Math.max(Math.abs(p.q), Math.abs(p.r), Math.abs(p.q+p.r));
+        var tintIdx = distIn % 3;
+        triggerRipple(plate, p.x, p.y, 0, now/1000, tintIdx, false);
+        bleedRipple(plate.idx, p.q, p.r, p.x, p.y, now, tintIdx);
+        playPing(plate.idx, Math.min(1, distIn / N_MAX), computePan(plate, p.x, p.y));
+      }
+    }
+    plate.liveMeta.length = field.length;
+    plate.emergedCount = emerged;
+    plate.geo.attributes.position.needsUpdate = true;
+    plate.geo.attributes.aPotential.needsUpdate = true;
+    plate.geo.attributes.aSpawn.needsUpdate = true;
+    plate.geo.setDrawRange(0, field.length);
+    plate.prevMap = newMap;
+  }
+
+  var rippleOn = true, pulseOn = true;
+  document.getElementById('rippleToggle').addEventListener('click', function(e){
+    rippleOn = !rippleOn;
+    e.target.classList.toggle('on', rippleOn);
+    e.target.textContent = (rippleOn?'◎':'○') + ' ripple';
+  });
+  document.getElementById('pulseToggle').addEventListener('click', function(e){
+    pulseOn = !pulseOn;
+    plates.forEach(function(pl){ pl.mat.uniforms.uPulseOn.value = pulseOn ? 1 : 0; });
+    e.target.classList.toggle('on', pulseOn);
+    e.target.textContent = (pulseOn?'✦':'✧') + ' six-state pulse';
+  });
+  document.getElementById('restartBtn').addEventListener('click', function(){
+    plates.forEach(function(pl){ resetCycle(pl); });
+  });
+  var runToggle = document.getElementById('runToggle');
+  runToggle.addEventListener('click', function(){
+    running = !running;
+    runToggle.textContent = (running ? '⏸' : '▶') + ' running';
+    runToggle.classList.toggle('on', running);
+  });
+
+  // ---------- spotlight: click empty space on a plate to dim the other five ----------
+  var soloIdx = -1;
+  function applySoloVisuals(){
+    plates.forEach(function(pl){
+      var dim = (soloIdx === -1 || soloIdx === pl.idx) ? 1 : 0.1;
+      pl.mat.uniforms.uDim.value = dim;
+      pl.ghostMat.uniforms.uDim.value = dim;
+      pl.rippleMat.uniforms.uDim.value = dim;
+    });
+  }
+  function toggleSolo(idx){
+    soloIdx = (soloIdx === idx) ? -1 : idx;
+    applySoloVisuals();
+  }
+
+  // ---------- alignment moment: an unscheduled flash when all six plates
+  // happen to be fully sealed and holding at the same time ----------
+  var alignFlashEl = document.getElementById('alignFlash');
+  var alignLabelEl = document.getElementById('alignLabel');
+  var wasAligned = false;
+  var alignLabelTimer = null;
+  function triggerAlignmentFlash(){
+    alignFlashEl.style.transition = 'none';
+    alignFlashEl.style.opacity = '0.85';
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        alignFlashEl.style.transition = 'opacity 1.5s ease-out';
+        alignFlashEl.style.opacity = '0';
+      });
+    });
+    alignLabelEl.classList.add('show');
+    if (alignLabelTimer) clearTimeout(alignLabelTimer);
+    alignLabelTimer = setTimeout(function(){ alignLabelEl.classList.remove('show'); }, 1600);
+    if (audioOn && audioCtx && master){
+      PENT.forEach(function(freq, i){
+        var mul = PLATE_PITCH_MUL[i % PLATE_PITCH_MUL.length];
+        setTimeout(function(){ playTone(freq*mul, 0.022, 1.1); }, i*35);
+      });
+    }
+  }
+
+  // ---------- a second, unrelated coincidence: the six plates' own slow
+  // independent tilt/spin (a separate clock from growth) occasionally
+  // swings all six back near the flat orientation they each started from,
+  // at the same moment. A quieter, violet flash marks it — distinct from
+  // the sealed-state alignment above, which is about growth phase, not
+  // orientation. Hysteresis (enter/exit thresholds) keeps it from
+  // retriggering every frame while the plates linger near the pose.
+  var spatialFlashEl = document.getElementById('spatialFlash');
+  var spatialLabelEl = document.getElementById('spatialLabel');
+  var wasSpatiallyAligned = false;
+  var spatialLabelTimer = null;
+  var SPATIAL_ENTER = 0.045, SPATIAL_EXIT = 0.09; // radians, per-axis
+  function triggerSpatialFlash(){
+    spatialFlashEl.style.transition = 'none';
+    spatialFlashEl.style.opacity = '0.75';
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        spatialFlashEl.style.transition = 'opacity 1.8s ease-out';
+        spatialFlashEl.style.opacity = '0';
+      });
+    });
+    spatialLabelEl.classList.add('show');
+    if (spatialLabelTimer) clearTimeout(spatialLabelTimer);
+    spatialLabelTimer = setTimeout(function(){ spatialLabelEl.classList.remove('show'); }, 1600);
+    if (audioOn && audioCtx && master){
+      PENT.slice().reverse().forEach(function(freq, i){
+        setTimeout(function(){ playTone(freq*0.75, 0.016, 1.3); }, i*55);
+      });
+    }
+  }
+  function checkSpatialAlignment(){
+    var worst = 0;
+    plates.forEach(function(pl){
+      var dx = Math.abs(pl.group.rotation.x);
+      var dy = Math.abs(pl.group.rotation.y);
+      var dz = Math.abs(pl.group.rotation.z - PLATE_ROT[pl.idx]);
+      worst = Math.max(worst, dx, dy, dz);
+    });
+    var threshold = wasSpatiallyAligned ? SPATIAL_EXIT : SPATIAL_ENTER;
+    var aligned = worst < threshold;
+    if (aligned && !wasSpatiallyAligned) triggerSpatialFlash();
+    wasSpatiallyAligned = aligned;
+  }
+
+  // ---------- unit construction inset: the real four-sphere Reuleaux body ----------
+  var unitView = document.getElementById('unitView');
+  var unitCaption = document.getElementById('unitCaption');
+  var unitThree = null;
+  function buildUnitThree(){
+    var canvas = document.getElementById('unitCanvas');
+    var uScene = new THREE.Scene();
+    var uCamera = new THREE.PerspectiveCamera(42, 1, 0.05, 20);
+    uCamera.position.set(1.9, 1.5, 2.3);
+    uCamera.lookAt(0,0,0);
+    var uRenderer = new THREE.WebGLRenderer({ canvas:canvas, antialias:true, alpha:true });
+    uRenderer.setPixelRatio(Math.min(devicePixelRatio||1, 2));
+    uScene.add(new THREE.AmbientLight(0xffffff, 0.55));
+    var uLight = new THREE.DirectionalLight(0xffffff, 0.9);
+    uLight.position.set(2, 3, 2);
+    uScene.add(uLight);
+    var raw = [[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]];
+    var k = 1/(2*Math.sqrt(2));
+    var verts = raw.map(function(v){ return new THREE.Vector3(v[0]*k, v[1]*k, v[2]*k); });
+    var group = new THREE.Group();
+    var sphereGeo = new THREE.SphereGeometry(1, 28, 20);
+    var sphereMat = new THREE.MeshStandardMaterial({
+      color: 0xffb37a, transparent:true, opacity:0.34, roughness:0.35, metalness:0.05,
+      depthWrite:false, side:THREE.DoubleSide
+    });
+    verts.forEach(function(v){ var m = new THREE.Mesh(sphereGeo, sphereMat.clone()); m.position.copy(v); group.add(m); });
+    var edgeMat = new THREE.LineBasicMaterial({ color:0xeceaff, transparent:true, opacity:0.5 });
+    for (var i=0;i<4;i++){ for (var j=i+1;j<4;j++){
+      var g = new THREE.BufferGeometry().setFromPoints([verts[i], verts[j]]);
+      group.add(new THREE.Line(g, edgeMat));
+    } }
+    uScene.add(group);
+    unitThree = { scene:uScene, camera:uCamera, renderer:uRenderer, group:group };
+  }
+  function sizeUnitCanvas(){
+    if (!unitThree) return;
+    var r = unitThree.canvas.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return;
+    unitThree.renderer.setSize(r.width, r.height, false);
+    unitThree.camera.aspect = r.width / r.height;
+    unitThree.camera.updateProjectionMatrix();
+  }
+  function updateUnitView(m){
+    if (!unitThree) buildUnitThree();
+    unitView.classList.add('show');
+    sizeUnitCanvas();
+    var isDocked = m.present === 6;
+    var tint = isDocked ? 0xffb37a : 0xff5f7e;
+    unitThree.group.children.forEach(function(child){
+      if (child.isMesh){ child.material.color.setHex(tint); child.material.opacity = isDocked ? 0.26 : 0.38; }
+    });
+    var pct = (m.voidFrac*100).toFixed(1);
+    unitCaption.innerHTML = 'Four balls of radius <i>s</i>, one at each vertex of a regular tetrahedron of edge <i>s</i> — a Reuleaux tetrahedron. Alone it is <b>19% void</b>, three-fold. This unit has ' + m.present + '/6 neighbours, void <b>' + pct + '%</b> ' + (isDocked ? '&mdash; fully sealed, emerged.' : '&mdash; still open, still part of the dark.');
+  }
+
+  // ---------- click to inspect ----------
+  var inspectorEl = document.getElementById('inspector');
+  var panelEl = document.getElementById('panel');
+  var raycaster = new THREE.Raycaster();
+  raycaster.params.Points.threshold = boundRadius*0.025;
+  var ndc = new THREE.Vector2();
+  var downPos = null;
+  renderer.domElement.addEventListener('pointerdown', function(e){ downPos = { x:e.clientX, y:e.clientY }; });
+  renderer.domElement.addEventListener('pointerup', function(e){
+    if (!downPos) return;
+    var moved = Math.hypot(e.clientX-downPos.x, e.clientY-downPos.y);
+    downPos = null;
+    if (moved > 5) return;
+    var rect = renderer.domElement.getBoundingClientRect();
+    ndc.x = ((e.clientX - rect.left)/rect.width)*2 - 1;
+    ndc.y = -((e.clientY - rect.top)/rect.height)*2 + 1;
+    raycaster.setFromCamera(ndc, camera);
+    var hit = raycaster.intersectObjects(plates.map(function(pl){ return pl.points; }), false);
+    if (!hit.length){
+      // missed every point — see if the click still landed on a plate's
+      // (invisible) footprint, and use that to spotlight/un-spotlight it
+      var proxyHit = raycaster.intersectObjects(plates.map(function(pl){ return pl.proxyMesh; }), false);
+      if (proxyHit.length){
+        var proxyIdx = plates.findIndex(function(pl){ return pl.proxyMesh === proxyHit[0].object; });
+        toggleSolo(proxyIdx);
+      }
+      return;
+    }
+    var plateIdx = plates.findIndex(function(pl){ return pl.points === hit[0].object; });
+    var m = plates[plateIdx].liveMeta[hit[0].index];
+    if (!m) return;
+    var pct = (m.voidFrac*100).toFixed(1);
+    var isDocked = m.present === 6;
+    inspectorEl.innerHTML =
+      '<i class="dot" style="background:' + (isDocked ? 'var(--accent)' : 'var(--void)') + '"></i>' +
+      '<b>(' + m.q + ', ' + m.r + ')</b> &middot; plate ' + (plateIdx+1) + ' of ' + PLATE_COUNT + '<br>' +
+      'neighbours present: <b>' + m.present + ' / 6</b><br>' +
+      'void: <b>' + pct + '%</b> ' + (isDocked ? '(fully emerged)' : '(still dark)');
+    updateUnitView(m);
+    traceAcrossPlates(m.q, m.r, performance.now());
+    panelEl.classList.add('pulse');
+    setTimeout(function(){ panelEl.classList.remove('pulse'); }, 450);
+  });
+
+  function onResize(){
+    camera.aspect = innerWidth/innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  }
+  window.addEventListener('resize', onResize);
+  window.addEventListener('resize', function(){ sizeUnitCanvas(); });
+
+  // ---------- live emerged tally, across all six plates ----------
+  var tallyEl = document.getElementById('tallyDisplay');
+  var diffEl = document.getElementById('diffDisplay');
+  var tallyAccum = 0;
+  function updateTally(){
+    var sum = 0;
+    for (var i=0; i<plates.length; i++) sum += plates[i].emergedCount;
+    tallyEl.textContent = sum + ' / ' + TOTAL_UNITS_ALL_PLATES;
+    diffEl.textContent = String(diffTotal);
+  }
+
+  // ---------- main loop ----------
+  var clockStart = performance.now();
+  var lastFrameTime = clockStart;
+  function animate(){
+    requestAnimationFrame(animate);
+    var now = performance.now();
+    var dt = Math.min(0.05, (now - lastFrameTime)/1000);
+    lastFrameTime = now;
+    var t = (now - clockStart)/1000;
+
+    plates.forEach(function(plate){
+      // slow independent tilt/spin, on top of (not instead of) the base fan
+      // tilt set at creation — runs whether or not growth is paused
+      plate.group.rotation.x += plate.tiltSpeedX * dt;
+      plate.group.rotation.y += plate.tiltSpeedY * dt;
+      plate.group.rotation.z += plate.spinSpeedZ * dt;
+
+      // faint breathing shimmer while a plate waits out its own start delay —
+      // nothing but a placeholder for "about to begin", gone once growth starts
+      if (plate.phase === 'pending'){
+        plate.proxyMat.opacity = 0.02 + 0.018*(0.5 + 0.5*Math.sin(t*1.4 + plate.shimmerSeed));
+      } else if (plate.proxyMat.opacity > 0){
+        plate.proxyMat.opacity = 0;
+      }
+
+      if (!running){ plate.mat.uniforms.uTime.value = t; plate.rippleMat.uniforms.uTime.value = t; return; }
+      var elapsedInPhase = now - plate.phaseStart;
+      var speed = growSpeed * plate.speedMul;
+      if (plate.phase === 'pending'){
+        if (now > plate.pendingUntil){ plate.phase = 'growing'; plate.phaseStart = now; }
+      } else if (plate.phase === 'growing'){
+        var interval = GROW_BASE_MS / speed;
+        if (plate.shellN === 0 || elapsedInPhase > interval){
+          plate.shellN = Math.min(N_MAX, plate.shellN+1);
+          applyShell(plate, now);
+          plate.phaseStart = now;
+          if (plate.shellN >= N_MAX){ plate.phase = 'holding'; plate.phaseStart = now; checkGhostDiff(plate, now); }
+        }
+      } else if (plate.phase === 'holding'){
+        if (elapsedInPhase > HOLD_MS / Math.max(1,speed*0.6)){
+          snapshotGhost(plate, plate.liveMeta.length);
+          plate.phase = 'fading'; plate.phaseStart = now;
+        }
+      } else if (plate.phase === 'fading'){
+        var ft = Math.min(1, elapsedInPhase / (FADE_MS / Math.max(1,speed*0.6)));
+        plate.mat.uniforms.uGlobalFade.value = 1 - ft;
+        if (ft >= 1){ plate.mat.uniforms.uGlobalFade.value = 1; resetCycle(plate); }
+      }
+      if (plate.phase !== 'fading') plate.mat.uniforms.uGlobalFade.value = 1;
+      plate.mat.uniforms.uTime.value = t;
+      plate.rippleMat.uniforms.uTime.value = t;
+    });
+
+    // cross-plate trace markers: fade each plate's ring out over its own
+    // remaining window, hide once expired
+    for (var ti=0; ti<PLATE_COUNT; ti++){
+      var remain = traceUntil[ti] - now;
+      if (remain > 0){
+        traceMeshes[ti].visible = true;
+        var frac = Math.min(1, remain / TRACE_DUR);
+        traceMats[ti].opacity = 0.75 * frac;
+        var s = 1 + (1-frac)*0.6;
+        traceMeshes[ti].scale.set(s,s,s);
+      } else if (traceMeshes[ti].visible){
+        traceMeshes[ti].visible = false;
+      }
+    }
+
+    // all six plates fully sealed and holding at once is rare, since they
+    // drift out of sync — mark it when it happens, not on a schedule
+    if (running){
+      var allHolding = plates.every(function(pl){ return pl.phase === 'holding'; });
+      if (allHolding && !wasAligned) triggerAlignmentFlash();
+      wasAligned = allHolding;
+    }
+    checkSpatialAlignment();
+
+    tallyAccum += dt;
+    if (tallyAccum > 0.2){ tallyAccum = 0; updateTally(); }
+
+    controls.update();
+    renderer.render(scene, camera);
+    if (unitThree){
+      unitThree.group.rotation.y += 0.006;
+      unitThree.renderer.render(unitThree.scene, unitThree.camera);
+    }
+  }
+  animate();
+})();
+</script>
+
+</body></html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>URF helix: does it close?</title>
+<meta name="claude:search" content="A 3D viewer that compares the flat tetrahelix (Boerdijk-Coxeter chain) of any length with its exact 30-vertex closed ring on the 3-sphere, shown by stereographic projection. Drag to orbit, slide the chain length, and read how far the ends miss each other in flat space. Also called the 600-cell ring or closure test.">
+<style>
+:root{--bg:#0b0e14;--fg:#e8e6df;--mut:#8a93a3;--amb:#e0a24a;--teal:#4ac2b0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:'Space Grotesk',system-ui,sans-serif;overflow:hidden}
+canvas{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#ui{position:fixed;left:12px;top:12px;width:250px;display:flex;flex-direction:column;gap:7px;font:12px 'JetBrains Mono',monospace;background:#0b0e14dd;padding:10px 12px;border:1px solid #2a3140;border-radius:8px}
+#ui h1{font:600 14px 'Space Grotesk',sans-serif;margin:0;color:var(--amb)}
+#ui button{font:inherit;background:#161b26;color:var(--fg);border:1px solid #2a3140;border-radius:6px;padding:5px 8px;cursor:pointer}
+#ui button.on{border-color:var(--teal);color:var(--teal)}
+#ui input[type=range]{width:100%}
+#ro{color:var(--mut);line-height:1.5}
+#ro b{color:var(--fg)}
+#cap{position:fixed;left:12px;right:12px;bottom:10px;font:11px 'JetBrains Mono',monospace;color:var(--mut);text-align:center}
+</style>
+<div id="ui">
+<h1>Does the helix dock?</h1>
+<div style="display:flex;gap:6px"><button id="bf" class="on">flat space</button><button id="bs">closed on S&sup3;</button></div>
+<div id="fl"><label>vertices: <b id="nv">31</b></label><input type="range" id="n" min="8" max="62" value="31"><div style="display:flex;gap:6px;margin-top:4px"><button data-n="16">16</button><button data-n="31">31</button><button data-n="62">62</button></div></div>
+<div id="ro"></div>
+</div>
+<div id="cap">Illustration of derived geometry (Lineage A). Colours = vertex index mod 3 (the three rails). White rings = first and last vertex. S&sup3; view is a stereographic projection: lengths and handedness are distorted by the projection, the ring itself is exact.</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const R=0.5196152422706632,Hh=0.31622776601683794,TH=Math.acos(-2/3);
+const W=()=>innerWidth,Ht=()=>innerHeight;
+const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(W(),Ht());document.body.appendChild(r.domElement);
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x0b0e14);
+const cam=new THREE.PerspectiveCamera(40,W()/Ht(),0.1,100);
+sc.add(new THREE.AmbientLight(0xffffff,0.55));const dl=new THREE.DirectionalLight(0xffffff,1.1);dl.position.set(4,6,5);sc.add(dl);
+const pivot=new THREE.Group();sc.add(pivot);let cur=null,dist=9,fit=9;
+const RC=[0xe0654f,0x5fb892,0x5a8ad0];
+function mat(c){return new THREE.MeshPhysicalMaterial({color:c,roughness:0.2,clearcoat:1,clearcoatRoughness:0.08})}
+function build(P,bondArcs,scaleTo){ // P: array of Vector3; bondArcs: array of arrays of Vector3 polylines
+ const g=new THREE.Group();const box=new THREE.Box3().setFromPoints(P);const c=box.getCenter(new THREE.Vector3());const sz=box.getSize(new THREE.Vector3()).length();
+ const k=scaleTo/sz;const lw=0.012*sz;
+ const lm=new THREE.LineBasicMaterial({color:0x4a5570,transparent:true,opacity:0.55});
+ bondArcs.forEach(a=>g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(a),lm)));
+ const sr=0.07*sz/ (P.length>40?1.6:1.0)*0.55;
+ P.forEach((p,i)=>{const s=new THREE.Mesh(new THREE.SphereGeometry(sr,18,14),mat(RC[i%3]));s.position.copy(p);g.add(s);
+  if(i===0||i===P.length-1){const t=new THREE.Mesh(new THREE.TorusGeometry(sr*1.9,sr*0.18,10,32),mat(0xffffff));t.position.copy(p);t.lookAt(cam.position);g.add(t);}});
+ g.children.forEach(o=>o.position&&o.position.sub(c));
+ g.scale.setScalar(k);return g;}
+function flat(N){
+ const P=[];for(let i=0;i<N;i++){const a=i*TH;P.push(new THREE.Vector3(R*Math.cos(a),i*Hh,R*Math.sin(a)));}
+ const B=[];for(let i=0;i<N;i++)for(let d=1;d<=3;d++)if(i+d<N)B.push([P[i],P[i+d]]);
+ return build(P,B,5.2);}
+function ring(){
+ const r1=0.320426,r2=0.947274,a0=2*Math.PI*11/30,b0=-2*Math.PI/30,N=30;
+ const V=[];for(let k=0;k<N;k++)V.push([r1*Math.cos(k*a0),r1*Math.sin(k*a0),r2*Math.cos(k*b0),r2*Math.sin(k*b0)]);
+ // pole: point on S3 farthest from all vertices (random search)
+ let bp=null,bm=-2;for(let t=0;t<20000;t++){let p=[0,0,0,0].map(()=>Math.random()*2-1);const n=Math.hypot(...p);p=p.map(x=>x/n);
+  let mx=-2;V.forEach(v=>{const d=v[0]*p[0]+v[1]*p[1]+v[2]*p[2]+v[3]*p[3];if(d>mx)mx=d});if(-mx>bm){bm=-mx;bp=p;}}
+ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];
+ // orthonormal basis perpendicular to p
+ const E=[];[[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]].forEach(e=>{let v=e.slice();[bp,...E].forEach(u=>{const d=dot(v,u);v=v.map((x,i)=>x-d*u[i])});const n=Math.hypot(...v);if(n>1e-3&&E.length<3)E.push(v.map(x=>x/n));});
+ const proj=x=>{const s=dot(x,bp);const q=1-s;return new THREE.Vector3(dot(x,E[0])/q,dot(x,E[1])/q,dot(x,E[2])/q);};
+ const P=V.map(proj);const B=[];
+ for(let k=0;k<N;k++)for(let d=1;d<=3;d++){const a=V[k],b=V[(k+d)%N];const w=Math.acos(Math.max(-1,Math.min(1,dot(a,b))));const arc=[];
+  for(let s=0;s<=14;s++){const t=s/14,A=Math.sin((1-t)*w)/Math.sin(w),Bc=Math.sin(t*w)/Math.sin(w);arc.push(proj(a.map((x,i)=>A*x+Bc*b[i])));}B.push(arc);}
+ // closing check
+ const ds=[1,2,3].map(d=>{let m=0;for(let k=0;k<N;k++){const a=V[k],b=V[(k+d)%N];const c=Math.hypot(...a.map((x,i)=>x-b[i]));m=Math.max(m,Math.abs(c-0.6180339887));}return m});
+ ring.err=Math.max(...ds);
+ return build(P,B,5.2);}
+const ro=document.getElementById('ro');
+function show(mode){
+ if(cur)pivot.remove(cur);
+ if(mode==='f'){const N=+document.getElementById('n').value;document.getElementById('nv').textContent=N;cur=flat(N);
+  const st=N-1,ang=st*TH*180/Math.PI,turns=ang/360,off=((ang%360)+360)%360,mis=Math.min(off,360-off);
+  const rise=(st*Hh).toFixed(2);
+  ro.innerHTML=`ends: vertex 0 and vertex <b>${st}</b><br>turns between them: <b>${turns.toFixed(3)}</b><br>phase miss vs whole turn: <b>${mis.toFixed(2)}&deg;</b><br>height gap between ends: <b>${rise}</b> (unit edge = 1)<br><br>`+
+   (st===30?'30 steps: phase misses by 5.69&deg; and the ends are ~9.5 apart. In flat space it never docks; the axis would have to bend into a ring and still be 5.69&deg; off.':'Flat chain just keeps climbing. Screw 131.81&deg; is not a rational part of 360&deg;, so no length closes exactly (closest near-misses: 10, 30, 61 steps, 11.81&deg;, 5.69&deg;, 0.43&deg; per the register ladder).');
+  document.getElementById('fl').style.display='';}
+ else{cur=ring();document.getElementById('fl').style.display='none';
+  ro.innerHTML=`<b>30 vertices on S&sup3;</b>, 10 per rail.<br>Steps +1, +2, +3 all equal the edge length 1/&phi; = 0.618034 (max error ${ring.err.toExponential(1)}).<br>Vertex 29 bonds to vertex 0 like any other pair: <b>the ring closes exactly</b>, 11 turns on one circle, &minus;1 on the other.<br><br>Radii 0.3204 / 0.9473 (a 600-cell ring).`;}
+ pivot.add(cur);}
+let mode='f';
+bf.onclick=()=>{mode='f';bf.className='on';bs.className='';show('f')};bs.onclick=()=>{mode='s';bs.className='on';bf.className='';show('s')};
+n.oninput=()=>show('f');document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{n.value=b.dataset.n;show('f')});
+let drag=false,px=0,py=0,ry=0,rx=0.15;const el=r.domElement;
+el.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;el.setPointerCapture(e.pointerId)});
+el.addEventListener('pointerup',()=>drag=false);
+el.addEventListener('pointermove',e=>{if(!drag)return;ry+=(e.clientX-px)*0.008;rx=Math.max(-1.4,Math.min(1.4,rx+(e.clientY-py)*0.008));px=e.clientX;py=e.clientY});
+el.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(3,Math.min(18,dist*(1+e.deltaY*0.001)))},{passive:false});
+addEventListener('resize',()=>{r.setSize(W(),Ht());cam.aspect=W()/Ht();cam.updateProjectionMatrix()});
+cam.position.set(0,0,dist);show('f');
+r.setAnimationLoop(()=>{if(!drag)ry+=0.004;pivot.rotation.set(rx,ry,0);cam.position.set(0,0,dist);cam.lookAt(0,0,0);r.render(sc,cam);});
+</script>
+</body>
+</html>

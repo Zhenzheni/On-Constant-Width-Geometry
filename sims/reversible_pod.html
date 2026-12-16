@@ -1,0 +1,341 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Reversible Pod</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one canvas (the pod with the escape region compressed outward) beside a control and readout column; results table below. Stacks to one column on a phone. */
+:root{
+  --bg:#f1f3f2; --panel:#ffffff; --ink:#1a2330; --mute:#5a6675; --line:#d2d9dd;
+  --pod:#0b7f86; --out:#c4680f; --ghost:#98a3af; --wash:#e6ebea;
+  --f-sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e141b; --panel:#151c25; --ink:#e3e8ee; --mute:#92a0b0; --line:#28323f;
+  --pod:#46cfc4; --out:#f2a24d; --ghost:#5b6878; --wash:#1b242f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e141b; --panel:#151c25; --ink:#e3e8ee; --mute:#92a0b0; --line:#28323f;
+  --pod:#46cfc4; --out:#f2a24d; --ghost:#5b6878; --wash:#1b242f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-sans);
+  padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1040px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.wrap>*{min-width:0}
+h1{font-size:26px;line-height:1.2;margin:0;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+.lede{margin:6px 0 0;color:var(--mute);max-width:62ch}
+.stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
+.cv{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;position:relative}
+canvas{display:block;width:100%;aspect-ratio:1/1;max-width:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--mute);padding:8px 8px 4px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:baseline}
+.legend i.ring{background:none;border:1.5px solid var(--ghost)}
+.side{display:grid;gap:16px;min-width:0}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend,.lab{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:0;margin-bottom:6px;display:block}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg label{flex:1;text-align:center;padding:8px 6px;cursor:pointer;font-size:14px;background:var(--panel);border-left:1px solid var(--line)}
+.seg label:first-child{border-left:0}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg input:checked+span{font-weight:600}
+.seg label:has(input:checked){background:var(--pod);color:var(--bg)}
+.seg label:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:-3px}
+select,button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+select{width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{cursor:pointer}
+button.go{background:var(--pod);color:var(--bg);border-color:var(--pod);font-weight:600}
+button:focus-visible,select:focus-visible,input[type=range]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--pod)}
+.phase{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:2px}
+.phase b{font-weight:500;color:var(--ink)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px}
+dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:0;font-size:14px}
+dt{color:var(--mute)}
+dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
+.now{border-top:1px solid var(--line);padding-top:12px}
+.now .t{font-weight:600;margin-bottom:8px;min-height:1.5em}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);font-weight:500}
+td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+tr.sel td{background:var(--wash)}
+.note{color:var(--mute);font-size:13.5px;max-width:78ch}
+.busy[hidden]{display:none}
+.busy{position:absolute;inset:6px;display:grid;place-items:center;background:color-mix(in srgb,var(--panel) 80%,transparent);border-radius:8px;font-size:14px}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Reversible Pod</h1>
+    <p class="lede">Stars slide on a bar inside a twisting pod. The fast ones that swing outside the triangle leave through the apex D and never come back by themselves. Run the twist forward, then reverse it and watch what returns.</p>
+  </header>
+
+  <div class="stage">
+    <div class="cv">
+      <canvas id="cv" width="640" height="640" aria-label="Pod with stars on a rotating bar; escaped stars fly out past the apex"></canvas>
+      <canvas id="cv2" width="640" height="320" style="aspect-ratio:2/1;margin-top:6px" aria-label="Each star by position along the bar and speed along the bar, with a ring where it should be when restored"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--pod)"></i>star in the pod</span>
+        <span><i style="background:var(--out)"></i>escaped star</span>
+        <span><i class="ring"></i>where the star should be if it is back</span>
+      </div>
+      <div class="busy" id="busy" hidden>Computing the three runs…</div>
+    </div>
+
+    <div class="side">
+      <fieldset>
+        <legend>Reverse</legend>
+        <div class="seg" role="radiogroup" aria-label="What the reversal acts on">
+          <label><input type="radio" name="rev" id="rev-s" value="s" checked><span>The pod only</span></label>
+          <label><input type="radio" name="rev" id="rev-f" value="f"><span>Pod and escaped stars</span></label>
+        </div>
+      </fieldset>
+
+      <div>
+        <label class="lab" for="g">Escaped stars push on the pod</label>
+        <select id="g">
+          <option value="0">Not at all</option>
+          <option value="0.002">Weakly</option>
+          <option value="0.02">Moderately</option>
+          <option value="0.1">Strongly</option>
+        </select>
+      </div>
+
+      <label class="chk" for="esc"><input type="checkbox" id="esc" checked> Fast stars can escape</label>
+
+      <div>
+        <div class="row">
+          <button class="go" id="play" type="button">Pause</button>
+          <button id="restart" type="button">Restart</button>
+          <label class="lab" for="speed" style="margin:0 0 0 auto">Speed</label>
+          <select id="speed" style="width:auto">
+            <option value="1">×1</option><option value="2">×2</option><option value="4" selected>×4</option><option value="8">×8</option>
+          </select>
+        </div>
+        <input type="range" id="scrub" min="0" max="1" value="0" step="1" aria-label="Position in the run" style="margin-top:10px">
+        <div class="phase"><span id="ph1"><b>Forward</b> 160 s</span><span id="ph2"><b>Reversal</b> 160 s</span></div>
+      </div>
+
+      <div class="now">
+        <div class="t" id="title" aria-live="polite"></div>
+        <dl>
+          <dt>Bar step</dt><dd id="r-step">0 / 40</dd>
+          <dt>Bar angle</dt><dd id="r-ang">0°</dd>
+          <dt>Stars in the pod</dt><dd id="r-s">0</dd>
+          <dt>Escaped stars</dt><dd id="r-e">0</dd>
+          <dt>Of those, past the apex D</dt><dd id="r-p">0</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <span class="lab">After the full run (this page's 200-star version)</span>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Reversal</th><th>Back in their starting place</th><th>Of the stars that never left</th><th>Still outside</th></tr></thead>
+        <tbody id="res"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="note">The escaped star keeps a record of the star it was: its flight velocity carries the star's old speed along the bar, so the exact reversal can read it back. The pod-only reversal flips the stars still in the pod, unwinds the twist and leaves the escaped stars flying. "Starting place" means the same position and the reverse velocity, within 0.001 of the bar's half-length. Far from the pod, distances are compressed so the escaped stars stay on screen. This page uses 200 stars and a coarser time step than the project write-up, so counts differ from its 300-star table; the pattern is the same. Fixed numbers: twist 136° per step, 4 s per step, 40 steps, side L = 1.2.</p>
+</div>
+
+<script>
+(function(){
+"use strict";
+var D2R=Math.PI/180,S3=Math.sqrt(3);
+
+/* ---------- the model: no random numbers, reversible up to rounding ---------- */
+function simulate(o){
+  var cfg=Object.assign({N:200,L:1.2,twist:136,tau:4,steps:40,vc:1.0,c0:0.7,kappa:0.15,g:0,eps:0.3,dt:0.05,escape:true,every:5},o);
+  var L=cfg.L,h=Math.sqrt(1-L*L/3),p=L/(2*S3),R=L/S3,rho=R/2+1e-4,D=[0,0,h],Tf=cfg.steps*cfg.tau;
+  var NORM=[150,270,30].map(function(a){return [Math.cos(a*D2R),Math.sin(a*D2R)]});
+  function geo(al){var d=(240+al)*D2R,e=(150+al)*D2R;return {dx:Math.cos(d),dy:Math.sin(d),ex:Math.cos(e),ey:Math.sin(e)}}
+  function planar(u,al){var q=geo(al);return [p*q.ex+(L/2)*u*q.dx,p*q.ey+(L/2)*u*q.dy,0]}
+  function inside(r){for(var i=0;i<3;i++){if(r[0]*NORM[i][0]+r[1]*NORM[i][1]>rho)return false}return true}
+  function alpha(k){return k*cfg.twist}
+  function fold(x){var y=((x+1)%4+4)%4;return y<=2?-1+y:3-y}
+  function slope(x){var y=((x+1)%4+4)%4;return y<2?1:-1}
+  function U(s){return fold(s.x)} function V(s){return slope(s.x)*s.vx}
+  function initS(){var S=[],i,f;for(i=0;i<cfg.N;i++){f=(i*0.6180339887)%1;S.push({id:i,x:-1+2*(i+0.5)/cfg.N,vx:(i%2?1:-1)*(0.3+0.9*f)})}return S}
+  function Epos(e,s){var d=s-e.t;return [e.r[0]+e.w[0]*d,e.r[1]+e.w[1]*d,e.r[2]+e.w[2]*d]}
+  function accel(Si,al,El,s){
+    if(!cfg.g||!El.length)return 0;
+    var q=geo(al),r=planar(fold(Si.x),al),a=0,i,e,d,dx,dy,dz,d2,e2=cfg.eps*cfg.eps;
+    for(i=0;i<El.length;i++){e=El[i];if(e.t>=s-1e-9)continue;d=s-e.t;
+      dx=r[0]-(e.r[0]+e.w[0]*d);dy=r[1]-(e.r[1]+e.w[1]*d);dz=-(e.r[2]+e.w[2]*d);
+      d2=dx*dx+dy*dy+dz*dz+e2;a+=(dx*q.dx+dy*q.dy)/(d2*Math.sqrt(d2))}
+    a*=cfg.g;
+    return a*(2/L)*slope(Si.x)}
+  function flight(S,al,El,s0,dir,cb){
+    var n=Math.round(cfg.tau/cfg.dt),dt=cfg.dt,i,m,Si,a,a2,s1;
+    for(m=0;m<n;m++){
+      s1=s0+dir*(m+1)*dt;
+      for(i=0;i<S.length;i++){Si=S[i];
+        a=(m===0)?accel(Si,al,El,s0+dir*m*dt):Si.a;
+        Si.x+=Si.vx*dt+0.5*a*dt*dt;a2=accel(Si,al,El,s1);Si.vx+=0.5*(a+a2)*dt;Si.a=a2}
+      if(cb&&(m+1)%cfg.every===0)cb(m+1,s1)}
+    for(i=0;i<S.length;i++)delete S[i].a}
+  function escapeCheck(S,al,k,tNow,E){
+    if(!cfg.escape)return;
+    var q=geo(al),keep=[],i,Si,r,sv,dx,dy,dz,len;
+    for(i=0;i<S.length;i++){Si=S[i];r=planar(U(Si),al);sv=V(Si);
+      if(!inside(r)&&Math.abs(sv)>=cfg.vc){dx=D[0]-r[0];dy=D[1]-r[1];dz=D[2]-r[2];len=Math.sqrt(dx*dx+dy*dy+dz*dz);
+        E.push({id:Si.id,k:k,t:tNow,r:r,w:[cfg.c0*dx/len+cfg.kappa*sv*q.dx,cfg.c0*dy/len+cfg.kappa*sv*q.dy,cfg.c0*dz/len]})}
+      else keep.push(Si)}
+    S.length=0;for(i=0;i<keep.length;i++)S.push(keep[i])}
+  function decode(e,al){
+    var q=geo(al),dx=D[0]-e.r[0],dy=D[1]-e.r[1],dz=D[2]-e.r[2],len=Math.sqrt(dx*dx+dy*dy+dz*dz);
+    var wx=e.w[0]-cfg.c0*dx/len,wy=e.w[1]-cfg.c0*dy/len;
+    return {id:e.id,u:((e.r[0]-p*q.ex)*q.dx+(e.r[1]-p*q.ey)*q.dy)/(L/2),v:(wx*q.dx+wy*q.dy)/cfg.kappa}}
+  function snap(frames,S,k,sNow,El,tDisp,phase){
+    var al=alpha(k),sp=new Float32Array(S.length*3),ps=new Float32Array(S.length*2),i,r,ne=0,ep,np=0,e;
+    for(i=0;i<S.length;i++){r=planar(U(S[i]),al);sp[3*i]=r[0];sp[3*i+1]=r[1];sp[3*i+2]=0;ps[2*i]=U(S[i]);ps[2*i+1]=V(S[i])}
+    var buf=[];for(i=0;i<El.length;i++){e=El[i];if(e.t<sNow-1e-9){ep=Epos(e,sNow);buf.push(ep[0],ep[1],ep[2]);if(ep[2]>h)np++}}
+    frames.push({S:sp,ps:ps,E:new Float32Array(buf),k:k,t:tDisp,ph:phase,nS:S.length,nE:buf.length/3,nP:np})}
+  function fidelity(S,S0,tol,only){
+    var m={},i,ok=0,x,d;for(i=0;i<S.length;i++)m[S[i].id]={u:U(S[i]),v:V(S[i])};
+    for(i=0;i<S0.length;i++){if(only&&!only[S0[i].id])continue;x=m[S0[i].id];if(!x)continue;
+      d=Math.max(Math.abs(x.u-S0[i].u),Math.abs(x.v+S0[i].v));if(d<tol)ok++}
+    return ok}
+  // forward
+  var S=initS(),E=[],S0=S.map(function(x){return {id:x.id,u:U(x),v:V(x)}}),fwd=[],k;
+  snap(fwd,S,0,0,E,0,'f');
+  for(k=0;k<cfg.steps;k++){
+    (function(kk){flight(S,alpha(kk),E,kk*cfg.tau,+1,function(m,s){snap(fwd,S,kk,s,E,s,'f')})})(k);
+    escapeCheck(S,alpha(k+1),k+1,(k+1)*cfg.tau,E);snap(fwd,S,k+1,(k+1)*cfg.tau,E,(k+1)*cfg.tau,'f')}
+  var Sfwd=S.map(function(x){return {id:x.id,x:x.x,vx:x.vx}}),Efwd=E.slice(),never={},i;
+  var gone={};for(i=0;i<Efwd.length;i++)gone[Efwd[i].id]=1;
+  var neverSet={},nNever=0;for(i=0;i<S0.length;i++){if(!gone[S0[i].id]){neverSet[S0[i].id]=1;nNever++}}
+  // reversal A: pod only
+  var SA=Sfwd.map(function(x){return {id:x.id,x:x.x,vx:-x.vx}}),EA=Efwd.map(function(e){return e}),rA=[],s=Tf,m;
+  snap(rA,SA,cfg.steps,Tf,EA,0,'r');
+  for(m=1;m<=cfg.steps;m++){
+    k=cfg.steps-m;escapeCheck(SA,alpha(k),-1,s,EA);snap(rA,SA,k,s,EA,s-Tf,'r');
+    (function(kk){flight(SA,alpha(kk),EA,s,+1,function(mm,sn){snap(rA,SA,kk,sn,EA,sn-Tf,'r')})})(k);s+=cfg.tau}
+  // reversal B: exact inverse, escaped stars included
+  var SB=Sfwd.map(function(x){return {id:x.id,x:x.x,vx:-x.vx}}),pend=Efwd.slice(),rB=[],kk,tb,back,d;
+  snap(rB,SB,cfg.steps,Tf,pend,0,'r');
+  for(m=1;m<=cfg.steps;m++){
+    k=cfg.steps-m;kk=k+1;tb=kk*cfg.tau;
+    back=pend.filter(function(e){return e.k===kk});pend=pend.filter(function(e){return e.k!==kk});
+    back.forEach(function(e){d=decode(e,alpha(kk));SB.push({id:d.id,x:d.u,vx:-d.v})});
+    snap(rB,SB,kk,tb,pend,Tf-tb,'r');
+    (function(k2,tb2){flight(SB,alpha(k2),Efwd,tb2,-1,function(mm,sn){snap(rB,SB,k2,sn,pend,Tf-sn,'r')})})(k,tb)}
+  var tol=1e-3;
+  return {cfg:cfg,h:h,R:R,p:p,fwd:fwd,rA:rA,rB:rB,planar:planar,S0:S0,N:cfg.N,
+    res:{out:Efwd.length,never:nNever,
+      A:{back:fidelity(SA,S0,tol),backNever:fidelity(SA,S0,tol,neverSet),outside:EA.length},
+      B:{back:fidelity(SB,S0,tol),backNever:fidelity(SB,S0,tol,neverSet),outside:pend.length}}}
+}
+
+/* ---------- page ---------- */
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),cv2=document.getElementById('cv2'),c2=cv2.getContext('2d'),busy=document.getElementById('busy');
+var $=function(id){return document.getElementById(id)};
+var M=null,tl=[],idx=0,playing=true,acc=0,last=0,reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(reduce)playing=false;
+var EL=62*Math.PI/180; // view elevation
+function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function fit(){var r=cv.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1),w=Math.max(280,Math.round(r.width*d));
+  if(cv.width!==w){cv.width=w;cv.height=w;cv2.width=w;cv2.height=Math.round(w/2)}draw()}
+function squash(x,y,z){var r=Math.sqrt(x*x+y*y+z*z),r0=0.95;if(r<=r0)return [x,y,z];var f=(r0+0.2*Math.log(r/r0))/r;return [x*f,y*f,z*f]}
+function draw(){
+  if(!M||!tl.length)return;
+  var W=cv.width,H=cv.height,fr=tl[Math.min(idx,tl.length-1)],sc=W/4.1,cx=W/2,cy=H*0.6;
+  var c={pod:cssv('--pod'),out:cssv('--out'),ghost:cssv('--ghost'),ink:cssv('--ink'),mute:cssv('--mute'),line:cssv('--line')};
+  ctx.clearRect(0,0,W,H);
+  function P(x,y,z){return [cx+x*sc,cy-(y*Math.sin(EL)+z*Math.cos(EL))*sc]}
+  // compression radius
+  ctx.setLineDash([4,5]);ctx.strokeStyle=c.line;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(cx,cy,0.95*sc,0,6.2832);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=c.mute;ctx.font=(Math.round(W/52))+'px '+getComputedStyle(document.body).fontFamily;ctx.textAlign='center';
+  ctx.fillText('beyond this ring distances are compressed',cx,cy+0.95*sc+W/38);
+  // triangle and axis
+  var R=M.R,v=[90,210,330].map(function(a){return P(R*Math.cos(a*D2R),R*Math.sin(a*D2R),0)});
+  ctx.strokeStyle=c.mute;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(v[0][0],v[0][1]);ctx.lineTo(v[1][0],v[1][1]);ctx.lineTo(v[2][0],v[2][1]);ctx.closePath();ctx.stroke();
+  var D=P(0,0,M.h),Z=P(0,0,-M.h);ctx.globalAlpha=.35;ctx.beginPath();v.forEach(function(q){ctx.moveTo(D[0],D[1]);ctx.lineTo(q[0],q[1]);ctx.moveTo(Z[0],Z[1]);ctx.lineTo(q[0],q[1])});ctx.stroke();ctx.globalAlpha=1;
+  ctx.fillStyle=c.ink;ctx.beginPath();ctx.moveTo(D[0],D[1]-5);ctx.lineTo(D[0]+5,D[1]);ctx.lineTo(D[0],D[1]+5);ctx.lineTo(D[0]-5,D[1]);ctx.fill();
+  ctx.textAlign='left';ctx.fillText('D',D[0]+9,D[1]+4);
+  // starting places
+  var i,q,r;
+  // the bar
+  var al=fr.k*M.cfg.twist,a=M.planar(-1,al),b=M.planar(1,al),pa=P(a[0],a[1],0),pb=P(b[0],b[1],0);
+  ctx.strokeStyle=c.pod;ctx.globalAlpha=.35;ctx.lineWidth=Math.max(1.5,W/330);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(pa[0],pa[1]);ctx.lineTo(pb[0],pb[1]);ctx.stroke();ctx.globalAlpha=1;
+  // escaped stars
+  var E=fr.E,n=E.length/3,s2,rr;ctx.fillStyle=c.out;
+  for(i=0;i<n;i++){s2=squash(E[3*i],E[3*i+1],E[3*i+2]);q=P(s2[0],s2[1],s2[2]);rr=Math.sqrt(s2[0]*s2[0]+s2[1]*s2[1]+s2[2]*s2[2]);
+    ctx.globalAlpha=Math.max(.3,1-0.22*rr);ctx.beginPath();ctx.arc(q[0],q[1],W/230,0,6.2832);ctx.fill()}
+  ctx.globalAlpha=1;
+  // stars in the pod
+  var S=fr.S;ctx.fillStyle=c.pod;
+  for(i=0;i<S.length/3;i++){q=P(S[3*i],S[3*i+1],0);ctx.beginPath();ctx.arc(q[0],q[1],W/210,0,6.2832);ctx.fill()}
+  draw2(fr);readout(fr)
+}
+function draw2(fr){
+  var W=cv2.width,H=cv2.height,c={pod:cssv('--pod'),ghost:cssv('--ghost'),mute:cssv('--mute'),line:cssv('--line')};
+  var padL=W*0.07,padR=W*0.03,padT=H*0.06,padB=H*0.17,pw=W-padL-padR,ph=H-padT-padB;
+  function X(u){return padL+(u+1)/2*pw} function Y(v){return padT+(1.3-v)/2.6*ph}
+  c2.clearRect(0,0,W,H);
+  c2.strokeStyle=c.line;c2.lineWidth=1;c2.strokeRect(padL,padT,pw,ph);
+  c2.beginPath();c2.moveTo(padL,Y(0));c2.lineTo(padL+pw,Y(0));c2.stroke();
+  c2.fillStyle=c.mute;c2.font=Math.round(W/48)+'px '+getComputedStyle(document.body).fontFamily;
+  c2.textAlign='center';c2.fillText('position along the bar',padL+pw/2,H-padB*0.25);
+  c2.save();c2.translate(W*0.022,padT+ph/2);c2.rotate(-Math.PI/2);c2.fillText('speed along the bar',0,0);c2.restore();
+  var rev=fr.ph==='r',i,g,n=fr.ps.length/2;
+  c2.strokeStyle=c.ghost;c2.lineWidth=1.1;
+  for(i=0;i<M.S0.length;i++){g=M.S0[i];c2.beginPath();c2.arc(X(g.u),Y(rev?-g.v:g.v),W/150,0,6.2832);c2.stroke()}
+  c2.fillStyle=c.pod;
+  for(i=0;i<n;i++){c2.beginPath();c2.arc(X(fr.ps[2*i]),Y(fr.ps[2*i+1]),W/230,0,6.2832);c2.fill()}
+}
+function readout(fr){
+  var fw=idx<M.fwd.length;
+  $('title').textContent=fw?'Forward: the twist winds on and fast stars leave':($('rev-f').checked?'Reversal of pod and escaped stars':'Reversal of the pod only');
+  $('r-step').textContent=fr.k+' / '+M.cfg.steps;
+  $('r-ang').textContent=Math.round(fr.k*M.cfg.twist)+'°';
+  $('r-s').textContent=fr.nS;$('r-e').textContent=fr.nE;$('r-p').textContent=fr.nP;
+  $('scrub').value=idx;
+  $('ph1').style.flex=M.fwd.length;$('ph2').style.flex=tl.length-M.fwd.length;
+}
+function build(){
+  tl=M.fwd.concat($('rev-f').checked?M.rB:M.rA);
+  $('scrub').max=tl.length-1;
+  $('ph1').style.flex=M.fwd.length;$('ph2').style.flex=tl.length-M.fwd.length;
+}
+function table(){
+  var r=M.res,N=M.N,sel=$('rev-f').checked?'B':'A';
+  function row(key,name){var x=r[key];return '<tr'+(sel===key?' class="sel"':'')+'><td>'+name+'</td><td class="n">'+x.back+' of '+N+'</td><td class="n">'+x.backNever+' of '+r.never+'</td><td class="n">'+x.outside+'</td></tr>'}
+  $('res').innerHTML=row('A','Pod only')+row('B','Pod and escaped stars')+
+   '<tr><td colspan="4" class="n" style="color:var(--mute)">After the forward run, '+r.out+' of '+N+' stars had escaped and '+r.never+' never left.</td></tr>'
+}
+function compute(){
+  busy.hidden=false;
+  setTimeout(function(){
+    M=simulate({g:parseFloat($('g').value),escape:$('esc').checked});
+    build();table();idx=0;acc=0;busy.hidden=true;
+    if(!reduce)playing=true;$('play').textContent=playing?'Pause':'Play';draw()
+  },30)
+}
+function tick(now){
+  if(M&&playing&&tl.length){var dt=Math.min(0.1,(now-last)/1000);acc+=dt*12*parseFloat($('speed').value);
+    var adv=Math.floor(acc);if(adv>0){acc-=adv;idx=Math.min(tl.length-1,idx+adv);draw();if(idx>=tl.length-1){playing=false;$('play').textContent='Replay'}}}
+  last=now;requestAnimationFrame(tick)}
+$('play').addEventListener('click',function(){
+  if(idx>=tl.length-1){idx=0}playing=!playing;$('play').textContent=playing?'Pause':'Play';draw()});
+$('restart').addEventListener('click',function(){idx=0;acc=0;playing=true;$('play').textContent='Pause';draw()});
+$('scrub').addEventListener('input',function(){idx=parseInt(this.value,10);playing=false;$('play').textContent='Play';draw()});
+['rev-s','rev-f'].forEach(function(id){$(id).addEventListener('change',function(){
+  if(!M)return;var wasFwd=idx<M.fwd.length;build();table();if(!wasFwd)idx=M.fwd.length;draw()})});
+$('g').addEventListener('change',compute);$('esc').addEventListener('change',compute);
+window.addEventListener('resize',fit);
+if(window.matchMedia){var mq=window.matchMedia('(prefers-color-scheme: dark)');if(mq.addEventListener)mq.addEventListener('change',draw)}
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+fit();compute();requestAnimationFrame(tick);
+})();
+</script>
+
+</body></html>

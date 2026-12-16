@@ -1,0 +1,145 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Square Drill</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#f4f1ea;--fg:#1d2230;--mute:#6a6f7d;--panel:#fbf9f4;--line:#d8d2c4;--wood:#c9a572;--wood2:#b48f5c;--hole:#1d2230;--bit:#e2572f;--ghost:#e2572f55;--path:#2f6fe2;--acc:#e2572f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161d;--fg:#ece8dd;--mute:#9a9eab;--panel:#1b1e27;--line:#323747;--wood:#8a6a3f;--wood2:#765a34;--hole:#0b0c10;--bit:#ff7a4d;--ghost:#ff7a4d55;--path:#6aa0ff;--acc:#ff7a4d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14161d;--fg:#ece8dd;--mute:#9a9eab;--panel:#1b1e27;--line:#323747;--wood:#8a6a3f;--wood2:#765a34;--hole:#0b0c10;--bit:#ff7a4d;--ghost:#ff7a4d55;--path:#6aa0ff;--acc:#ff7a4d;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 "Newsreader",Georgia,serif;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:900px;margin:0 auto;display:grid;gap:16px}
+h1{font:600 28px/1.1 "Space Grotesk",system-ui,sans-serif;margin:0;text-wrap:balance}
+.sub{color:var(--mute);margin:4px 0 0;max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px}
+@media(max-width:720px){.grid{grid-template-columns:minmax(0,1fr)}}
+canvas{width:100%;max-width:100%;aspect-ratio:1;display:block;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.side{display:grid;gap:12px;align-content:start;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;display:grid;gap:8px}
+label{display:grid;gap:3px;font:500 12px "Space Grotesk",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+select,input[type=range],button{font:inherit;color:var(--fg)}
+select,button{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chk{display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0;font:14px "Newsreader",Georgia,serif;color:var(--fg)}
+.big{font:600 34px/1 "Space Grotesk",system-ui,sans-serif;color:var(--acc)}
+.small{font-size:13px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:3px 4px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+.tag{font:500 11px "Space Grotesk",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Space+Grotesk:wght@500;600&display=swap">
+<div class="wrap">
+<div><h1>The Square Drill</h1><p class="sub">A drill bit with a round-ish cross-section that cuts a <em>square</em> hole. The bit starts small and grows. Its guide is a Reuleaux polygon (constant width, so it always fits between two parallel walls), but you can shave the cutting sides back until it looks like a three-lobed propeller and see what that costs.</p></div>
+<div class="grid">
+<canvas id="cv" width="720" height="720"></canvas>
+<div class="side">
+<div class="card">
+<label>Bit shape<select id="n"><option value="3">Reuleaux triangle</option><option value="5">Reuleaux pentagon</option><option value="7">Reuleaux heptagon</option><option value="2">Circle (n → ∞ limit)</option></select></label>
+<label>Shave the sides <span id="shv">50%</span><input id="sh" type="range" min="0" max="150" value="50"></label>
+<label class="chk"><input id="pl" type="checkbox" checked>plunge: start small, grow to full width</label>
+<label>Speed<input id="sp" type="range" min="1" max="30" value="8"></label>
+<div class="row"><label class="chk"><input id="ghost" type="checkbox" checked>show bit</label><label class="chk"><input id="path" type="checkbox" checked>centre path</label></div>
+<div class="row"><button id="go">Pause</button><button id="rs">Reset hole</button></div>
+</div>
+<div class="card"><div class="tag">square covered</div><div class="big" id="cov">0%</div><div class="small" id="cn"></div></div>
+<div class="card"><div class="tag">measured here, bit run to saturation</div><table id="tb"><tr><th>bit</th><th>covered</th></tr></table><div class="small">Computed in your browser on a 400×400 raster; known result for the triangle is 98.77 percent (cited: Watts drill). The uncut remainder is four thin corner slivers.</div></div>
+</div></div>
+<p class="small">Why it works [derived]: the bit's centre path is set by the unshaved parent shape, as a guide linkage would, and the shaved cutter rides that path [assumed model]. A constant-width shape touches both of a pair of parallel lines at every orientation, so it can be held against all four sides of a square at once. Its centre does not stay put: it traces a loop (blue) of four near-elliptical arcs. The corners stay rounded because a bit with corners of its own can only reach into a square corner as far as its own curvature allows.</p>
+</div>
+<script>
+(function(){
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+var R=400,off=document.createElement('canvas');off.width=R;off.height=R;var oc=off.getContext('2d');
+var shapes={};
+function reuleaux(n){
+  if(n===2){var a=[];for(var i=0;i<360;i++)a.push([0.5*Math.cos(i*Math.PI/180),0.5*Math.sin(i*Math.PI/180)]);return a;}
+  var Rr=0.5/Math.sin(Math.PI*(n-1)/(2*n)),V=[],i;
+  for(i=0;i<n;i++)V.push([Rr*Math.cos(2*Math.PI*i/n),Rr*Math.sin(2*Math.PI*i/n)]);
+  var pts=[],m=(n-1)/2;
+  for(i=0;i<n;i++){
+    var c=V[i],A=V[(i+m)%n],B=V[(i+m+1)%n];
+    var a0=Math.atan2(A[1]-c[1],A[0]-c[0]),a1=Math.atan2(B[1]-c[1],B[0]-c[0]);
+    var d=a1-a0;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+    for(var k=0;k<=60;k++){var t=a0+d*k/60;pts.push([c[0]+Math.cos(t),c[1]+Math.sin(t)]);}
+  }
+  // width check: scale so max pairwise width = 1
+  return pts;
+}
+function get(n){if(!shapes[n])shapes[n]=reuleaux(n);return shapes[n];}
+var n=3,theta=0,run=true,cnt=0;
+var shave=0.5,F0=0.35;
+function cutter(par,k){
+  if(k<=0)return par;var rmin=1e9,rmax=0,i,r;
+  for(i=0;i<par.length;i++){r=Math.hypot(par[i][0],par[i][1]);if(r<rmin)rmin=r;if(r>rmax)rmax=r;}
+  return par.map(function(q){r=Math.hypot(q[0],q[1]);var t=(r-rmin)/(rmax-rmin+1e-9),r2=r-k*rmin*(1-t*t);return [q[0]*r2/r,q[1]*r2/r];});
+}
+function fNow(th){
+  if(!document.getElementById('pl').checked)return 1;
+  return Math.min(1,F0+(1-F0)*th/(2*Math.PI*8));
+}
+function placed(th,par,k,f){
+  var c=Math.cos(th),s=Math.sin(th),mx=1e9,my=1e9,i,x,y;
+  for(i=0;i<par.length;i++){x=(par[i][0]*c-par[i][1]*s)*f;y=(par[i][0]*s+par[i][1]*c)*f;if(x<mx)mx=x;if(y<my)my=y;}
+  var off=(1-f)/2,cut=cutter(par,k),out=[];
+  for(i=0;i<cut.length;i++){x=(cut[i][0]*c-cut[i][1]*s)*f;y=(cut[i][0]*s+cut[i][1]*c)*f;out.push([x-mx+off,y-my+off]);}
+  return {p:out,cx:-mx+off,cy:-my+off};
+}
+function fillPoly(g,p,sc){g.beginPath();for(var i=0;i<p.length;i++){var x=p[i][0]*sc,y=p[i][1]*sc;if(i)g.lineTo(x,y);else g.moveTo(x,y);}g.closePath();g.fill();}
+function carve(th,k,f){var pl=placed(th,get(n),k==null?shave:k,f==null?fNow(th):f);oc.fillStyle='#000';fillPoly(oc,pl.p,R);return pl;}
+function coverage(){var d=oc.getImageData(0,0,R,R).data,k=0;for(var i=3;i<d.length;i+=4)if(d[i]>128)k++;return k/(R*R);}
+function reset(){oc.clearRect(0,0,R,R);theta=0;trail=[];cnt=0;}
+var trail=[];
+// measure table (offline, saturated)
+function measure(){
+  var tb=document.getElementById('tb'),save={n:n};
+  [[3,0],[3,1.0],[5,0],[7,0],[2,0]].forEach(function(mm){
+    var m=mm[0],kk=mm[1];n=m;oc.clearRect(0,0,R,R);
+    for(var a=0;a<720;a+=0.5)carve(a*Math.PI/180,kk,1);
+    var cvg=coverage()*100,r=tb.insertRow();
+    r.insertCell().textContent=({3:'triangle',5:'pentagon',7:'heptagon',2:'circle'}[m])+(kk?' shaved 100%':'');
+    r.insertCell().textContent=cvg.toFixed(2)+' %';
+  });
+  n=save.n;oc.clearRect(0,0,R,R);
+}
+function draw(){
+  var W=cv.width,S=W*0.72,x0=(W-S)/2,y0=(W-S)/2,css=getComputedStyle(document.documentElement);
+  function v(k){return css.getPropertyValue(k).trim();}
+  ctx.clearRect(0,0,W,W);
+  ctx.fillStyle=v('--wood');ctx.fillRect(x0-40,y0-40,S+80,S+80);
+  ctx.strokeStyle=v('--wood2');ctx.lineWidth=1;
+  for(var i=0;i<14;i++){ctx.beginPath();ctx.moveTo(x0-40,y0-40+i*(S+80)/14);ctx.lineTo(x0+S+40,y0-40+i*(S+80)/14+6);ctx.stroke();}
+  // hole
+  ctx.fillStyle=v('--wood');
+  ctx.save();ctx.translate(x0,y0);
+  ctx.fillStyle=v('--hole');
+  // hole region = square mask: draw carved raster tinted
+  var tmp=drawHole.c;tmp.width=R;tmp.height=R;var t=tmp.getContext('2d');t.drawImage(off,0,0);t.globalCompositeOperation='source-in';t.fillStyle=v('--hole');t.fillRect(0,0,R,R);
+  ctx.drawImage(tmp,0,0,S,S);
+  // square outline (target)
+  ctx.strokeStyle=v('--fg');ctx.globalAlpha=.55;ctx.setLineDash([6,5]);ctx.lineWidth=1.5;ctx.strokeRect(0,0,S,S);ctx.setLineDash([]);ctx.globalAlpha=1;
+  var pl=placed(theta,get(n),shave,fNow(theta));
+  if(document.getElementById('path').checked&&trail.length>1){ctx.strokeStyle=v('--path');ctx.lineWidth=2;ctx.beginPath();for(var j=0;j<trail.length;j++){var q=trail[j];if(j)ctx.lineTo(q[0]*S,q[1]*S);else ctx.moveTo(q[0]*S,q[1]*S);}ctx.stroke();}
+  if(document.getElementById('ghost').checked){ctx.fillStyle=v('--ghost');ctx.strokeStyle=v('--bit');ctx.lineWidth=2;ctx.beginPath();for(var k=0;k<pl.p.length;k++){var px=pl.p[k][0]*S,py=pl.p[k][1]*S;if(k)ctx.lineTo(px,py);else ctx.moveTo(px,py);}ctx.closePath();ctx.fill();ctx.stroke();}
+  ctx.fillStyle=v('--bit');ctx.beginPath();ctx.arc(pl.cx*S,pl.cy*S,4,0,7);ctx.fill();
+  ctx.restore();
+}
+var drawHole={c:document.createElement('canvas')};
+function frame(){
+  if(run){var sp=+document.getElementById('sp').value,steps=sp;
+    for(var i=0;i<steps;i++){theta+=0.5*Math.PI/180;var pl=carve(theta);trail.push([pl.cx,pl.cy]);if(trail.length>720)trail.shift();}
+    cnt++;
+    if(cnt%6===0){var c=coverage()*100;document.getElementById('cov').textContent=c.toFixed(2)+'%';document.getElementById('cn').textContent='bit turned '+(theta*180/Math.PI/360).toFixed(1)+' revolutions · bit width '+Math.round(fNow(theta)*100)+'% of the square';}
+  }
+  draw();requestAnimationFrame(frame);
+}
+document.getElementById('n').onchange=function(){n=+this.value;reset();};
+document.getElementById('go').onclick=function(){run=!run;this.textContent=run?'Pause':'Run';};
+document.getElementById('rs').onclick=reset;
+document.getElementById('sh').oninput=function(){shave=this.value/100;document.getElementById('shv').textContent=this.value+'%';reset();};
+document.getElementById('pl').onchange=reset;
+measure();
+window._sd={carve:carve,coverage:coverage,setN:function(m){n=m;oc.clearRect(0,0,R,R);},setShave:function(k){shave=k;},reset:reset};
+frame();
+})();
+</script>
+
+</body></html>

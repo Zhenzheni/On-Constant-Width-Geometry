@@ -1,0 +1,1313 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Where The Void Goes</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* layout concept: full-bleed WebGL field behind a floating glass panel, same
+   docking pattern as the project's other pieces — right on wide screens,
+   bottom sheet under 720px */
+:root{
+  --bg:#07060f;
+  --panel:rgba(16,15,30,0.74);
+  --panel-edge:rgba(255,255,255,0.09);
+  --fg:#eceaff;
+  --muted:#9893c0;
+  --accent:#7fe7ff;
+  --void:#ffb15e;
+  --font-display:'Space Grotesk',system-ui,sans-serif;
+  --font-body:'Space Grotesk',system-ui,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--fg);
+  font-family:var(--font-body);
+  overflow:hidden;
+}
+#stage{position:fixed;inset:0;}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;}
+
+.hint{
+  position:fixed;
+  left:16px;
+  bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  font-family:var(--font-mono);
+  font-size:11px;
+  letter-spacing:.04em;
+  color:var(--muted);
+  pointer-events:none;
+  z-index:5;
+}
+
+#panel{
+  position:fixed;
+  top:calc(16px + env(safe-area-inset-top,0px));
+  right:16px;
+  width:324px;
+  max-height:calc(100vh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  overflow-y:auto;
+  background:var(--panel);
+  border:1px solid var(--panel-edge);
+  border-radius:16px;
+  backdrop-filter:blur(18px) saturate(140%);
+  -webkit-backdrop-filter:blur(18px) saturate(140%);
+  padding:18px 20px calc(18px + env(safe-area-inset-bottom,0px));
+  z-index:10;
+  box-shadow:0 20px 60px rgba(0,0,0,0.45);
+  transition:box-shadow .3s;
+}
+#panel.pulse{box-shadow:0 0 0 1px rgba(127,231,255,0.5), 0 20px 60px rgba(0,0,0,0.45);}
+
+.eyebrow{
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--accent);
+  margin:0 0 6px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.pillrow{display:flex;gap:6px;flex-wrap:wrap;}
+.pill{
+  font-family:var(--font-mono);
+  font-size:10px;
+  letter-spacing:.05em;
+  color:var(--muted);
+  background:rgba(255,255,255,0.04);
+  border:1px solid var(--panel-edge);
+  border-radius:20px;
+  padding:4px 9px;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.pill:hover{color:var(--fg);}
+.pill.on{color:var(--accent);border-color:rgba(127,231,255,0.45);background:rgba(127,231,255,0.1);}
+
+h1{
+  font-family:var(--font-display);
+  font-weight:700;
+  font-size:23px;
+  line-height:1.1;
+  margin:0 0 6px;
+  text-wrap:balance;
+}
+.sub{
+  font-size:12.5px;
+  color:var(--muted);
+  line-height:1.5;
+  margin:0 0 14px;
+}
+
+.section{margin-bottom:14px;}
+.section-label{
+  font-family:var(--font-mono);
+  font-size:10px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin:0 0 7px;
+}
+
+.growRow{display:flex;align-items:center;gap:10px;}
+.growRow input[type=range]{
+  flex:1; min-width:0;
+  accent-color:var(--accent);
+  height:4px;
+}
+.growReadout{
+  font-family:var(--font-mono);
+  font-size:11px;
+  color:var(--fg);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+
+.spinRow{display:flex;align-items:center;gap:10px;margin-bottom:5px;}
+.spinRow input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:4px;}
+.spinLabel{
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  color:var(--muted);
+  width:48px;
+  flex:none;
+}
+
+.inspector{
+  border:1px solid var(--panel-edge);
+  border-radius:12px;
+  padding:11px 13px;
+  background:rgba(255,255,255,0.025);
+  font-family:var(--font-mono);
+  font-size:11.5px;
+  color:var(--muted);
+  line-height:1.6;
+}
+.inspector b{color:var(--fg);font-weight:500;}
+.inspector .dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:6px;}
+
+.unitView{display:none;margin-top:10px;}
+.unitView.show{display:block;}
+.unitView canvas{
+  width:100%;
+  height:150px;
+  display:block;
+  border-radius:9px;
+  background:rgba(0,0,0,0.25);
+  border:1px solid var(--panel-edge);
+}
+.unitCaption{
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  line-height:1.5;
+  color:var(--muted);
+  margin:7px 0 0;
+}
+.unitCaption b{color:var(--fg);font-weight:500;}
+
+.legend{display:flex;gap:16px;margin-bottom:12px;flex-wrap:wrap;}
+.legend span{font-family:var(--font-mono);font-size:10.5px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none;}
+
+.heatLegend{margin-bottom:12px;}
+.heatBar{
+  height:7px;
+  border-radius:4px;
+  background:linear-gradient(90deg, rgb(33,41,107) 0%, rgb(0,140,158) 33%, rgb(252,204,84) 66%, rgb(242,69,69) 100%);
+}
+.heatLabels{
+  display:flex;justify-content:space-between;margin-top:5px;
+  font-family:var(--font-mono);font-size:10px;color:var(--muted);
+}
+
+.facts{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;}
+.fact{
+  font-size:11.5px;
+  line-height:1.5;
+  color:var(--muted);
+  padding-left:12px;
+  border-left:2px solid var(--panel-edge);
+}
+.fact b{color:var(--fg);font-family:var(--font-mono);font-weight:500;}
+.fact.flag{border-left-color:var(--void);}
+.fact.flag b{color:var(--void);}
+
+.foot{
+  font-size:11px;
+  line-height:1.6;
+  color:var(--muted);
+  border-top:1px solid var(--panel-edge);
+  padding-top:12px;
+  margin-top:4px;
+}
+.foot strong{color:var(--fg);}
+
+@media (max-width:720px){
+  #panel{
+    left:16px;
+    right:16px;
+    top:auto;
+    bottom:calc(16px + env(safe-area-inset-bottom,0px));
+    width:auto;
+    max-height:60vh;
+  }
+  .hint{display:none;}
+  h1{font-size:20px;}
+}
+
+#webglFail{
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:32px;text-align:center;color:var(--muted);font-family:var(--font-mono);font-size:13px;
+}
+</style>
+
+<div id="stage"><div id="webglFail" hidden>WebGL didn't start in this viewer — the field needs it. Everything else on the page still describes the result.</div></div>
+<div class="hint">drag to orbit · scroll to zoom · click a point to inspect · click empty sheet to solo it · shift+drag a sheet to spin &amp; tilt it</div>
+
+<div id="panel">
+  <p class="eyebrow">
+    <span>Three-Mode Substrate · just for fun</span>
+    <span class="pillrow">
+      <button id="rotToggle" class="pill on" type="button">⏸ drift</button>
+      <button id="audioToggle" class="pill" type="button">🔊 pings</button>
+      <button id="trailsToggle" class="pill on" type="button">✨ trails</button>
+    </span>
+  </p>
+  <h1>Where The Void Goes</h1>
+  <p class="sub">One real result — dock six neighbours and a unit's void drops to zero — let run out across a whole field instead of stopping at seven bundles.</p>
+
+  <div class="section">
+    <p class="section-label">Grow the field</p>
+    <div class="growRow">
+      <input type="range" id="growSlider" min="1" max="16" step="1" value="8" aria-label="Shell count">
+      <span class="growReadout" id="growReadout">5 shells · — units</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">Spin the sheets</p>
+    <div class="spinRow"><span class="spinLabel">All</span><button id="freezeToggle" class="pill" type="button" style="flex:1;">⏸ stop sheets</button></div>
+    <div class="spinRow"><span class="spinLabel">Pose</span>
+      <span style="display:flex;gap:6px;flex:1;">
+        <button id="poseAlign" class="pill" type="button" style="flex:1;">⊟ align</button>
+        <button id="poseScatter" class="pill" type="button" style="flex:1;">✺ scatter</button>
+      </span>
+    </div>
+    <div class="spinRow"><span class="spinLabel">Sheet 1</span><input type="range" id="spin0" min="-1" max="1" step="0.01" value="0.12"></div>
+    <div class="spinRow"><span class="spinLabel">Sheet 2</span><input type="range" id="spin1" min="-1" max="1" step="0.01" value="-0.05"></div>
+    <div class="spinRow"><span class="spinLabel">Sheet 3</span><input type="range" id="spin2" min="-1" max="1" step="0.01" value="0.08"></div>
+    <div class="spinRow"><span class="spinLabel">Sheet 4</span><input type="range" id="spin3" min="-1" max="1" step="0.01" value="-0.10"></div>
+    <div class="spinRow"><span class="spinLabel">Sheet 5</span><input type="range" id="spin4" min="-1" max="1" step="0.01" value="0.06"></div>
+    <div class="spinRow"><span class="spinLabel">Sheet 6</span><input type="range" id="spin5" min="-1" max="1" step="0.01" value="-0.14"></div>
+    <div class="spinRow"><span class="spinLabel">Tumble</span><input type="range" id="tumbleSlider" min="0" max="1.6" step="0.02" value="0.5"></div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">Inspector</p>
+    <div class="inspector" id="inspector">Click any point to inspect it.</div>
+    <div class="unitView" id="unitView">
+      <canvas id="unitCanvas"></canvas>
+      <p class="unitCaption" id="unitCaption"></p>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">Live contact readout</p>
+    <div class="inspector" id="contactReadout" style="display:flex;flex-direction:column;gap:3px;">
+      <div>1↔2 &nbsp;<b id="gapCount0">0</b></div>
+      <div>2↔3 &nbsp;<b id="gapCount1">0</b></div>
+      <div>3↔4 &nbsp;<b id="gapCount2">0</b></div>
+      <div>4↔5 &nbsp;<b id="gapCount3">0</b></div>
+      <div>5↔6 &nbsp;<b id="gapCount4">0</b></div>
+      <div style="margin-top:4px;border-top:1px solid var(--panel-edge);padding-top:4px;">total &nbsp;<b id="gapCountTotal">0</b></div>
+    </div>
+    <canvas id="gapSparkline" height="60" style="width:100%;height:60px;margin-top:8px;border-radius:9px;background:rgba(255,255,255,0.025);border:1px solid var(--panel-edge);display:block;"></canvas>
+    <p class="unitCaption" style="margin-top:6px;">last 60s per gap, oldest &rarr; newest</p>
+    <button id="exportLog" class="pill" type="button" style="margin-top:4px;width:100%;text-align:center;">⬇ export contact log (csv)</button>
+  </div>
+
+  <div class="heatLegend">
+    <div class="heatBar"></div>
+    <div class="heatLabels"><span>interior · sealed</span><span>outer edge · frontier void</span></div>
+  </div>
+  <div class="legend">
+    <span><i class="dot" style="background:var(--accent)"></i>inspector: docked</span>
+    <span><i class="dot" style="background:var(--void)"></i>inspector: frontier</span>
+  </div>
+
+  <div class="facts">
+    <div class="fact"><b>19%.</b> A single isolated unit sits 19% void — three-fold, all of it on the skin.</div>
+    <div class="fact"><b>0.0% exactly.</b> Dock it against six neighbours at hex spacing and the void closes completely — the void is the join.</div>
+    <div class="fact"><b>Frontier only.</b> In any packed assembly, void survives only at the outer edge, where neighbours are still missing — the warm glow here, nothing else.</div>
+    <div class="fact"><b>The colour is the void, smoothed to be visible.</b> Deep indigo (sealed interior) through teal, amber, to hot red (true frontier edge) — same void% the inspector reports, but spread over the outer ~2 rings instead of jumping cold-to-hot on the single outermost ring, which is all the raw discrete number actually varies on. The spread is a visibility choice; the per-unit number underneath (inspector, halo glow) is still the exact discrete figure.</div>
+    <div class="fact"><b>The shimmer.</b> The slow radial pulse is the real curved-shell mode split (8.34 vs 8.60) turned into a beat you can watch — two close frequencies drifting in and out of phase, same mechanism, compressed down to a visible timescale.</div>
+    <div class="fact"><b>Six independent sheets, and they do interact.</b> Each layer spins and tumbles on its own (sliders above, or shift+drag one directly to spin and tilt it by hand) — full 3D turning, not just flat rotation in one plane. Every point is constantly tested against its nearest point on the sheet(s) next to it, and a point that was recently close keeps glowing for a beat before it fades — so as sheets turn through each other, warm patches drift and spread across the WHOLE sheet over time, not just at the rim and not just for one instant. That live proximity glow blends into the heatmap colour rather than replacing it.</div>
+    <div class="fact"><b>Light traces.</b> Every point trails a short, faint line back to where it was a beat ago — drawn toward an orientation that's always slowly chasing the live one, so a fast-spinning sheet grows long streaks and a still one shows none. Toggle with &ldquo;trails&rdquo; in the top bar. A motion cue with nothing underneath it, not a new quantity.</div>
+    <div class="fact"><b>Contacts ping and flash — that's the only sound.</b> With &ldquo;pings&rdquo; on, a close pass between two sheets' points plays one short tone and lights a brief red flash right at the contact point, and nothing plays or flashes in between. Which of the 5 sheet-to-sheet gaps it happened in sets the pitch (low gap, low note) and the stereo position (gap 1 hard left through gap 5 hard right); the two points' own void% sets the timbre, a clean sine when both sides are sealed, a buzzier tone the more open/frontier either side is. The louder, longer, and bigger the flash, the closer the pass.</div>
+    <div class="fact"><b>Stop sheets.</b> Freezes all six sheets' auto spin and tumble at once, so you can study a held pose — shift+drag still works on a frozen field to pose it further by hand.</div>
+    <div class="fact"><b>Live contact readout.</b> A running tally of pings per sheet-to-sheet gap, counted live as they happen, plus a small history strip beneath it showing each gap's contact rate over the last 60 seconds — which pair has been busiest, not just how busy right now. &ldquo;export contact log&rdquo; saves the full timestamped history &mdash; time, which gap, the pair's void%, contact strength &mdash; as a CSV.</div>
+    <div class="fact"><b>Solo a sheet.</b> Click empty space on a sheet (not a point) to dim the other five and study that one alone — trace, heat and flashes stay live on it; click it again, or click empty space off any sheet, to bring the rest back.</div>
+    <div class="fact"><b>Pose presets.</b> &ldquo;align&rdquo; snaps all six sheets back to their flat starting stack; &ldquo;scatter&rdquo; snaps them to a random tumbled arrangement. Both stop the sheets afterward, same as &ldquo;stop sheets&rdquo;, so you land on a held pose to look at rather than a blur.</div>
+  </div>
+
+  <div class="fact flag" style="margin-bottom:14px;">
+    <b>What's real vs. what's play:</b> 19%, 0.0%, frontier-only, and the 8.34/8.60 split are derived. The whole-field tiling, six sheets spinning/tumbling independently, the cross-sheet proximity flash and its pings, the motion trails, and the heatmap's inward smoothing radius are this page's own invention for the sake of something to look at and listen to — not claims the project has made. The real construction never rotates six sheets past each other like this.
+  </div>
+
+  <div class="foot">Each point is one four-sphere unit. The only sound is a ping per close cross-sheet pass &mdash; pitch by which gap, timbre by how open the contact is &mdash; a way to hear the motion, not a claim it sounds like anything.</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+  "use strict";
+  var stageEl = document.getElementById('stage');
+  var failEl = document.getElementById('webglFail');
+  if (!window.THREE) { failEl.hidden = false; return; }
+
+  // ---------- lattice: hex-packed docking field, built from the real rule ----------
+  // a unit is "docked" against a neighbour direction if that neighbour also
+  // falls inside the field; void = (6 - presentNeighbours)/6 * 0.19, the
+  // real isolated-unit figure, interpolated toward the real 0.0% figure.
+  var DIRS = [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+  var N_MAX = 16;
+  var SPACING = 1.0;
+  var NUM_LAYERS = 6;
+  // purely illustrative depth, not a modeled 3D docking — six evenly spaced
+  // sheets instead of the original three
+  var LAYER_Z = [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5];
+  var LAYER_ROT = [0.30, 0.18, 0.06, -0.06, -0.18, -0.30];
+
+  function inField(q,r,N){ return Math.abs(q)<=N && Math.abs(r)<=N && Math.abs(q+r)<=N; }
+  function axialToXY(q,r){
+    return [ SPACING*1.5*q, SPACING*Math.sqrt(3)*(r + q/2) ];
+  }
+
+  // heatmap: void% is the real per-unit quantity already computed below
+  // (0% sealed -> 19% isolated-frontier). Painted straight from the 7-level
+  // present-count (0-6 neighbours), the colour only moves on the single
+  // outermost ring — everything else is flatly "sealed", which reads as
+  // just two colours. So the PAINTED signal is smoothed across ~2 rings in
+  // from the true edge (see edgeProximity below) while the real discrete
+  // present/void% stays exact in the inspector and the halo glow — the
+  // smoothing is a visibility choice, not a different number.
+  var HEAT_STOPS = [
+    [0.13, 0.16, 0.42],  // deep interior — indigo
+    [0.00, 0.55, 0.62],  // sealed-ish — teal
+    [0.99, 0.80, 0.33],  // transitional — amber
+    [0.95, 0.27, 0.27]   // true frontier edge — hot red
+  ];
+  function heatColor(t){
+    t = Math.max(0, Math.min(1, t));
+    var nSeg = HEAT_STOPS.length - 1;
+    var seg = Math.min(nSeg-1, Math.floor(t*nSeg));
+    var lt = t*nSeg - seg;
+    var a = HEAT_STOPS[seg], b = HEAT_STOPS[seg+1];
+    return [ a[0]+(b[0]-a[0])*lt, a[1]+(b[1]-a[1])*lt, a[2]+(b[2]-a[2])*lt ];
+  }
+
+  // each layer is now an independent group — build its points in LOCAL
+  // (unrotated, z=0) coordinates only; the group's own transform supplies
+  // the live spin, so the lattice never needs rebuilding as it turns.
+  function buildLayerField(N, li){
+    var pos=[], size=[], color=[], haloPos=[], haloSize=[], haloAlpha=[], haloRadius=[];
+    var meta = []; // {q,r,layer,present,voidFrac,x0,y0}
+    for (var q=-N; q<=N; q++){
+      for (var r=-N; r<=N; r++){
+        if (!inField(q,r,N)) continue;
+        var present = 0;
+        DIRS.forEach(function(d){ if (inField(q+d[0], r+d[1], N)) present++; });
+        var voidFrac = (6-present)/6 * 0.19;
+        var distIn = N - Math.max(Math.abs(q), Math.abs(r), Math.abs(q+r));
+        var edgeGlow = Math.exp(-distIn / 2.1);
+        var xy = axialToXY(q,r);
+        pos.push(xy[0], xy[1], 0);
+        size.push(2.1 + ((q*31+r*17+li*7)%10)/10*0.6);
+        var hc = heatColor(edgeGlow);
+        color.push(hc[0], hc[1], hc[2]);
+        haloPos.push(xy[0], xy[1], 0);
+        haloSize.push(4 + voidFrac*34);
+        haloAlpha.push(voidFrac*3.4);
+        haloRadius.push(Math.sqrt(xy[0]*xy[0]+xy[1]*xy[1]));
+        meta.push({ q:q, r:r, layer:li, present:present, voidFrac:voidFrac, x0:xy[0], y0:xy[1] });
+      }
+    }
+    return { pos:pos, size:size, color:color, haloPos:haloPos, haloSize:haloSize,
+             haloAlpha:haloAlpha, haloRadius:haloRadius, meta:meta };
+  }
+
+  // fixed reference radius for camera/fog/starfield framing, independent of
+  // the slider, so growing/shrinking the field never moves the camera
+  var refField = buildLayerField(N_MAX, 0);
+  var xyRadius = 0.1;
+  for (var bi=0; bi<refField.pos.length; bi+=3){
+    var bx=refField.pos[bi], by=refField.pos[bi+1];
+    xyRadius = Math.max(xyRadius, Math.sqrt(bx*bx+by*by));
+  }
+  // once sheets can tilt freely, a point's worst-case distance from the
+  // world origin is pivot-distance + disk-radius (triangle inequality),
+  // not the flat-disk quadrature sum — pad for that so a fully tumbled
+  // sheet never clips the camera/fog framing
+  var maxPivot = Math.max.apply(null, LAYER_Z.map(Math.abs));
+  var boundRadius = xyRadius + maxPivot;
+
+  // ---------- renderer ----------
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x07060f);
+  scene.fog = new THREE.FogExp2(0x07060f, 0.9/boundRadius*0.1);
+
+  var camera = new THREE.PerspectiveCamera(48, innerWidth/innerHeight, 0.05, boundRadius*20);
+  var camDir = new THREE.Vector3(0.32, 0.52, 1).normalize();
+  var introStart = performance.now();
+  var INTRO_MS = 7000;
+  var startDist = boundRadius*0.22, finalDist = boundRadius*1.55;
+  camera.position.copy(camDir).multiplyScalar(startDist);
+
+  var renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias:true, alpha:false }); }
+  catch(e){ failEl.hidden = false; return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.domElement.style.touchAction = 'none';
+  stageEl.appendChild(renderer.domElement);
+
+  var controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.06;
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = 0.35;
+  controls.minDistance = boundRadius*0.08;
+  controls.maxDistance = boundRadius*3;
+  controls.update();
+
+  // distant starfield, well outside the lattice
+  (function(){
+    var n = 1100, pos = new Float32Array(n*3);
+    var inner = boundRadius*2.0, span = boundRadius*2.6;
+    for (var k=0;k<n;k++){
+      var rr = inner + Math.random()*span;
+      var th = Math.random()*Math.PI*2, ph = Math.acos(2*Math.random()-1);
+      pos[k*3]   = rr*Math.sin(ph)*Math.cos(th);
+      pos[k*3+1] = rr*Math.sin(ph)*Math.sin(th);
+      pos[k*3+2] = rr*Math.cos(ph);
+    }
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos,3));
+    var m = new THREE.PointsMaterial({ color:0x6f73a8, size:boundRadius*0.006, transparent:true, opacity:0.55 });
+    scene.add(new THREE.Points(g,m));
+  })();
+
+  // ---------- shaders ----------
+  var coreVert = [
+    'attribute float aSize;',
+    'attribute vec3 aColor;',
+    'attribute float aAlpha;',
+    'varying vec3 vColor;',
+    'varying float vAlpha;',
+    'void main(){',
+    '  vColor = aColor; vAlpha = aAlpha;',
+    '  vec4 mv = modelViewMatrix * vec4(position,1.0);',
+    '  gl_PointSize = aSize * (260.0 / -mv.z);',
+    '  gl_Position = projectionMatrix * mv;',
+    '}'
+  ].join('\n');
+  var coreFrag = [
+    'uniform float uDim;',
+    'varying vec3 vColor;',
+    'varying float vAlpha;',
+    'void main(){',
+    '  vec2 c = gl_PointCoord - vec2(0.5);',
+    '  float d = length(c);',
+    '  float a = smoothstep(0.5, 0.0, d) * vAlpha * uDim;',
+    '  if (a <= 0.003) discard;',
+    '  gl_FragColor = vec4(vColor, a);',
+    '}'
+  ].join('\n');
+
+  // halo carries the radial resonance pulse: a slow beat between two close
+  // frequencies (the real 8.34 / 8.60 mode split), travelling outward as a
+  // few concentric rings across the field
+  var haloVert = [
+    'attribute float aSize;',
+    'attribute vec3 aColor;',
+    'attribute float aAlpha;',
+    'attribute float aRadius;',
+    'uniform float uTime;',
+    'uniform float uFreqA;',
+    'uniform float uFreqB;',
+    'uniform float uWaveK;',
+    'varying vec3 vColor;',
+    'varying float vAlpha;',
+    'varying float vMod;',
+    'void main(){',
+    '  vColor = aColor; vAlpha = aAlpha;',
+    '  float beat = 0.5 + 0.5*cos(6.28318*(uFreqB-uFreqA)*uTime);',
+    '  float wave = sin(6.28318*uFreqA*uTime - uWaveK*aRadius);',
+    '  vMod = 0.4 + 0.6*beat*(0.5+0.5*wave);',
+    '  vec4 mv = modelViewMatrix * vec4(position,1.0);',
+    '  gl_PointSize = aSize * (260.0 / -mv.z);',
+    '  gl_Position = projectionMatrix * mv;',
+    '}'
+  ].join('\n');
+  var haloFrag = [
+    'uniform float uDim;',
+    'varying vec3 vColor;',
+    'varying float vAlpha;',
+    'varying float vMod;',
+    'void main(){',
+    '  vec2 c = gl_PointCoord - vec2(0.5);',
+    '  float d = length(c);',
+    '  float a = smoothstep(0.5, 0.0, d) * vAlpha * vMod * uDim;',
+    '  if (a <= 0.003) discard;',
+    '  gl_FragColor = vec4(vColor, a);',
+    '}'
+  ].join('\n');
+
+  function floatAttr(arr){ return new THREE.Float32BufferAttribute(arr, 1); }
+  function vec3Attr(arr){ return new THREE.Float32BufferAttribute(arr, 3); }
+
+  function makeCoreGeo(pos, size, colorArr, n){
+    var geo = new THREE.BufferGeometry();
+    var alpha = new Float32Array(n);
+    for (var i=0;i<n;i++){ alpha[i]=0.95; }
+    geo.setAttribute('position', vec3Attr(pos));
+    geo.setAttribute('aSize', floatAttr(size));
+    geo.setAttribute('aColor', vec3Attr(colorArr));
+    geo.setAttribute('aAlpha', floatAttr(alpha));
+    return geo;
+  }
+  function makeHaloGeo(pos, size, alphaArr, radiusArr, n){
+    var geo = new THREE.BufferGeometry();
+    var color = new Float32Array(n*3);
+    for (var i=0;i<n;i++){ color[i*3]=1; color[i*3+1]=0.69; color[i*3+2]=0.37; }
+    geo.setAttribute('position', vec3Attr(pos));
+    geo.setAttribute('aSize', floatAttr(size));
+    geo.setAttribute('aColor', vec3Attr(color));
+    geo.setAttribute('aAlpha', floatAttr(alphaArr));
+    geo.setAttribute('aRadius', floatAttr(radiusArr));
+    return geo;
+  }
+
+  var coreMat = new THREE.ShaderMaterial({
+    uniforms: { uDim: { value: 1 } },
+    vertexShader: coreVert, fragmentShader: coreFrag,
+    transparent:true, depthWrite:false, blending: THREE.AdditiveBlending
+  });
+  var FREQ_A = 1.603, FREQ_B = 1.603 * (8.60/8.34); // preserves the real ratio, rate chosen for visibility
+  var haloMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uFreqA: { value: FREQ_A },
+      uFreqB: { value: FREQ_B },
+      uWaveK: { value: 3 * Math.PI * 2 / boundRadius },
+      uDim: { value: 1 }
+    },
+    vertexShader: haloVert, fragmentShader: haloFrag,
+    transparent:true, depthWrite:false, blending: THREE.AdditiveBlending
+  });
+
+  // ---------- three independent sheets ----------
+  // each sheet is its own Group: a fixed z offset plus a LIVE rotation.z
+  // (auto-spin speed from its slider, or a direct shift-drag override) —
+  // the lattice data itself never changes, only the group's transform.
+  // a second, invisible "trail" group per sheet holds no geometry of its
+  // own — it just slowly chases the live orientation (quaternion lerp),
+  // and every point gets an actual short LINE drawn from its lagging
+  // position to its live one: a real streak, not just a dimmer echo.
+  var traceMat = new THREE.LineBasicMaterial({
+    color: 0x9fe9ff, transparent:true, opacity:0.3, depthWrite:false, blending: THREE.AdditiveBlending
+  });
+
+  // a short red flash exactly where a ping fires — a small fixed pool of
+  // points, each independently timed, growing and fading over a fraction
+  // of a second then going dormant until reused. Pure visual play tied to
+  // the same contact event that makes the sound.
+  var FLASH_POOL = 24, FLASH_DUR = 0.55;
+  var flashVert = [
+    'attribute float aStart;',
+    'uniform float uTime;',
+    'uniform float uDur;',
+    'varying float vProg;',
+    'void main(){',
+    '  vProg = (uTime - aStart) / uDur;',
+    '  vec4 mv = modelViewMatrix * vec4(position,1.0);',
+    '  float p = clamp(vProg, 0.0, 1.0);',
+    '  float size = mix(5.0, 50.0, p);',
+    '  gl_PointSize = size * (260.0 / -mv.z);',
+    '  gl_Position = projectionMatrix * mv;',
+    '}'
+  ].join('\n');
+  var flashFrag = [
+    'varying float vProg;',
+    'void main(){',
+    '  if (vProg < 0.0 || vProg > 1.0) discard;',
+    '  vec2 c = gl_PointCoord - vec2(0.5);',
+    '  float d = length(c);',
+    '  float a = smoothstep(0.5, 0.0, d) * (1.0 - vProg) * (1.0 - vProg);',
+    '  if (a <= 0.004) discard;',
+    '  gl_FragColor = vec4(1.0, 0.22, 0.2, a);',
+    '}'
+  ].join('\n');
+  var flashMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uDur: { value: FLASH_DUR } },
+    vertexShader: flashVert, fragmentShader: flashFrag,
+    transparent:true, depthWrite:false, blending: THREE.AdditiveBlending
+  });
+  var flashGeo = new THREE.BufferGeometry();
+  var flashPos = new Float32Array(FLASH_POOL*3);
+  var flashStart = new Float32Array(FLASH_POOL);
+  for (var fi=0; fi<FLASH_POOL; fi++){ flashStart[fi] = -999; }
+  flashGeo.setAttribute('position', new THREE.BufferAttribute(flashPos, 3));
+  flashGeo.setAttribute('aStart', new THREE.BufferAttribute(flashStart, 1));
+  var flashPoints = new THREE.Points(flashGeo, flashMat);
+  scene.add(flashPoints);
+  var flashCursor = 0;
+  var _flashWP = new THREE.Vector3();
+  function triggerFlash(x, y, z, now){
+    var idx = flashCursor; flashCursor = (flashCursor+1) % FLASH_POOL;
+    flashGeo.attributes.position.array[idx*3] = x;
+    flashGeo.attributes.position.array[idx*3+1] = y;
+    flashGeo.attributes.position.array[idx*3+2] = z;
+    flashGeo.attributes.position.needsUpdate = true;
+    flashGeo.attributes.aStart.array[idx] = now;
+    flashGeo.attributes.aStart.needsUpdate = true;
+  }
+  var layerGroups = [], coreObjs = [], haloObjs = [], layerFields = [];
+  var trailGroups = [], traceObjs = [];
+  // each sheet gets its own clone of the core/halo/trace materials so one
+  // sheet can be dimmed (solo view) without touching the other five, which
+  // all otherwise share the same shader program and uniforms
+  var coreMats = [], haloMats = [], traceMats = [];
+  var _traceV = new THREE.Vector3();
+  for (var li0=0; li0<NUM_LAYERS; li0++){ layerFields.push(null); }
+  for (li0=0; li0<NUM_LAYERS; li0++){
+    var g = new THREE.Group();
+    g.position.z = LAYER_Z[li0];
+    g.rotation.z = LAYER_ROT[li0];
+    var cm = coreMat.clone(), hm = haloMat.clone();
+    coreMats.push(cm); haloMats.push(hm);
+    var cp = new THREE.Points(new THREE.BufferGeometry(), cm);
+    var hp = new THREE.Points(new THREE.BufferGeometry(), hm);
+    g.add(hp, cp);
+    scene.add(g);
+    layerGroups.push(g); coreObjs.push(cp); haloObjs.push(hp);
+
+    var tg = new THREE.Group();
+    tg.position.copy(g.position);
+    tg.quaternion.copy(g.quaternion);
+    scene.add(tg); // bookkeeping only — no visible geometry of its own
+    trailGroups.push(tg);
+
+    var tm = traceMat.clone();
+    traceMats.push(tm);
+    var trace = new THREE.LineSegments(new THREE.BufferGeometry(), tm);
+    scene.add(trace); // world-space positions written directly each frame
+    traceObjs.push(trace);
+  }
+
+  function updateTraceGeometry(li){
+    var f = layerFields[li];
+    if (!f) return;
+    var n = f.meta.length;
+    var geo = traceObjs[li].geometry;
+    var posAttr = geo.attributes.position;
+    if (!posAttr || posAttr.count !== n*2){
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n*2*3), 3));
+      posAttr = geo.attributes.position;
+    }
+    var arr = posAttr.array;
+    var liveM = layerGroups[li].matrixWorld;
+    var lagM = trailGroups[li].matrixWorld;
+    for (var i=0;i<n;i++){
+      var x0 = f.meta[i].x0, y0 = f.meta[i].y0;
+      _traceV.set(x0, y0, 0).applyMatrix4(liveM);
+      arr[i*6] = _traceV.x; arr[i*6+1] = _traceV.y; arr[i*6+2] = _traceV.z;
+      _traceV.set(x0, y0, 0).applyMatrix4(lagM);
+      arr[i*6+3] = _traceV.x; arr[i*6+4] = _traceV.y; arr[i*6+5] = _traceV.z;
+    }
+    posAttr.needsUpdate = true;
+    geo.computeBoundingSphere();
+  }
+
+  function applyLattice(N){
+    var total = 0;
+    for (var li=0; li<NUM_LAYERS; li++){
+      var f = buildLayerField(N, li);
+      var n = f.size.length;
+      coreObjs[li].geometry.dispose();
+      haloObjs[li].geometry.dispose();
+      traceObjs[li].geometry.dispose();
+      coreObjs[li].geometry = makeCoreGeo(f.pos, f.size, f.color, n);
+      haloObjs[li].geometry = makeHaloGeo(f.haloPos, f.haloSize, f.haloAlpha, f.haloRadius, n);
+      traceObjs[li].geometry = new THREE.BufferGeometry();
+      layerFields[li] = f;
+      total += n;
+    }
+    growReadout.textContent = N + (N===1?' shell · ':' shells · ') + total + ' units';
+  }
+
+  var growSlider = document.getElementById('growSlider');
+  var growReadout = document.getElementById('growReadout');
+  applyLattice(parseInt(growSlider.value, 10));
+  growSlider.addEventListener('input', function(){ applyLattice(parseInt(growSlider.value, 10)); });
+
+  // independent spin speed per sheet (rad/s) — sliders, this page's own invention
+  var spinSpeed = [0.12, -0.05, 0.08, -0.10, 0.06, -0.14];
+  for (var si=0; si<NUM_LAYERS; si++){
+    (function(li){
+      var inp = document.getElementById('spin'+li);
+      inp.value = spinSpeed[li];
+      inp.addEventListener('input', function(){ spinSpeed[li] = parseFloat(inp.value); });
+    })(si);
+  }
+  // each sheet also wobbles on its own fixed-but-distinct x/y axis, scaled by
+  // one shared "tumble" slider, so sheets tip and turn in full 3D rather
+  // than just spinning flat in their own plane
+  var TUMBLE_AXES = [
+    {wx:0.18, wy:0.09}, {wx:-0.07, wy:0.14}, {wx:0.11, wy:-0.16},
+    {wx:-0.13, wy:-0.08}, {wx:0.08, wy:0.17}, {wx:-0.15, wy:0.05}
+  ];
+  var tumbleAmount = 0.5;
+  var tumbleSlider = document.getElementById('tumbleSlider');
+  tumbleSlider.value = tumbleAmount;
+  tumbleSlider.addEventListener('input', function(){ tumbleAmount = parseFloat(tumbleSlider.value); });
+
+  // shift+drag spins+tilts whichever sheet is under the cursor directly
+  // (trackball-style: horizontal drag yaws it, vertical drag pitches it),
+  // overriding its auto spin/tumble for the duration of the drag
+  var dragLayer = null, lastDragX = 0, lastDragY = 0;
+  var upVec = new THREE.Vector3(0,0,1);
+  function pickLayerAt(clientX, clientY){
+    var rect = renderer.domElement.getBoundingClientRect();
+    var nx = ((clientX-rect.left)/rect.width)*2 - 1;
+    var ny = -((clientY-rect.top)/rect.height)*2 + 1;
+    raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera);
+    var best = null, bestDist = Infinity;
+    for (var li=0; li<NUM_LAYERS; li++){
+      var normal = upVec.clone().applyQuaternion(layerGroups[li].quaternion);
+      var planePoint = layerGroups[li].position;
+      var plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, planePoint);
+      var pt = new THREE.Vector3();
+      if (!raycaster.ray.intersectPlane(plane, pt)) continue;
+      if (pt.distanceTo(planePoint) > xyRadius*1.05) continue;
+      var d = camera.position.distanceTo(pt);
+      if (d < bestDist){ bestDist = d; best = li; }
+    }
+    return best;
+  }
+
+  // ---------- unit construction inset: the real four-sphere Reuleaux ----------
+  // tetrahedron body each point stands for — four balls of radius s centred
+  // on a regular tetrahedron's vertices (edge length s = sphere radius,
+  // so each sphere passes exactly through the other three vertices).
+  var unitView = document.getElementById('unitView');
+  var unitCaption = document.getElementById('unitCaption');
+  var unitThree = null; // lazily built on first click
+
+  function buildUnitThree(){
+    var canvas = document.getElementById('unitCanvas');
+    var uScene = new THREE.Scene();
+    var uCamera = new THREE.PerspectiveCamera(42, 1, 0.05, 20);
+    uCamera.position.set(1.9, 1.5, 2.3);
+    uCamera.lookAt(0,0,0);
+    var uRenderer = new THREE.WebGLRenderer({ canvas:canvas, antialias:true, alpha:true });
+    uRenderer.setPixelRatio(Math.min(devicePixelRatio||1, 2));
+
+    uScene.add(new THREE.AmbientLight(0xffffff, 0.55));
+    var uLight = new THREE.DirectionalLight(0xffffff, 0.9);
+    uLight.position.set(2, 3, 2);
+    uScene.add(uLight);
+
+    // regular tetrahedron, edge length 1, centred on its centroid
+    var raw = [[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]];
+    var k = 1/(2*Math.sqrt(2)); // scales edge length to exactly 1
+    var verts = raw.map(function(v){ return new THREE.Vector3(v[0]*k, v[1]*k, v[2]*k); });
+
+    var group = new THREE.Group();
+    var sphereGeo = new THREE.SphereGeometry(1, 28, 20); // radius = edge length = s
+    var sphereMat = new THREE.MeshStandardMaterial({
+      color: 0x7fe7ff, transparent:true, opacity:0.34, roughness:0.35, metalness:0.05,
+      depthWrite:false, side:THREE.DoubleSide
+    });
+    verts.forEach(function(v){
+      var m = new THREE.Mesh(sphereGeo, sphereMat.clone());
+      m.position.copy(v);
+      group.add(m);
+    });
+    // thin edges just to show the generating tetrahedron underneath the balls
+    var edgeMat = new THREE.LineBasicMaterial({ color:0xeceaff, transparent:true, opacity:0.5 });
+    for (var i=0;i<4;i++){
+      for (var j=i+1;j<4;j++){
+        var g = new THREE.BufferGeometry().setFromPoints([verts[i], verts[j]]);
+        group.add(new THREE.Line(g, edgeMat));
+      }
+    }
+    uScene.add(group);
+
+    unitThree = { scene:uScene, camera:uCamera, renderer:uRenderer, group:group, sphereMat:sphereMat, canvas:canvas };
+  }
+
+  function sizeUnitCanvas(){
+    if (!unitThree) return;
+    var r = unitThree.canvas.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return;
+    unitThree.renderer.setSize(r.width, r.height, false);
+    unitThree.camera.aspect = r.width / r.height;
+    unitThree.camera.updateProjectionMatrix();
+  }
+
+  function updateUnitView(m){
+    if (!unitThree) { buildUnitThree(); }
+    unitView.classList.add('show');
+    sizeUnitCanvas();
+    var isDocked = m.present === 6;
+    var tint = isDocked ? 0x7fe7ff : 0xffb15e;
+    unitThree.group.children.forEach(function(child){
+      if (child.isMesh){ child.material.color.setHex(tint); child.material.opacity = isDocked ? 0.26 : 0.38; }
+    });
+    var pct = (m.voidFrac*100).toFixed(1);
+    unitCaption.innerHTML = 'The real body: four balls of radius <i>s</i>, one at each vertex of a regular tetrahedron of edge <i>s</i> &mdash; so each sphere passes exactly through the other three vertices (a Reuleaux tetrahedron). Alone, that body is <b>19% void</b>, three-fold, 120&deg; apart on the skin. This unit has ' + m.present + '/6 neighbours, so its own void sits at <b>' + pct + '%</b> ' + (isDocked ? '&mdash; fully closed by its neighbours.' : '&mdash; still open at the frontier.');
+  }
+
+  // ---------- click to inspect ----------
+  var inspectorEl = document.getElementById('inspector');
+  var panelEl = document.getElementById('panel');
+  var raycaster = new THREE.Raycaster();
+  raycaster.params.Points.threshold = boundRadius*0.03;
+  var ndc = new THREE.Vector2();
+  var downPos = null;
+
+  renderer.domElement.addEventListener('pointerdown', function(e){
+    downPos = { x:e.clientX, y:e.clientY };
+    if (e.shiftKey){
+      var li = pickLayerAt(e.clientX, e.clientY);
+      if (li !== null){
+        dragLayer = li;
+        lastDragX = e.clientX;
+        lastDragY = e.clientY;
+        controls.enabled = false;
+      }
+    }
+  });
+  window.addEventListener('pointermove', function(e){
+    if (dragLayer === null) return;
+    var dx = e.clientX - lastDragX, dy = e.clientY - lastDragY;
+    lastDragX = e.clientX; lastDragY = e.clientY;
+    layerGroups[dragLayer].rotateY(dx * 0.012);
+    layerGroups[dragLayer].rotateX(dy * 0.012);
+  });
+  window.addEventListener('pointerup', function(e){
+    if (dragLayer !== null){ dragLayer = null; controls.enabled = true; }
+  });
+  renderer.domElement.addEventListener('pointerup', function(e){
+    if (!downPos) return;
+    var moved = Math.hypot(e.clientX-downPos.x, e.clientY-downPos.y);
+    downPos = null;
+    if (moved > 5) return; // was a drag/orbit, not a click
+    var rect = renderer.domElement.getBoundingClientRect();
+    ndc.x = ((e.clientX - rect.left)/rect.width)*2 - 1;
+    ndc.y = -((e.clientY - rect.top)/rect.height)*2 + 1;
+    raycaster.setFromCamera(ndc, camera);
+    var hit = raycaster.intersectObjects(coreObjs, false);
+    if (!hit.length){
+      // missed every point — if the click still landed within some sheet's
+      // disc, treat it as a solo toggle for that sheet; off any sheet
+      // entirely, clear whatever solo is active
+      var emptyLi = pickLayerAt(e.clientX, e.clientY);
+      if (emptyLi !== null) toggleSolo(emptyLi); else clearSolo();
+      return;
+    }
+    var hitLi = coreObjs.indexOf(hit[0].object);
+    var m = layerFields[hitLi] && layerFields[hitLi].meta[hit[0].index];
+    if (!m) return;
+    var pct = (m.voidFrac*100).toFixed(1);
+    var isDocked = m.present === 6;
+    inspectorEl.innerHTML =
+      '<i class="dot" style="background:' + (isDocked ? 'var(--accent)' : 'var(--void)') + '"></i>' +
+      '<b>(' + m.q + ', ' + m.r + ')</b> &middot; layer ' + (m.layer+1) + ' of ' + NUM_LAYERS + '<br>' +
+      'neighbours present: <b>' + m.present + ' / 6</b><br>' +
+      'void: <b>' + pct + '%</b> ' + (isDocked ? '(fully docked)' : '(frontier unit)');
+    updateUnitView(m);
+    panelEl.classList.add('pulse');
+    setTimeout(function(){ panelEl.classList.remove('pulse'); }, 450);
+  });
+
+  function onResize(){
+    camera.aspect = innerWidth/innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  }
+  window.addEventListener('resize', onResize);
+
+  var rotToggle = document.getElementById('rotToggle');
+  rotToggle.addEventListener('click', function(){
+    controls.autoRotate = !controls.autoRotate;
+    rotToggle.textContent = (controls.autoRotate ? '⏸' : '▶') + ' drift';
+    rotToggle.classList.toggle('on', controls.autoRotate);
+  });
+
+  // pauses every sheet's auto spin+tumble at once (manual shift+drag still
+  // works while stopped, for posing a frozen field by hand)
+  var sheetsFrozen = false;
+  var freezeToggle = document.getElementById('freezeToggle');
+  freezeToggle.addEventListener('click', function(){
+    sheetsFrozen = !sheetsFrozen;
+    freezeToggle.textContent = sheetsFrozen ? '▶ resume sheets' : '⏸ stop sheets';
+    freezeToggle.classList.toggle('on', sheetsFrozen);
+  });
+
+  var tracesOn = true;
+  var trailsToggle = document.getElementById('trailsToggle');
+  trailsToggle.addEventListener('click', function(){
+    tracesOn = !tracesOn;
+    traceObjs.forEach(function(t){ t.visible = tracesOn; });
+    trailsToggle.classList.toggle('on', tracesOn);
+  });
+
+  // ---------- solo a sheet ----------
+  // clicking empty space on a sheet (not a point — that's the inspector)
+  // dims the other five sheets' core/halo/trace materials rather than
+  // hiding them outright, so you can watch one sheet in relative isolation
+  // without losing all spatial context. Purely a viewing aid.
+  var soloLayer = null;
+  var SOLO_DIM = 0.1;
+  function applySoloVisuals(){
+    for (var li=0; li<NUM_LAYERS; li++){
+      var dim = (soloLayer === null || soloLayer === li) ? 1 : SOLO_DIM;
+      coreMats[li].uniforms.uDim.value = dim;
+      haloMats[li].uniforms.uDim.value = dim;
+      traceMats[li].opacity = 0.3 * dim;
+    }
+  }
+  function toggleSolo(li){
+    soloLayer = (soloLayer === li) ? null : li;
+    applySoloVisuals();
+  }
+  function clearSolo(){
+    if (soloLayer === null) return;
+    soloLayer = null;
+    applySoloVisuals();
+  }
+
+  // ---------- pose presets ----------
+  // one-click snaps to a held arrangement, then stops the sheets so you
+  // land on something still to look at rather than a blur mid-tumble.
+  // This page's own invention — not a claim about how the real construction
+  // is arranged.
+  function stopSheetsForPose(){
+    if (!sheetsFrozen){
+      sheetsFrozen = true;
+      freezeToggle.textContent = '▶ resume sheets';
+      freezeToggle.classList.add('on');
+    }
+  }
+  document.getElementById('poseAlign').addEventListener('click', function(){
+    for (var li=0; li<NUM_LAYERS; li++){
+      layerGroups[li].quaternion.identity();
+      layerGroups[li].rotateZ(LAYER_ROT[li]);
+    }
+    stopSheetsForPose();
+  });
+  document.getElementById('poseScatter').addEventListener('click', function(){
+    for (var li=0; li<NUM_LAYERS; li++){
+      layerGroups[li].quaternion.setFromEuler(new THREE.Euler(
+        (Math.random()-0.5) * Math.PI * 1.1,
+        (Math.random()-0.5) * Math.PI * 1.1,
+        (Math.random()-0.5) * Math.PI * 1.1
+      ));
+    }
+    stopSheetsForPose();
+  });
+
+  // ---------- live contact readout ----------
+  // a running count per sheet-to-sheet gap, plus the full timestamped log
+  // behind it, exportable as CSV. Counts what the page already computes for
+  // the pings/flashes — doesn't change the simulation, just records it.
+  var GAP_COUNT_EL = [];
+  for (var gci=0; gci<5; gci++){ GAP_COUNT_EL.push(document.getElementById('gapCount'+gci)); }
+  var gapTotalEl = document.getElementById('gapCountTotal');
+  var gapCounts = [0,0,0,0,0];
+  var pingLog = [];
+  var PING_LOG_MAX = 5000;
+  var logStart = performance.now();
+
+  // rolling contact-rate history per gap, bucketed over the last 60s —
+  // a small sparkline strip, not a new quantity: it's just the same ping
+  // events counted into time buckets instead of one running total
+  var GAP_COLORS = ['#7fe7ff', '#6fe0b8', '#fccc54', '#ffb15e', '#f24545'];
+  var SPARK_BUCKET_MS = 2000, SPARK_NBUCKETS = 30;
+  var gapHistory = [[],[],[],[],[]];
+  for (var ghi=0; ghi<5; ghi++){ for (var ghj=0; ghj<SPARK_NBUCKETS; ghj++){ gapHistory[ghi].push(0); } }
+  var lastBucketAt = performance.now();
+  var sparkCanvas = document.getElementById('gapSparkline');
+  var sparkCtx = sparkCanvas.getContext('2d');
+  function sizeSparkCanvas(){
+    var r = sparkCanvas.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return;
+    var dpr = Math.min(devicePixelRatio||1, 2);
+    sparkCanvas.width = r.width*dpr; sparkCanvas.height = r.height*dpr;
+    sparkCtx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  sizeSparkCanvas();
+  window.addEventListener('resize', sizeSparkCanvas);
+  function advanceBuckets(now){
+    var guard = 0;
+    while (now - lastBucketAt > SPARK_BUCKET_MS && guard < SPARK_NBUCKETS){
+      for (var gi=0; gi<5; gi++){ gapHistory[gi].shift(); gapHistory[gi].push(0); }
+      lastBucketAt += SPARK_BUCKET_MS;
+      guard++;
+    }
+    if (guard >= SPARK_NBUCKETS) lastBucketAt = now; // long idle gap — resync rather than loop forever
+    return guard > 0;
+  }
+  function drawSparklines(){
+    var r = sparkCanvas.getBoundingClientRect();
+    var w = r.width, h = r.height;
+    if (w < 1 || h < 1) return;
+    sparkCtx.clearRect(0,0,w,h);
+    var rowH = h/5;
+    var maxV = 1;
+    for (var gi=0; gi<5; gi++){ for (var bi=0; bi<SPARK_NBUCKETS; bi++){ maxV = Math.max(maxV, gapHistory[gi][bi]); } }
+    var barW = w/SPARK_NBUCKETS;
+    for (gi=0; gi<5; gi++){
+      sparkCtx.fillStyle = GAP_COLORS[gi];
+      var rowTop = gi*rowH, rowBot = rowTop+rowH;
+      for (bi=0; bi<SPARK_NBUCKETS; bi++){
+        var v = gapHistory[gi][bi]/maxV;
+        var bh = Math.max(v>0?1.5:0, v*(rowH-3));
+        sparkCtx.globalAlpha = 0.85;
+        sparkCtx.fillRect(bi*barW+0.5, rowBot-bh-1, Math.max(1,barW-1), bh);
+      }
+    }
+    sparkCtx.globalAlpha = 1;
+  }
+  drawSparklines();
+
+  function recordPing(pairIdx, voidAvg, strength){
+    gapCounts[pairIdx]++;
+    GAP_COUNT_EL[pairIdx].textContent = gapCounts[pairIdx];
+    gapTotalEl.textContent = gapCounts.reduce(function(a,b){ return a+b; }, 0);
+    pingLog.push({
+      t: ((performance.now() - logStart)/1000).toFixed(2),
+      gap: (pairIdx+1) + '-' + (pairIdx+2),
+      voidAvg: (voidAvg*100).toFixed(1),
+      strength: strength.toFixed(3)
+    });
+    if (pingLog.length > PING_LOG_MAX) pingLog.shift();
+    gapHistory[pairIdx][SPARK_NBUCKETS-1]++;
+    drawSparklines();
+  }
+  var exportLogBtn = document.getElementById('exportLog');
+  var downloadsCap = null;
+  if (window.claude && window.claude.use){
+    window.claude.use('downloads').then(function(d){ downloadsCap = d; }).catch(function(){ downloadsCap = null; });
+  }
+  exportLogBtn.addEventListener('click', function(){
+    var rows = ['time_s,gap,void_avg_pct,contact_strength'];
+    pingLog.forEach(function(p){ rows.push(p.t + ',' + p.gap + ',' + p.voidAvg + ',' + p.strength); });
+    var csv = rows.join('\n');
+    if (downloadsCap){
+      downloadsCap.save({ filename:'void-contact-log.csv', data:csv }).catch(function(){ /* viewer declined or unavailable */ });
+    } else if (window.claude && window.claude.use){
+      // capability promise hasn't resolved yet (or this viewer can't use it) —
+      // try once more at click time before giving up quietly
+      window.claude.use('downloads').then(function(d){
+        if (d) return d.save({ filename:'void-contact-log.csv', data:csv });
+      }).catch(function(){});
+    }
+  });
+
+  // ---------- hear the contacts only ----------
+  // no underlying drone — audioCtx + a single master gain just sit ready,
+  // and the only sound is a short ping per fresh close pass between sheets.
+  var audioToggle = document.getElementById('audioToggle');
+  var audioCtx = null, audioNodes = null, audioOn = false;
+
+  function startAudio(){
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    var master = audioCtx.createGain();
+    master.gain.value = 0.9;
+    master.connect(audioCtx.destination);
+    audioNodes = { master:master };
+  }
+  function stopAudio(){
+    if (!audioCtx) return;
+    var ctx = audioCtx;
+    setTimeout(function(){ ctx.close(); }, 50);
+    audioCtx = null; audioNodes = null;
+  }
+  audioToggle.addEventListener('click', function(){
+    audioOn = !audioOn;
+    audioToggle.textContent = audioOn ? '🔇 stop' : '🔊 pings';
+    audioToggle.classList.toggle('on', audioOn);
+    if (audioOn) startAudio(); else stopAudio();
+  });
+
+  // one short ping per fresh close pass between two sheets. Pitch = which
+  // of the 5 sheet-to-sheet gaps it happened in (low gap -> low note);
+  // timbre = how open (void%) the two contacting points are — sine when
+  // both are sealed, progressively buzzier the more frontier either side
+  // is; volume/length = how close the pass actually was. All one arbitrary
+  // mapping for the ear — the only sound on the page.
+  var PING_PAIR_FREQS = [220, 277.18, 329.63, 392, 466.16]; // A3, C#4, E4, G4, A#4
+  function pingTone(voidAvg){ return voidAvg < 0.03 ? 'sine' : (voidAvg > 0.10 ? 'sawtooth' : 'triangle'); }
+  // stereo position also reads off which of the 5 gaps fired: gap 1 hard
+  // left through gap 5 hard right, so simultaneous pings in different gaps
+  // separate by ear as well as by pitch
+  function pingPan(pairIdx){ return -1 + pairIdx * (2/4); }
+  function playPing(pairIdx, voidAvg, strength){
+    if (!audioOn || !audioCtx || !audioNodes) return;
+    var t0 = audioCtx.currentTime;
+    var osc = audioCtx.createOscillator();
+    osc.type = pingTone(voidAvg);
+    osc.frequency.setValueAtTime(PING_PAIR_FREQS[pairIdx] || 440, t0);
+    var g = audioCtx.createGain();
+    var vol = 0.05 + 0.16*strength;
+    var dur = 0.12 + 0.3*strength;
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+    osc.connect(g);
+    if (audioCtx.createStereoPanner){
+      var pan = audioCtx.createStereoPanner();
+      pan.pan.setValueAtTime(pingPan(pairIdx), t0);
+      g.connect(pan); pan.connect(audioNodes.master);
+    } else {
+      g.connect(audioNodes.master);
+    }
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  }
+
+  // ---------- live cross-sheet proximity flash ----------
+  // as two adjacent sheets spin AND tumble past each other, points that
+  // currently land close together in true 3D space get a brightness boost
+  // blended ON TOP of the heatmap colour (never replacing it — the void%
+  // hue stays readable underneath the flash). Pure visual play, recomputed
+  // on a short interval (not every frame) via a cheap 3D spatial grid.
+  // threshold widened and memory added so interaction reads as pressure
+  // spreading across each sheet over time, not a flick only when two
+  // points land almost exactly on top of each other at the rim
+  var MESH_CELL = 1.2, MESH_THRESHOLD = 1.1, MESH_BLEND_MAX = 0.85, MESH_MEMORY_DECAY = 0.9;
+  var HIGHLIGHT = [0.62, 0.97, 1.0];
+  var _wp = new THREE.Vector3();
+  function cellKey3(x,y,z){ return Math.round(x/MESH_CELL)+','+Math.round(y/MESH_CELL)+','+Math.round(z/MESH_CELL); }
+  function buildGridForLayer(li){
+    var f = layerFields[li];
+    var m = layerGroups[li].matrixWorld;
+    var n = f.meta.length;
+    var wx = new Float32Array(n), wy = new Float32Array(n), wz = new Float32Array(n);
+    var grid = {};
+    for (var i=0;i<n;i++){
+      _wp.set(f.meta[i].x0, f.meta[i].y0, 0).applyMatrix4(m);
+      wx[i]=_wp.x; wy[i]=_wp.y; wz[i]=_wp.z;
+      var key = cellKey3(_wp.x, _wp.y, _wp.z);
+      (grid[key] || (grid[key]=[])).push(i);
+    }
+    return { grid:grid, wx:wx, wy:wy, wz:wz };
+  }
+  var _nd = { d:Infinity, idx:-1 };
+  function nearestDistIdx(gridB, x, y, z){
+    var cx = Math.round(x/MESH_CELL), cy = Math.round(y/MESH_CELL), cz = Math.round(z/MESH_CELL);
+    var best = Infinity, bestIdx = -1;
+    for (var dx=-1; dx<=1; dx++){
+      for (var dy=-1; dy<=1; dy++){
+        for (var dz=-1; dz<=1; dz++){
+          var list = gridB.grid[(cx+dx)+','+(cy+dy)+','+(cz+dz)];
+          if (!list) continue;
+          for (var k=0;k<list.length;k++){
+            var j = list[k];
+            var ddx = gridB.wx[j]-x, ddy = gridB.wy[j]-y, ddz = gridB.wz[j]-z;
+            var d = Math.sqrt(ddx*ddx+ddy*ddy+ddz*ddz);
+            if (d<best){ best = d; bestIdx = j; }
+          }
+        }
+      }
+    }
+    _nd.d = best; _nd.idx = bestIdx;
+    return _nd;
+  }
+  function applyMeshColors(li, contact){
+    var f = layerFields[li];
+    var colAttr = coreObjs[li].geometry.attributes.aColor;
+    var sizeAttr = coreObjs[li].geometry.attributes.aSize;
+    for (var i=0;i<f.meta.length;i++){
+      var c = contact[i] * MESH_BLEND_MAX; // capped so the base heat hue never fully disappears
+      var br=f.color[i*3], bg=f.color[i*3+1], bb=f.color[i*3+2];
+      colAttr.array[i*3]   = br + (HIGHLIGHT[0]-br)*c;
+      colAttr.array[i*3+1] = bg + (HIGHLIGHT[1]-bg)*c;
+      colAttr.array[i*3+2] = bb + (HIGHLIGHT[2]-bb)*c;
+      sizeAttr.array[i] = f.size[i] * (1 + contact[i]*1.1);
+    }
+    colAttr.needsUpdate = true;
+    sizeAttr.needsUpdate = true;
+  }
+  // six sheets in a line: each one's only neighbours are the sheet(s)
+  // immediately next to it, so there are 5 sheet-to-sheet gaps total
+  var NEIGHBOUR_MAP = [[1],[0,2],[1,3],[2,4],[3,5],[4]];
+  var PING_THRESHOLD = 0.86;   // contact strength that counts as "a close pass"
+  var PING_MAX_PER_TICK = 3;   // keep it from turning into a wall of noise
+  function voidCategory(v){ return v; } // kept as a hook; raw average is what pingTone buckets
+  function updateMeshContacts(){
+    for (var chk=0; chk<NUM_LAYERS; chk++){ if (!layerFields[chk]) return; }
+    var grids = [];
+    for (var gi=0; gi<NUM_LAYERS; gi++){ grids.push(buildGridForLayer(gi)); }
+    var pingCandidates = [];
+    for (var li=0; li<NUM_LAYERS; li++){
+      var f = layerFields[li];
+      var n = f.meta.length;
+      if (!f.prevContact || f.prevContact.length !== n) f.prevContact = new Float32Array(n);
+      if (!f.heatMemory || f.heatMemory.length !== n) f.heatMemory = new Float32Array(n);
+      var contact = new Float32Array(n);
+      var nbs = NEIGHBOUR_MAP[li];
+      for (var i=0;i<n;i++){
+        var x = grids[li].wx[i], y = grids[li].wy[i], z = grids[li].wz[i];
+        var best = 0, bestNb = -1, bestJ = -1;
+        for (var k=0;k<nbs.length;k++){
+          var nb = nbs[k];
+          var res = nearestDistIdx(grids[nb], x, y, z);
+          var c = res.d < MESH_THRESHOLD ? (1 - res.d/MESH_THRESHOLD) : 0;
+          if (c > best){ best = c; bestNb = nb; bestJ = res.idx; }
+        }
+        contact[i] = best;
+        // carry a decaying memory of recent contact so a point that was
+        // just touched keeps glowing for a beat instead of snapping off —
+        // this is what lets pressure spread across the WHOLE sheet as it
+        // turns, rather than lighting only the instant of exact coincidence
+        f.heatMemory[i] = Math.max(f.heatMemory[i]*MESH_MEMORY_DECAY, best);
+        // rising edge above the ping threshold, only from the lower-index
+        // side of the pair so each contact pings exactly once, not twice
+        if (best >= PING_THRESHOLD && f.prevContact[i] < PING_THRESHOLD && bestNb > li){
+          var voidAvg = (f.meta[i].voidFrac + layerFields[bestNb].meta[bestJ].voidFrac) / 2;
+          var fx = (x + grids[bestNb].wx[bestJ]) / 2;
+          var fy = (y + grids[bestNb].wy[bestJ]) / 2;
+          var fz = (z + grids[bestNb].wz[bestJ]) / 2;
+          pingCandidates.push({ pairIdx: li, voidAvg: voidAvg, strength: best, fx:fx, fy:fy, fz:fz });
+        }
+      }
+      f.prevContact = contact;
+      applyMeshColors(li, f.heatMemory);
+    }
+    if (pingCandidates.length){
+      pingCandidates.sort(function(a,b){ return b.strength - a.strength; });
+      pingCandidates.slice(0, PING_MAX_PER_TICK).forEach(function(p){
+        playPing(p.pairIdx, p.voidAvg, p.strength);
+        triggerFlash(p.fx, p.fy, p.fz, flashMat.uniforms.uTime.value);
+        recordPing(p.pairIdx, p.voidAvg, p.strength);
+      });
+    }
+  }
+
+  var clockStart = performance.now();
+  var lastFrameTime = clockStart;
+  var meshTick = 0;
+  function animate(){
+    requestAnimationFrame(animate);
+    var now = performance.now();
+    var dt = Math.min(0.05, (now - lastFrameTime)/1000);
+    lastFrameTime = now;
+    var elapsed = now - introStart;
+    if (elapsed < INTRO_MS){
+      var x = Math.min(1, elapsed/INTRO_MS);
+      var eased = x*x*(3-2*x);
+      var dist = startDist + (finalDist-startDist)*eased;
+      camera.position.copy(camDir).multiplyScalar(dist);
+    }
+    var haloT = (now - clockStart)/1000;
+    for (var hi=0; hi<NUM_LAYERS; hi++){ haloMats[hi].uniforms.uTime.value = haloT; }
+    flashMat.uniforms.uTime.value = haloT;
+    for (var li=0; li<NUM_LAYERS; li++){
+      if (dragLayer === li || sheetsFrozen) continue;
+      layerGroups[li].rotateZ(spinSpeed[li]*dt);
+      layerGroups[li].rotateX(TUMBLE_AXES[li].wx*tumbleAmount*dt);
+      layerGroups[li].rotateY(TUMBLE_AXES[li].wy*tumbleAmount*dt);
+    }
+    var trailLag = Math.min(1, 0.7*dt); // slower chase = longer streak (was 6*dt, 2*dt, 1.4*dt)
+    for (var ti=0; ti<NUM_LAYERS; ti++){
+      trailGroups[ti].quaternion.slerp(layerGroups[ti].quaternion, trailLag);
+    }
+    scene.updateMatrixWorld(true);
+    for (var tr=0; tr<NUM_LAYERS; tr++){ updateTraceGeometry(tr); }
+    controls.update();
+    renderer.render(scene, camera);
+    meshTick += dt;
+    if (meshTick > 0.08){ meshTick = 0; updateMeshContacts(); }
+    if (advanceBuckets(now)) drawSparklines();
+    if (unitThree){
+      unitThree.group.rotation.y += 0.006;
+      unitThree.renderer.render(unitThree.scene, unitThree.camera);
+    }
+  }
+  animate();
+  window.addEventListener('resize', function(){ sizeUnitCanvas(); });
+})();
+</script>
+
+</body></html>

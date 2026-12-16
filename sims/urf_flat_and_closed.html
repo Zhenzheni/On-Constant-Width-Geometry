@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>URF full construction: flat and closed</title>
+<meta name="claude:search" content="A glossy 3D viewer of the full URF helix construction: three rails, a thin spine, a yellow core and red and purple shells, drawn for flat chains of 16, 31 and 62 vertices and for the exact 30-vertex ring closed on the 3-sphere (stereographic projection). Drag to orbit, scroll to zoom and toggle layers. Also called the tetrahelix or 600-cell ring picture.">
+<style>
+:root{--bg:#0b0e14;--fg:#e8e6df;--mut:#8a93a3;--amb:#e0a24a;--teal:#4ac2b0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:'Space Grotesk',system-ui,sans-serif;overflow:hidden}
+canvas{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#ui{position:fixed;left:12px;top:12px;width:262px;max-height:calc(100% - 60px);overflow:auto;display:flex;flex-direction:column;gap:7px;font:12px 'JetBrains Mono',monospace;background:#0b0e14dd;padding:10px 12px;border:1px solid #2a3140;border-radius:8px}
+#ui h1{font:600 14px 'Space Grotesk',sans-serif;margin:0;color:var(--amb)}
+#ui .row{display:flex;gap:5px;flex-wrap:wrap}
+#ui button{font:inherit;background:#161b26;color:var(--fg);border:1px solid #2a3140;border-radius:6px;padding:5px 8px;cursor:pointer}
+#ui button.on{border-color:var(--teal);color:var(--teal)}
+#ui label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.sw{width:10px;height:10px;border-radius:50%;display:inline-block}
+#ro{color:var(--mut);line-height:1.5}#ro b{color:var(--fg)}
+#ld{color:var(--amb)}
+#cap{position:fixed;left:12px;right:12px;bottom:10px;font:11px 'JetBrains Mono',monospace;color:var(--mut);text-align:center}
+</style>
+<div id="ui">
+<h1>URF full construction</h1>
+<div class="row"><button data-k="f16" class="on">flat 16</button><button data-k="f31">flat 31</button><button disabled title="Data file too large to copy here yet" style="opacity:.35">flat 62</button><button disabled title="Data file too large to copy here yet" style="opacity:.35">closed S&sup3; (30)</button></div>
+<label><input type="checkbox" id="t_core" checked><span class="sw" style="background:#f5d76e"></span>core (&ge;6)</label>
+<label><input type="checkbox" id="t_mid" checked><span class="sw" style="background:#e0654f"></span>mid shell (&ge;4)</label>
+<label><input type="checkbox" id="t_skin" checked><span class="sw" style="background:#7b5ea7"></span>skin shell (&ge;2)</label>
+<label><input type="checkbox" id="t_rails" checked><span class="sw" style="background:#5fb892"></span>rails, spine, vertices</label>
+<label><input type="checkbox" id="t_spin" checked>auto-rotate</label>
+<div id="ld"></div><div id="ro"></div>
+</div>
+<div id="cap">Illustration of derived geometry (Lineage A), not a physical claim. Shell rule = count of unit balls on the vertices (single-chain levels measured from the sim: 6/4/2), applied here to longer chains and to the ring without a sim to check against. S&sup3; view is a stereographic projection: sizes are distorted, the ring is exact.</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const W=()=>innerWidth,Ht=()=>innerHeight;
+const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(W(),Ht());
+r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.1;document.body.appendChild(r.domElement);
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x0b0e14);
+const cam=new THREE.PerspectiveCamera(40,W()/Ht(),0.1,400);
+const pm=new THREE.PMREMGenerator(r);const es=new THREE.Scene();es.background=new THREE.Color(0x10141c);
+[[0xffffff,6,[4,5,3],3,3],[0xffd9a0,4,[-5,2,2],2,4],[0x9fe0ff,3,[0,-4,-5],5,2]].forEach(([c,i,p,w,h])=>{
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i),side:2}));m.position.set(...p);m.lookAt(0,0,0);es.add(m)});
+sc.environment=pm.fromScene(es,0.04).texture;
+sc.add(new THREE.AmbientLight(0xffffff,0.25));const dl=new THREE.DirectionalLight(0xffffff,0.9);dl.position.set(4,6,5);sc.add(dl);
+const pivot=new THREE.Group();sc.add(pivot);
+const RC=[0xe0654f,0x5fb892,0x5a8ad0];
+let cur=null,layers={},rails=null,dist=10,ry=0,rx=0.15,cache={};
+const ld=document.getElementById('ld'),ro=document.getElementById('ro');
+function V3(a){return a.map(p=>new THREE.Vector3(p[0],p[1],p[2]))}
+function build(D){
+ const g=new THREE.Group();const inner=new THREE.Group();g.add(inner);
+ const box=new THREE.Box3().setFromPoints(V3(D.verts));const c=box.getCenter(new THREE.Vector3());
+ const sz=box.getSize(new THREE.Vector3());const diag=sz.length();
+ const L={};
+ D.shells.forEach((s,i)=>{const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(s.v,3));
+  geo.setIndex(s.f);geo.computeVertexNormals();
+  const core=s.name==='core';
+  const m=new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({color:s.color,roughness:core?0.18:0.1,clearcoat:1,clearcoatRoughness:0.06,transparent:true,opacity:s.opacity,side:THREE.DoubleSide,envMapIntensity:1.3,depthWrite:core}));
+  m.renderOrder=i;inner.add(m);L[s.name]=m;});
+ const rg=new THREE.Group();const tr=D.closed?0.03:0.028;
+ const tube=(pts,col,rad)=>{const cv=new THREE.CatmullRomCurve3(V3(pts),D.closed&&false);return new THREE.Mesh(new THREE.TubeGeometry(cv,pts.length,rad,8),new THREE.MeshPhysicalMaterial({color:col,roughness:0.2,clearcoat:1}))};
+ D.rails.forEach((p,i)=>rg.add(tube(p,RC[i],tr)));rg.add(tube(D.spine,0xc060a0,tr*0.65));
+ D.verts.forEach((v,i)=>{const b=new THREE.Mesh(new THREE.SphereGeometry(tr*1.9,14,10),new THREE.MeshPhysicalMaterial({color:0x6a78c0,roughness:0.15,clearcoat:1}));b.position.set(...v);rg.add(b);
+  if(!D.closed&&(i===0||i===D.verts.length-1)){const t=new THREE.Mesh(new THREE.TorusGeometry(tr*5,tr*0.5,8,28),new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:0.2}));t.position.set(...v);t.rotation.x=Math.PI/2;rg.add(t)}});
+ inner.add(rg);inner.position.copy(c).multiplyScalar(-1);
+ // fit using all shell bounds
+ let bb=new THREE.Box3();Object.values(L).forEach(m=>{m.geometry.computeBoundingBox();bb.union(m.geometry.boundingBox)});
+ const rad=bb.getSize(new THREE.Vector3()).length()/2;
+ const cc=bb.getCenter(new THREE.Vector3());inner.position.copy(cc).multiplyScalar(-1);
+ return {g,L,rg,fit:rad/Math.sin(THREE.MathUtils.degToRad(20))*1.05};}
+const TH=131.81;
+function readout(k,D){
+ if(D.closed){ro.innerHTML=`<b>30 vertices on S&sup3;</b>, 10 per rail. Steps +1, +2, +3 all equal the 600-cell edge, so vertex 29 bonds to vertex 0 like any other pair: <b>exact closure</b>.<br>Rails = the ring and its two 120&deg; turns about the short circle; spine = the ring pulled in to 0.2722 of its short radius.`;return}
+ const st=D.N-1,ang=st*TH,off=((ang%360)+360)%360,mis=Math.min(off,360-off);
+ ro.innerHTML=`<b>${D.N}</b> vertices, ends ringed white.<br>phase miss at the ends: <b>${mis.toFixed(2)}&deg;</b>; height gap <b>${(st*0.3162).toFixed(2)}</b>.<br>Never docks in flat space. Shells thin out at the ends, where fewer balls overlap.`}
+async function show(k){
+ ld.textContent='loading '+k+' ...';
+ if(!cache[k]){const D=await (await fetch(k+'.json')).json();cache[k]={D,B:build(D)};}
+ const {D,B}=cache[k];ld.textContent='';
+ if(cur)pivot.remove(cur);cur=B.g;layers=B.L;rails=B.rg;pivot.add(cur);dist=B.fit;
+ ['core','mid','skin'].forEach(n=>layers[n].visible=document.getElementById('t_'+n).checked);rails.visible=document.getElementById('t_rails').checked;
+ readout(k,D);
+ document.querySelectorAll('[data-k]').forEach(b=>b.className=b.dataset.k===k?'on':'');}
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>show(b.dataset.k));
+['core','mid','skin'].forEach(n=>document.getElementById('t_'+n).onchange=e=>{if(layers[n])layers[n].visible=e.target.checked});
+document.getElementById('t_rails').onchange=e=>{if(rails)rails.visible=e.target.checked};
+let drag=false,px=0,py=0;const el=r.domElement;
+el.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;el.setPointerCapture(e.pointerId)});
+el.addEventListener('pointerup',()=>drag=false);
+el.addEventListener('pointermove',e=>{if(!drag)return;ry+=(e.clientX-px)*0.008;rx=Math.max(-1.5,Math.min(1.5,rx+(e.clientY-py)*0.008));px=e.clientX;py=e.clientY});
+el.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(2,Math.min(200,dist*(1+e.deltaY*0.001)))},{passive:false});
+addEventListener('resize',()=>{r.setSize(W(),Ht());cam.aspect=W()/Ht();cam.updateProjectionMatrix()});
+const spin=document.getElementById('t_spin');
+show('f16');
+r.setAnimationLoop(()=>{if(spin.checked&&!drag)ry+=0.004;pivot.rotation.set(rx,ry,0);cam.position.set(0,0,dist);cam.lookAt(0,0,0);r.render(sc,cam)});
+</script>
+</body>
+</html>
