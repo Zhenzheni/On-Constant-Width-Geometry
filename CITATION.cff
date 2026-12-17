@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+title: "On Constant Width Geometry: simulations, notes and preregistrations"
+message: "If you use this work, please cite it as below."
+type: software
+authors:
+  - family-names: Peterson
+    given-names: Chris
+repository-code: "https://github.com/Zhenzheni/On-Constant-Width-Geometry"
+license: Apache-2.0

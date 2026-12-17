@@ -77,7 +77,7 @@ Sims, notes and preregistrations on shapes of constant width.
 
 ## Folders
 
-- `sims/` interactive pages and code
+- `sims/` interactive pages and code (`sims/urf/` is copied from the [URF repository](https://github.com/Zhenzheni/URF), Apache 2.0)
 - `notes/` session notes, papers and write-ups
 - `preregistrations/` predictions written down before each run
 - `figures/` images
