@@ -2,13 +2,13 @@
 
 Oct 19, 2026
 
-Chris Peterson · Version 3, October 2026
+Chris Peterson · Version 3, October 2026 · Section 6 revised 18 December 2026
 
 ## Abstract
 
 Keeping the three generating circles of the Reuleaux triangle gives a one-parameter fork at each vertex, with opening angle θ(d) = 2π/3 − 2·arcsin(d/2s). Lifting the circles to spheres gives a regular tetrahedron, a body that bulges 0.184s past its faces, and, by chaining, the Boerdijk–Coxeter (BC) helix with screw arccos(−2/3) ≈ 131.81°. All of this is exact geometry from one assumption, and the key numbers were recomputed for this version.
 
-This revision changes the claims about closure. The 600-cell contains 240 BC rings of 30 tetrahedra. Computed from its coordinates, the closed ring is not the trefoil that Version 2 stated: its spine is an unknot, each of its three strands is an unknot, and the strands form a T(3,3)-type link, as three Hopf fibres should. This is numerical and awaits a topologist's check. The relation 30 = 3×10 is restated as an arithmetic consequence of the continued fraction of the screw angle, and the claim that one conserved property, a deficit of exactly one, runs through the whole chain is relabelled as an analogy. A control run shows that the packing result of Version 2, a void falling to 0.0% at hexagonal spacing, holds for every spacing from 0.6s to 2.0s and so is not specific to close packing.
+This revision changes the claims about closure. The 600-cell contains 240 BC rings of 30 tetrahedra. Computed from its coordinates, the closed ring is not the trefoil that Version 2 stated: its spine is an unknot, each of its three strands is an unknot, and the strands form a T(3,3)-type link, as three Hopf fibres should. An exact calculation now shows that the three strands lie on distinct fibres of one Hopf fibration, from which the link type follows; the geometry appears to be already known, and no topologist has checked this write-up. The relation 30 = 3×10 is restated as an arithmetic consequence of the continued fraction of the screw angle, and the claim that one conserved property, a deficit of exactly one, runs through the whole chain is relabelled as an analogy. A control run shows that the packing result of Version 2, a void falling to 0.0% at hexagonal spacing, holds for every spacing from 0.6s to 2.0s and so is not specific to close packing.
 
 Each result carries a label: derived, computed, conditional, cited, analogical, speculative, null or open. Physical readings are kept out of the claims.
 
@@ -221,7 +221,7 @@ The n = 30 residual of the flat helix is 5.6906°, three times the n = 10 residu
 
 ## 6. Knot and link structure of the closed ring
 
-V2 said the closed ring is the (2,3) trefoil. Computed from the 600-cell's own coordinates, it is not. The spine is an unknot, each strand is an unknot, and the three strands form a link of the T(3,3) type: every pair is linked once. All of this is numerical and has not been checked by a topologist.
+V2 said the closed ring is the (2,3) trefoil. Computed from the 600-cell's own coordinates, it is not. The spine is an unknot, each strand is an unknot, and the three strands form a link of the T(3,3) type: every pair is linked once. The rail result now rests on an exact calculation (6.2); the numerical results in 6.1 agree with it. None of this has been checked by a topologist.
 
 ### 6.1 Results \[computed\]
 
@@ -238,9 +238,17 @@ The sign of each linking number depends on the orientation chosen for each curve
 
 *Figure 7. The three rails of one BC ring in the 600-cell (stereographic projection to 3D), with the spine in grey. Each rail is an unknotted decagon; each pair is linked once. This replaces V2's trefoil figure.*
 
-### 6.2 Why the rails link as they do
+### 6.2 Why the rails link as they do \[derived\] \[cited\]
 
-The step-by-3 map Q³ of the ring is a pure left (or pure right) quaternion multiplication, that is, an isoclinic rotation of the 3-sphere. The rails are its orbits, which makes each rail a fibre of a Hopf fibration. Any two fibres of one Hopf fibration are linked once, and n fibres form the torus link T(n,n), so T(3,3) is what theory predicts for three rails. The SnapPy result agrees with that prediction. The theory and the computation are two routes to the same answer, though both rest on the same traced coordinates.
+Write the 120 vertices of the 600-cell as unit quaternions. An exact calculation in Q(√5), over every ring in both directions of travel, shows three things (script: sims/hopf\_check.py):
+
+1. The step-by-3 map is multiplication on one side, left or right according to the chirality of the ring, by a unit quaternion with real part cos 36°.
+2. The ten vertices of each rail lie in one plane through the centre, so on one great circle.
+3. The three great circles of a ring are distinct.
+
+Orbits of one-sided multiplication by such a one-parameter subgroup are fibres of a Hopf fibration (Hopf 1931). Define each rail as the closed path of minor great-circle arcs through its ten vertices. The three rails are then three distinct fibres of one fibration. Each is therefore an unknot, and three fibres form the torus link T(3,3). This argument does not use SnapPy.
+
+The geometry appears to be already known: the rings of the 600-cell are described elsewhere as a discrete Hopf fibration (Wikipedia, "Boerdijk–Coxeter helix"). V3 claims a check of it, not a new result.
 
 The argument in V2 does not hold. It said that a period of 30 and three-fold symmetry force winding numbers 2 and 3, and that gcd(2,3) = 1 then gives the trefoil. Nothing in that argument fixes the windings, and the computed windings are 1 and 11 for the spine.
 
@@ -258,7 +266,7 @@ The result for disjoint pairs is what the Hopf-fibre picture predicts. It says n
 
 ### 6.4 What would settle it
 
-The identification as T(3,3) compared only crossing count and linking matrix. A multivariable Alexander polynomial, or a link Floer homology check, would distinguish T(3,3) from other 3-component links with the same linking matrix. A topologist could also confirm directly that three fibres of the Hopf fibration form the closure of (σ₁σ₂)³. The script that reproduces every number here is in the appendix.
+The SnapPy comparison in 6.1 used only crossing count and linking matrix and does not identify the link by itself; the identification rests on 6.2. What remains is a topologist's reading of that argument and a proper literature reference for it. The spine result rests on the 12° and 132° step angles and was not part of the exact check.
 
 ## 7. Packing and the void
 
@@ -349,7 +357,7 @@ So handedness is a symmetry of the construction, and V3 treats it that way: eith
 
 ## 9. What is classical, what is new, what is speculative
 
-Most of the geometry is classical or elementary. The new material is the framing, the computed knot and link results, and the controls in this revision. The physical readings are not part of what the paper claims.
+Most of the geometry is classical or elementary. The new material is the framing and the controls in this revision. The physical readings are not part of what the paper claims.
 
 ### 9.1 Provenance
 
@@ -363,7 +371,8 @@ Most of the geometry is classical or elementary. The new material is the framing
 | Fork law θ(d) from the retained circles | Elementary; the one-parameter framing is this project's |  |
 | √6 body geometry, inner-path ratio √6/9 | Elementary; checked numerically |  |
 | Register ladder 1, 10, 61 | Generic continued-fraction fact | Not specific to θ\_BC |
-| Knot and link result for the ring | New, computed here | What a topologist would expect from Hopf fibres |
+| Rail link T(3,3) | Known geometry (discrete Hopf fibration); checked exactly here | Section 6.2 |
+| Spine winding (1,11) | Computed here | Literature not searched |
 | Frustration pressure | This project's, conditional | Assumed scale k |
 | Void and join | This project's, open | Control in Section 7 weakens the headline |
 
@@ -418,7 +427,7 @@ Two code items follow from row 14. The "Right" button and the per-level sign in 
 
 ### 10.3 Open problems
 
-1. An independent check of the T(3,3) identification (multivariable Alexander polynomial or link Floer homology), and a literature check that the rails are known Hopf fibres.
+1. A topologist's reading of the argument in 6.2, and a peer-reviewed reference for the rails as Hopf fibres.
 2. Linking of ring pairs that share vertices, which is undefined as posed and needs a definition such as pushing curves off.
 3. A stated definition of "void", a comparison against a generic helix of overlapping balls, and the three-fold angular structure of the openings.
 4. Why two classes of intersection points, with identical arc-count, behave differently (V2 Question B.1). V2 never defines the fork at an external point, so the question may not be well posed.
@@ -429,7 +438,7 @@ Two code items follow from row 14. The "Right" button and the per-level sign in 
 
 ## Appendix: reproduction and references
 
-Every number in Sections 2 to 8 can be reproduced with the two scripts below (Python with numpy and scipy). The 600-cell ring, linking and SnapPy computations of Section 6 use a longer script, bc\_ring\_check.py, which is printed in full in the earlier note "Knot and link structure of the Boerdijk–Coxeter ring in the 600-cell". The 240-ring and cross-ring checks extend it.
+Every number in Sections 2 to 8 can be reproduced with the two scripts below (Python with numpy and scipy). The 600-cell ring, linking and SnapPy computations of Section 6 use a longer script, bc\_ring\_check.py, which is printed in full in the earlier note "Knot and link structure of the Boerdijk–Coxeter ring in the 600-cell". The 240-ring and cross-ring checks extend it. The exact check in 6.2 is sims/hopf\_check.py (Python, no extra packages).
 
 ### A.1 Fork, helix, register, body, writhe, soft point
 
