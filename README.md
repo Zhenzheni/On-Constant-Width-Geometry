@@ -2,6 +2,8 @@
 
 Sims, notes and preregistrations on shapes of constant width.
 
+**New here? Read [Start here](START_HERE.md).** Reuse terms: [LICENSING](LICENSING.md).
+
 ## [▶ Open the front page](https://zhenzheni.github.io/On-Constant-Width-Geometry/)
 
 ### Geometry
