@@ -262,7 +262,7 @@ The rings share vertices (each vertex lies in 5 rings), and linking is defined o
 - 1,326 rail pairs have no shared vertex, and every one has |Lk| = 1.
 - 156 spine pairs and 384 rail pairs share vertices and were skipped.
 
-The result for disjoint pairs is what the Hopf-fibre picture predicts. It says nothing about the skipped pairs, which are a large share of the total.
+The result for disjoint pairs is what the Hopf-fibre picture predicts. For rails the skipped pairs are explained: each rail is one of the 72 great decagons of the 600-cell (checked exactly, sims/decagon\_rails\_check.py). Two distinct great circles of the 3-sphere are disjoint exactly when their planes meet only at the origin, and disjoint great circles always link once (standard). Of the 2,556 pairs of distinct decagons, 1,656 are disjoint and so link once, and 900 intersect, so linking is undefined for them, not merely skipped. This does not cover the spines, which are not great circles.
 
 ### 6.4 What would settle it
 
@@ -410,7 +410,7 @@ Fifteen statements in V2 or the project notes change in this revision. Two of th
 | 12 | Chaining "uniquely yields" the BC helix | Unique under a one-screw-per-vertex ansatz | 4.1 |
 | 13 | A seven-bundle is a BC helix at scale 2s | A construction rule, not a derived result | 7.1 |
 | 14 | Helix is "right-handed" (June 29 notes, vertex-geometry note) | A code convention; handedness is a symmetry | 8.2 |
-| 15 | Reuleaux n-gon fork angle is 360/n (June 29 notes) | To check: the corner angle of a regular Reuleaux n-gon is 180° − 180°/n, which equals 360°/n only at n = 3 | open |
+| 15 | Reuleaux n-gon fork angle is 360/n (June 29 notes) | The corner angle is 180° − 180°/n, and the fork law generalises to θₙ(d) = (π − π/n) − 2·arcsin(d/2s), with the arms meeting at d = 2s·cos(π/2n); constructed explicitly for n = 3, 5, 7, 9, agreeing to 10⁻¹⁵ rad (sims/reuleaux\_ngon\_fork.py). 360/n is the central angle of the polygon, which is a different quantity. | 10.3 |
 
 Two code items follow from row 14. The "Right" button and the per-level sign in fork\_build\_simulation.html are mislabelled, and the knot explorer and notes that state the trefoil or T(3,11) need the same correction.
 
@@ -428,12 +428,12 @@ Two code items follow from row 14. The "Right" button and the per-level sign in 
 ### 10.3 Open problems
 
 1. A topologist's reading of the argument in 6.2, and a peer-reviewed reference for the rails as Hopf fibres.
-2. Linking of ring pairs that share vertices, which is undefined as posed and needs a definition such as pushing curves off.
+2. Linking of spine pairs that share vertices (settled for rails, see 6.3), which is undefined as posed and needs a definition such as pushing curves off.
 3. A stated definition of "void", a comparison against a generic helix of overlapping balls, and the three-fold angular structure of the openings.
 4. Why two classes of intersection points, with identical arc-count, behave differently (V2 Question B.1). V2 never defines the fork at an external point, so the question may not be well posed.
 5. A closed form for the effective twist 199.23°, and a derivation, if one exists, of the halving rule.
 6. Frontier behaviour of the self-similar scaling, where units are partial and unjoined.
-7. The Reuleaux n-gon family: the fork-angle formula and whether a void and join analogue exists for n = 5 and 7.
+7. The Reuleaux n-gon family: whether a void and join analogue exists for n = 5 and 7 (the fork-angle formula is settled, see correction 15).
 8. For any physical reading, a mechanism and a prediction that could fail, including the RAR comparison with a baseline of equal freedom.
 
 ## Appendix: reproduction and references
