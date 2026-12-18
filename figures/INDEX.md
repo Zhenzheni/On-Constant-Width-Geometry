@@ -1,6 +1,6 @@
 # Figures for the single-parent geometry (December 2026)
 
-All six are drawn by `figures/make_figures.py` (PNG and SVG). Unit balls of radius s sit on the vertices of a regular tetrahedron of edge s. The cross-section plane goes through two vertices A and B, the centroid, and the midpoint of the opposite edge.
+The first six are drawn by `figures/make_figures.py` and the construction figures at the end by `figures/make_construction_figures.py` (PNG and SVG). Unit balls of radius s sit on the vertices of a regular tetrahedron of edge s. The cross-section plane goes through two vertices A and B, the centroid, and the midpoint of the opposite edge.
 
 | File | What it shows |
 |---|---|
@@ -10,5 +10,7 @@ All six are drawn by `figures/make_figures.py` (PNG and SVG). Unit balls of radi
 | `fig_fifth_sphere_ngon` | Radius of the fifth sphere for the n-gon unit, n = 3 to 27, rising toward 1 − 1/√3. |
 | `fig_soap_angles` | Two balls with centres one radius apart meet at 120°, as in an equal double bubble; the angle falls to 90° at spacing √2 s and 60° at √3 s. |
 | `fig_layer_numbers` | Sampled volume by overlap depth and the split of the four balls' surface into membrane and skin. |
+
+| `fig_construction_overview` | The full parent construction in three steps: the Reuleaux triangle ABC built from three arcs, the three circles of radius s with the membrane, skin and heart marked in 2D, and the lift to 3D with apex D, its mirror Z and the heart (overlap of the four balls). The three panels are also saved separately as `fig_construction_rt`, `fig_construction_circles` and `fig_construction_lift3d`. |
 
 Exact forms were derived by hand and checked against sampling (`sims/spheres_in_parent.py`, `sims/fifth_sphere.py`, `sims/soap_angles.py`, `sims/skin_membrane_area.py`). Volumes and areas are Monte Carlo estimates good to about 1%. The drawings are exploratory and nothing here is preregistered.
