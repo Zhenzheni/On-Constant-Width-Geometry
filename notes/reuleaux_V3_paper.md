@@ -266,7 +266,7 @@ The result for disjoint pairs is what the Hopf-fibre picture predicts. It says n
 
 ### 6.4 What would settle it
 
-The SnapPy comparison in 6.1 used only crossing count and linking matrix and does not identify the link by itself; the identification rests on 6.2. What remains is a topologist's reading of that argument and a proper literature reference for it. The spine result rests on the 12° and 132° step angles and was not part of the exact check.
+The SnapPy comparison in 6.1 used only crossing count and linking matrix and does not identify the link by itself; the identification rests on 6.2. What remains is a topologist's reading of that argument and a proper literature reference for it. The spine's step angles of 12° and 132° are also confirmed exactly (sims/spine\_check.py, all 480 directed rings); that the 30-gon through them is a (1,11) curve on a torus, hence an unknot, then follows from the standard fact that a torus curve winding once in either direction is unknotted.
 
 ## 7. Packing and the void
 
@@ -372,7 +372,7 @@ Most of the geometry is classical or elementary. The new material is the framing
 | √6 body geometry, inner-path ratio √6/9 | Elementary; checked numerically |  |
 | Register ladder 1, 10, 61 | Generic continued-fraction fact | Not specific to θ\_BC |
 | Rail link T(3,3) | Known geometry (discrete Hopf fibration); checked exactly here | Section 6.2 |
-| Spine winding (1,11) | Computed here | Literature not searched |
+| Spine winding (1,11) | Step angles checked exactly here; torus-knot fact is standard | Section 6.4 |
 | Frustration pressure | This project's, conditional | Assumed scale k |
 | Void and join | This project's, open | Control in Section 7 weakens the headline |
 
