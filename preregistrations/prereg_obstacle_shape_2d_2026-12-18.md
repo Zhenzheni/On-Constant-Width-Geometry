@@ -52,3 +52,30 @@ The table above labelled flow angles in the solver's own frame (shape drawn with
 - P3: v_c(along axis) / v_c(30 degrees off) = 1.14 (pass within 0.04).
 - P4: v_c is lowest at 30 degrees off the vertex axis, by one step or more.
 Nothing else changes. The detector, fixed before the runs: a plaquette counts as a vortex if the phase winds by exactly one turn around it, all four corners have potential below 0.05, and the mean corner density is below 0.75. Onset is the first time two or more such plaquettes are present at two consecutive checks one time unit apart. Domain 96 x 60 (periodic), obstacle potential ramped up over 5 time units, speed ramped linearly over 20 time units, hold to t = 100, grid spacing 0.5 (0.375 for the convergence check), obstacle edge smoothed over 0.5.
+
+---
+# RESULTS (appended 18 Dec 2026; predictions and erratum unchanged)
+Code: sims/obstacle_gp2d.py (solver and detector), sims/obstacle_gp2d_run.py (search). Run on the settings above.
+
+## Critical speed v_c [computed] (units of the sound speed; bisection step 0.01)
+| Body | dx 0.5 | dx 0.375 |
+|---|---|---|
+| Disc, equal area | 0.40 | 0.40 |
+| Reuleaux, flow along a vertex axis | 0.39 | 0.39 |
+| Reuleaux, flow 30 degrees off a vertex axis | 0.41 | 0.41 |
+
+## Judged
+- C0 PASS: no obstacle at 0.9 and the disc at 0.2 shed nothing.
+- P1 FAIL: ratio 0.39 / 0.40 = 0.975, predicted 0.67.
+- P2 FAIL: ratio 0.41 / 0.40 = 1.025, predicted 0.59.
+- P3 FAIL: ratio 0.39 / 0.41 = 0.95, predicted 1.14. The sign is also the opposite way.
+- P4 FAIL: v_c is highest, not lowest, at 30 degrees off the axis (0.41 against 0.39).
+- Q5 PASS: no value moved on the finer grid.
+Score: 1 of 5 judged, plus the control.
+
+## Reading
+- [computed] Here the shape moves the critical speed by 2.5% or less. The local potential-flow criterion predicted 33 to 41% lower. It fails by a wide margin.
+- [computed] The disc value 0.40 is close to the value I recall from the literature for a circular obstacle (about 0.37, from memory, not checked), which is a sanity check on the solver but not a proof.
+- Limits: one size (w = 8), one rounding (0.6), one potential height (V0 = 10), one edge smoothing (0.5), a finite window (t = 100), a periodic domain of 96 x 60, and a bisection that assumes the threshold is monotonic in speed. A difference below 0.01 cannot be seen.
+- [open, a guess and not a result] The corner rounding (0.6) and the edge smoothing (0.5) are both smaller than or about equal to the healing length (1), so the corner may be too blunt for the local-speed picture to apply. Testing that needs a new preregistration with the comparison count updated, for example larger bodies at the same rounding, or a sharper corner.
+- This agrees in direction with the 3D result of 6 Dec (shape moves the threshold by about 4% at most).

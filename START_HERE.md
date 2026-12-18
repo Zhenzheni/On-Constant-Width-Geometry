@@ -27,6 +27,7 @@ The physical tests have produced nulls and misses, and they are kept:
 - A proton mass radius comparison misses by about 43% for the currently declared length.
 - The proton pressure chain: **nothing in it reached a target.**
 - Several ratio and number matches were no better than chance.
+- A 2D superfluid test (18 December 2026): the Reuleaux triangle was predicted to shed vortices at 33 to 41% lower speed than a disc, and it did not (within 3%).
 - A few weak or order-of-magnitude passes exist. They are not evidence for the reading.
 
 Every prediction and its outcome is in [preregistrations](preregistrations/). The dates in the filenames are labels, and the upload date on GitHub does not show when each was written.
