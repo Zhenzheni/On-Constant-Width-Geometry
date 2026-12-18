@@ -2,6 +2,8 @@
 
 Sims, notes and preregistrations on shapes of constant width.
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25345077.svg)](https://doi.org/10.5281/zenodo.25345077)
+
 **New here? Read [Start here](START_HERE.md).** Reuse terms: [LICENSING](LICENSING.md).
 
 ## [▶ Open the front page](https://zhenzheni.github.io/On-Constant-Width-Geometry/)
