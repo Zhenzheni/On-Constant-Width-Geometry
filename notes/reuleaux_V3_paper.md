@@ -433,7 +433,7 @@ Two code items follow from row 14. The "Right" button and the per-level sign in 
 4. Why two classes of intersection points, with identical arc-count, behave differently (V2 Question B.1). V2 never defines the fork at an external point, so the question may not be well posed.
 5. A closed form for the effective twist 199.23°, and a derivation, if one exists, of the halving rule.
 6. Frontier behaviour of the self-similar scaling, where units are partial and unjoined.
-7. The Reuleaux n-gon family: whether a void and join analogue exists for n = 5 and 7 (the fork-angle formula is settled, see correction 15).
+7. The Reuleaux n-gon family: whether a void and join analogue exists for n = 5 and 7 (the fork-angle formula is settled, see correction 15). Update 18 December 2026: taking the 3D unit as the n-gon with an apex D at distance s from every vertex (apex carries a ball; the unit is not equidistant and is not a regular polytope), the circumradius is 0.5257s for n = 5 and 0.5129s for n = 7, the apex height 0.8507s and 0.8585s, and the core bulges past the hull faces by 0.1493s and 0.1415s (0.1835s for n = 3, reproduced) (sims/reuleaux\_ngon\_unit.py, sampled; not yet a derivation). What plays the role of the helix is not yet decided.
 8. For any physical reading, a mechanism and a prediction that could fail, including the RAR comparison with a baseline of equal freedom.
 
 ## Appendix: reproduction and references
