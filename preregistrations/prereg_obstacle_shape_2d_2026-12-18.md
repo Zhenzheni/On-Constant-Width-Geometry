@@ -1,0 +1,45 @@
+# Pre-registration: critical speed of a rounded Reuleaux triangle against a disc, 2D (written before any GP run)
+18 Dec 2026. New document; nothing existing changed. Labels: derived, computed, assumed, open. No physical reading of the proton is used.
+
+## Question
+Does the corner geometry of a Reuleaux-triangle obstacle set its critical speed for vortex shedding, as a local-Landau argument says it should? Two numbers: the critical-speed ratio against a disc, and the orientation spread. The disc sets the scale; nothing is fitted.
+
+## Prior work [cited, not exhaustively searched]
+- Frisch and co-workers (arXiv 2602.18876, 2026) treat 2D Gross-Pitaevskii superflow past rectangular obstacles and find sharp corners control the critical velocity. So "corners lower the critical speed" is not new.
+- Kwon, Moon, Seo, Shin (arXiv 1502.03542) measured critical velocity for a Gaussian obstacle; it depends strongly on obstacle height, with a minimum near the chemical potential.
+- What this test adds is a quantitative prediction for one specific shape and orientation, from a calculation made before the run.
+
+## Prior evidence from our own runs, stated before predicting
+In 3D (prereg_vcrit_3d_2026-12-06) the Reuleaux tetrahedron and the equal-volume sphere had critical speeds within one step of each other (0.575 to 0.600), so shape moved the threshold by about 4% at most. A local-Landau scaling would predict a larger difference. This test is therefore likely to fail if the same holds in 2D, and a failure is informative.
+
+## Set-up [assumed]
+2D Gross-Pitaevskii, hbar = m = g = 1, background density 1, so the sound speed is 1. Frame moving with the body, absorbing layer downstream. Body: Reuleaux triangle of width w = 8 with corner rounding radius 0.6 (0.075 w), potential height V0 = 10. Comparison disc of equal area: radius 3.849. Speed ramped slowly, held to t = 100. Detector: phase winding with density below a stated threshold, fixed before the runs. Critical speed v_c = lowest speed that sheds by t = 100, found by bisection to a step of 0.01. Flow angles: 0 degrees and 30 degrees to a vertex axis (these are the two extremes by symmetry).
+
+## Calculation done before the runs [computed]
+Incompressible potential flow around the same rounded shape (source-panel solver, sims/potential_flow_panel.py, checked on a disc: 1.99998 against exact 2, and on ellipses: 1.49999 and 2.9999 against exact 1.5 and 3). Maximum surface speed over free-stream speed, M:
+
+| Body | Flow angle | M |
+|---|---|---|
+| Disc | any | 2.000 |
+| Rounded Reuleaux | 0 degrees (vertex into the flow) | 3.394 |
+| Rounded Reuleaux | 30 degrees | 2.972 |
+
+Both Reuleaux values are converged to better than 0.1% on doubling the panels. Orientation 60 degrees repeats 0 degrees; 90 degrees repeats 30 degrees. M for a coarser rounding (0.15 w) is 2.81 and 2.50.
+
+## Assumption that generates the predictions [assumed]
+Local Landau criterion: shedding begins when the fastest point of the potential flow reaches a fixed local speed, so v_c is proportional to 1 / M. This is the assumption under test.
+
+## Predictions
+- P1: v_c(Reuleaux, 30 degrees) / v_c(disc) = 2 / 2.972 = 0.67, pass if within 0.05 (0.62 to 0.72).
+- P2: v_c(Reuleaux, 0 degrees) / v_c(disc) = 2 / 3.394 = 0.59, pass if within 0.05 (0.54 to 0.64).
+- P3: v_c(30 degrees) / v_c(0 degrees) = 3.394 / 2.972 = 1.14, pass if within 0.04 (1.10 to 1.18).
+- P4: v_c is lowest at 0 degrees, one step or more below 30 degrees.
+- C0 control: no obstacle at a speed of 0.9 sheds nothing; the disc at 0.2 sheds nothing.
+- Q5 convergence: halving the grid spacing moves each ratio by no more than 0.02.
+
+5 judged plus control. A miss is recorded as a null and not retuned. If V0 or the rounding is changed afterwards, that is a new preregistration with the comparison count updated.
+
+## What a result would mean
+- All pass: local potential-flow speed predicts the shape effect, and the Reuleaux corner effect follows from known fluid mechanics, not from anything special to the shape.
+- Ratios near 1 (as in 3D): shape matters much less than the local criterion says, and the simple picture fails for this obstacle.
+- Either way the result is about superfluid flow past a shaped body and says nothing about protons.
