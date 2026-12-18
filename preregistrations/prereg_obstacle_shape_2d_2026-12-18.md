@@ -43,3 +43,12 @@ Local Landau criterion: shedding begins when the fastest point of the potential 
 - All pass: local potential-flow speed predicts the shape effect, and the Reuleaux corner effect follows from known fluid mechanics, not from anything special to the shape.
 - Ratios near 1 (as in 3D): shape matters much less than the local criterion says, and the simple picture fails for this obstacle.
 - Either way the result is about superfluid flow past a shaped body and says nothing about protons.
+
+---
+## Erratum (written before any GP run, 18 Dec 2026)
+The table above labelled flow angles in the solver's own frame (shape drawn with one vertex pointing up), not relative to a vertex axis. Checking the geometry: flow along a vertex axis (a vertex at one end, a flat arc at the other) has M = 2.972; flow at 30 degrees to a vertex axis (perpendicular to it) has M = 3.394. The numbers are unchanged; the names were swapped. The corrected predictions are:
+- P1: v_c(flow along a vertex axis) / v_c(disc) = 0.67 (pass within 0.05).
+- P2: v_c(flow 30 degrees off a vertex axis) / v_c(disc) = 0.59 (pass within 0.05).
+- P3: v_c(along axis) / v_c(30 degrees off) = 1.14 (pass within 0.04).
+- P4: v_c is lowest at 30 degrees off the vertex axis, by one step or more.
+Nothing else changes. The detector, fixed before the runs: a plaquette counts as a vortex if the phase winds by exactly one turn around it, all four corners have potential below 0.05, and the mean corner density is below 0.75. Onset is the first time two or more such plaquettes are present at two consecutive checks one time unit apart. Domain 96 x 60 (periodic), obstacle potential ramped up over 5 time units, speed ramped linearly over 20 time units, hold to t = 100, grid spacing 0.5 (0.375 for the convergence check), obstacle edge smoothed over 0.5.
