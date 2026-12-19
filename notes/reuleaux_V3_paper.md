@@ -2,7 +2,7 @@
 
 Oct 19, 2026
 
-Chris Peterson · Version 3, October 2026 · Section 6 revised 18 December 2026
+Chris Peterson · Version 3, October 2026 · Section 6 revised 18 December 2026 · Section 3.4 added 20 December 2026
 
 ## Abstract
 
@@ -127,6 +127,22 @@ A single body's interior is graded: overlap depth (how many of the four balls co
 &#91;image: Figure 4. Interior of a single body (V2 Figure H.3): overlap depth in cross-section (left), where the interior is empty (centre), and the densest core (right).\]
 
 *Figure 4. Interior of a single body (V2 Figure H.3): overlap depth in cross-section (left), where the interior is empty (centre), and the densest core (right).*
+
+### 3.4 Layers and spheres inside a single body \[derived\] \[computed\]
+
+*Added 20 December 2026. The layer definitions are the author's, declared on 19 December 2026. The figures are in the repository folder figures/ (index figures/INDEX.md); the scripts are sims/spheres\_in\_parent.py, fifth\_sphere.py, skin\_membrane\_area.py and soap\_angles.py.*
+
+**Definitions.** For one body (four unit balls on a regular tetrahedron of edge s): the *membrane* is the exposed part of the four ball surfaces, the outer edge of their union. The *skin* is the buried part of each ball's surface, the points on one ball's surface that lie inside at least one other ball; crossing one skin sheet changes the overlap depth by one. The *heart* is the overlap of all four balls (depth 4), and its boundary is made of skin sheets. The *skeleton* is the flat tetrahedron ABCD. Sampled areas (Monte Carlo, about 1%): membrane 25.87 s² (51.5%), skin 24.39 s² (48.5%), of which 2.98 s² bounds the heart. Sampled volumes: heart 0.42 s³, union 11.2 s³ \[computed\].
+
+**The fifth sphere \[derived\].** The largest ball inside the heart is centred on the centroid, with radius (1 − √6/4) s = 0.3876 s, and it touches all four balls from inside, in the four face directions. The face bulge of Section 3.2 is this radius minus the inscribed sphere of the flat tetrahedron (0.2041 s): 0.3876 − 0.2041 = 0.1835 s. For the n = 5, 7, 9 units of open problem 7 the radius is s(1 − 1/(2h)) with h the apex height: 0.4122, 0.4176, 0.4196 s, with limit 1 − 1/√3 = 0.4226 s \[computed\]. In general the largest ball inside the overlap of any m of the balls has radius 1 − R, where R is the smallest enclosing radius of their centres \[derived\].
+
+**Concentric spheres and reach \[derived\], checked by sampling to about 1e-3.** About the centroid: 0.2041 s (faces of the flat tetrahedron), 0.3536 s (edges, closed form only), 0.3876 s (fifth sphere), 0.5125 s = √3/2 − √2/4 (midpoints of the heart's six edge arcs), 0.6124 s (vertices), 1.0206 s = 5√6/12 (largest sphere inside the union, face directions). The heart reaches 0.3876, 0.5125 and 0.6124 s along face, edge and vertex directions, and the union reaches 1.0206, 1.2196 and 1.6124 s. Inside the flat tetrahedron and the heart, only the inscribed sphere touches four of the eight bounding surfaces; inside the heart alone the largest inscribed sphere is unique \[computed\].
+
+**Soap-bubble angles \[derived\].** Two unit balls with centres s apart cross at 60°; the empty wedge outside both, and the lens corner, are 120°; a flat wall on the bisector plane meets each cap at 120°, the equal double bubble; and the four borders meet at the centroid at 109.47°. At spacing √2 s the wedge is 90° and at √3 s it is 60°, so the 120° holds only at spacing s. This is standard froth geometry (Plateau); no literature search was done for prior use of the construction.
+
+**Along the helix \[computed\].** With a unit ball on every vertex of the BC chain, the high-overlap core has its tips at the helix vertices, so its exact reach from the axis is the helix radius 3√3/10 s = 0.5196 s (scripts sims/helix\_core\_by\_depth.py, helix\_core\_tip.py). The 0.512 s measured on the mesh of the volumetric page is read as this value seen through the mesh grid (sims/volumetric\_core\_check.py); the match with the single-body 0.5125 s above is treated as a coincidence. The author declared the heart edge to be 0.5196 s on 19 December 2026. The volumetric page's text said the core is where four or more bodies overlap, but the surface it draws sits at depth 5 to 6.
+
+**Spheres inside overlaps along the helix \[computed\], exploratory.** For six parents (nine balls) the enumeration of sims/sphere\_lab.html finds spheres of order 2 (radius 0.5 s, 21 of them), order 3 (0.4226 s, 19), order 4 (0.3876 s, 10), order 5 (0.1835 s, 5) and order 6 (0.134 s, 4), and none above order 6. Order 4 has more spheres than the six parents' own fifth spheres, so some come from non-consecutive balls. Nothing here was preregistered, and no physical reading rests on it.
 
 ## 4. The Boerdijk–Coxeter helix
 
@@ -434,7 +450,8 @@ Two code items follow from row 14. The "Right" button and the per-level sign in 
 5. A closed form for the effective twist 199.23°, and a derivation, if one exists, of the halving rule.
 6. Frontier behaviour of the self-similar scaling, where units are partial and unjoined.
 7. The Reuleaux n-gon family: whether a void and join analogue exists for n = 5 and 7 (the fork-angle formula is settled, see correction 15). Update 18 December 2026: taking the 3D unit as the n-gon with an apex D at distance s from every vertex (apex carries a ball; the unit is not equidistant and is not a regular polytope), the circumradius is 0.5257s for n = 5 and 0.5129s for n = 7, the apex height 0.8507s and 0.8585s, and the core bulges past the hull faces by 0.1493s and 0.1415s (0.1835s for n = 3, reproduced) (sims/reuleaux\_ngon\_unit.py, sampled; not yet a derivation). What plays the role of the helix is not yet decided.
-8. For any physical reading, a mechanism and a prediction that could fail, including the RAR comparison with a baseline of equal freedom.
+8. The fifth-sphere chain along the helix: whether neighbouring fifth spheres overlap, whether an empty tube lies on the axis, how the layers of Section 3.4 extend along the helix, and what decides whether neighbouring bodies' membranes fuse or bounce (to be preregistered before any run).
+9. For any physical reading, a mechanism and a prediction that could fail, including the RAR comparison with a baseline of equal freedom.
 
 ## Appendix: reproduction and references
 
