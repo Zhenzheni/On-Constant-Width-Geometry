@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Whole Structure</title>
+<style>
+  :root{
+    --bg:#0a0b14; --ink:#e8e6f0; --dim:#7d7a96; --line:#1c1e30;
+    --rt-a:#e0654f; --rt-b:#4fb892; --rt-c:#5a8ad0;
+    --gold:#d8aa64; --shell:#6a78c0; --caustic:#e8d090; --spine:#c060a0;
+    --accent:#7f5af0;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --mono:"SF Mono",ui-monospace,"Cascadia Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--serif);overflow:hidden}
+  #c{position:fixed;inset:0;display:block}
+  .frame{position:fixed;inset:0;pointer-events:none;z-index:5}
+  header{position:absolute;top:0;left:0;right:0;padding:26px 34px 0;display:flex;justify-content:space-between;align-items:flex-start}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--dim)}
+  h1{font-size:25px;font-weight:500;letter-spacing:.01em;margin-top:3px}
+  h1 em{font-style:italic;color:var(--gold)}
+  .stagecode{font-family:var(--mono);font-size:11px;color:var(--dim);text-align:right;letter-spacing:.14em}
+  .stagecode b{color:var(--ink);font-weight:500}
+  .readout{position:absolute;bottom:120px;left:34px;max-width:430px;font-size:14.5px;line-height:1.55;color:#bdbace}
+  .readout .nm{font-size:19px;color:var(--ink);display:block;margin-bottom:7px;letter-spacing:.01em}
+  .readout .nm em{font-style:italic;color:var(--gold)}
+  .readout .formula{font-family:var(--mono);font-size:11.5px;line-height:1.7;color:var(--accent);margin-top:11px;opacity:.92}
+  .chips{margin-top:13px;display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:2px;border:1px solid var(--line)}
+  .d-derived{color:#7fd0a8;border-color:#1f4536}
+  .d-null{color:#e0917a;border-color:#4a2820}
+  .d-conv{color:var(--dim)}
+  .d-open{color:var(--gold);border-color:#473714}
+  .d-new{color:#c79fe8;border-color:#3a2452;background:rgba(127,90,240,.08)}
+  .controls{position:absolute;bottom:0;left:0;right:0;padding:20px 34px 24px;pointer-events:auto;
+    background:linear-gradient(to top,rgba(10,11,20,.96),rgba(10,11,20,0))}
+  .track{display:flex;align-items:center;gap:16px}
+  button{font-family:var(--mono);font-size:12px;color:var(--ink);background:none;border:1px solid var(--line);
+    border-radius:3px;padding:7px 13px;cursor:pointer;letter-spacing:.06em;transition:.18s}
+  button:hover{border-color:var(--accent);color:#fff}
+  button.play{width:42px}
+  .scrub{flex:1;height:2px;background:var(--line);position:relative;cursor:pointer}
+  .scrub .fill{position:absolute;left:0;top:0;bottom:0;background:var(--accent)}
+  .scrub .head{position:absolute;top:50%;width:11px;height:11px;border-radius:50%;background:var(--ink);transform:translate(-50%,-50%)}
+  .dots{display:flex;gap:7px;margin-top:15px;justify-content:center}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--line);cursor:pointer;transition:.18s}
+  .dot.active{background:var(--accent);box-shadow:0 0 10px rgba(127,90,240,.6);transform:scale(1.3)}
+  .toggles{position:absolute;top:78px;right:34px;display:flex;flex-direction:column;gap:7px;align-items:flex-end;pointer-events:auto}
+  .tg{font-family:var(--mono);font-size:10px;letter-spacing:.08em}
+  .tg button{padding:5px 10px;font-size:10px}
+  .tg button.on{border-color:var(--accent);color:#fff;background:rgba(127,90,240,.12)}
+  .note{position:absolute;bottom:124px;right:34px;max-width:235px;text-align:right;font-size:11.5px;
+    line-height:1.5;color:var(--dim);font-style:italic}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="frame">
+  <header>
+    <div>
+      <div class="eyebrow">Three-Mode Substrate</div>
+      <h1>The Whole <em>Structure</em></h1>
+    </div>
+    <div class="stagecode"><b id="sc-n">01</b> / 08<br><span id="sc-t">Reuleaux</span></div>
+  </header>
+  <div class="readout" id="readout"></div>
+  <div class="note" id="note"></div>
+</div>
+<div class="toggles">
+  <div class="tg">hand <button id="t-L">L</button><button id="t-R" class="on">R</button><button id="t-B">both</button></div>
+  <div class="tg"><button id="t-ghost" class="on">ghosts</button><button id="t-spin" class="on">spin</button></div>
+  <div class="tg"><button id="t-view">reframe</button></div>
+</div>
+<div class="frame" style="z-index:6">
+  <div class="controls">
+    <div class="track">
+      <button id="back">‹</button>
+      <button class="play" id="play">❚❚</button>
+      <button id="fwd">›</button>
+      <div class="scrub" id="scrub"><div class="fill" id="fill"></div><div class="head" id="head"></div></div>
+      <button id="reset">reset</button>
+    </div>
+    <div class="dots" id="dots"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const s=1, sq3=Math.sqrt(3), TAU=Math.PI*2;
+const THETA_BC=Math.acos(-2/3), H_BC=s/Math.sqrt(10), R_BC=3*s*sq3/10;
+const TET_H=s*Math.sqrt(2/3);
+const SHELL_OUT=1.37*s, SHELL_IN=0.46*s;
+const D_C_S=1/sq3+1; // 1.5774 — the caustic outer reach
+const VS=Math.sqrt(6)/4; // shell cap geometry
+
+const cvs=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas:cvs,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,0.01,400);
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+
+scene.add(new THREE.AmbientLight(0xffffff,0.85));
+const dl=new THREE.DirectionalLight(0xffffff,0.5);dl.position.set(3,5,4);scene.add(dl);
+
+// ---- helpers ----
+function vv(x,y,z){return new THREE.Vector3(x,y,z);}
+function lineMat(c,o){return new THREE.LineBasicMaterial({color:c,transparent:true,opacity:o});}
+function ln(pts,c,o){const g=new THREE.BufferGeometry().setFromPoints(pts);return new THREE.Line(g,lineMat(c,o));}
+function loop(pts,c,o){const g=new THREE.BufferGeometry().setFromPoints(pts);return new THREE.LineLoop(g,lineMat(c,o));}
+function circ(cx,cy,cz,r,n,axis){const p=[];for(let i=0;i<=n;i++){const a=i/n*TAU;
+  if(axis==='z')p.push(vv(cx+r*Math.cos(a),cy+r*Math.sin(a),cz));
+  else p.push(vv(cx+r*Math.cos(a),cy,cz+r*Math.sin(a)));}return p;}
+function tube(pts,rad,c,o){ if(pts.length<2)return null;
+  const cv=new THREE.CatmullRomCurve3(pts);
+  const g=new THREE.TubeGeometry(cv,Math.max(8,pts.length),rad,7,false);
+  return new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:c,transparent:true,opacity:o,roughness:.5,metalness:.1}));}
+function sphere(c,r,col,o){const g=new THREE.SphereGeometry(r,24,18);
+  return new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:col,transparent:true,opacity:o,roughness:.6}));
+}
+
+// RT vertices centered
+const cx=s/2, cy=s*sq3/6;
+const A=vv(-cx,-cy,0), B=vv(s-cx,-cy,0), C=vv(s/2-cx,s*sq3/2-cy,0);
+const Dapex=vv(s/2-cx,s/(2*sq3)-cy,TET_H);
+
+// groups
+const G={};
+['rt','hex','fork','tet','helix','highway','caustic','fractal'].forEach(k=>{G[k]=new THREE.Group();scene.add(G[k]);});
+function clear(g){while(g.children.length){const o=g.children.pop();if(o.geometry)o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose();}}
+
+let HAND=1,BOTH=false,GHOSTS=true,SPIN=true,stageIdx=0,prog=1;
+
+// ---- stage builders ----
+function buildRT(p){clear(G.rt);
+  const op=Math.min(p*1.4,1), co=Math.min(p*1.2,1)*0.45;
+  [[A,0xe0654f],[B,0x4fb892],[C,0x5a8ad0]].forEach(q=>{G.rt.add(loop(circ(q[0].x,q[0].y,0,s,128,'z'),q[1],co*0.6));});
+  // reuleaux boundary arcs
+  G.rt.add(loop([A,B,C],0xe8e6f0,op*0.5));
+}
+function buildHex(p){clear(G.hex);
+  const op=Math.min(p*1.5,1);
+  // hexagram: outer triangle (A,B,C are midpoints)
+  const oA=vv(C.x*2-(B.x+C.x)/2*0,0,0);
+  // external intersection points (2s/√3 from centroid)
+  const ext=[];for(let i=0;i<3;i++){const a=Math.PI/2+i*TAU/3;ext.push(vv(2*s/sq3*Math.cos(a),2*s/sq3*Math.sin(a),0));}
+  G.hex.add(loop(ext,0xd8aa64,op*0.55));
+  const vtx=[A,B,C];
+  G.hex.add(loop(vtx,0xe8e6f0,op*0.4));
+}
+function buildFork(p){clear(G.fork);
+  const d=Math.max(0.001,p*s*sq3);
+  const th=2*Math.PI/3-2*Math.asin(Math.min(d/(2*s),1));
+  // fork at A: two in-plane arms + rising third
+  const arms=[];
+  for(let k=-1;k<=1;k+=2){const a=Math.atan2(C.y-A.y,C.x-A.x)+k*th/2;
+    arms.push([A,vv(A.x+d*Math.cos(a),A.y+d*Math.sin(a),0)]);}
+  arms.forEach(seg=>G.fork.add(ln(seg,0xe0654f,0.9)));
+  // third arm rising
+  const incl=Math.atan(Math.sqrt(2));
+  G.fork.add(ln([A,vv(A.x+d*0.5*Math.cos(incl)*0,A.y,d*Math.sin(incl)*0.6)],0x5a8ad0,0.7));
+}
+function buildTet(p){clear(G.tet);
+  const op=Math.min(p*1.5,1);
+  const V=[A,B,C,Dapex];
+  const E=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
+  E.forEach(e=>G.tet.add(ln([V[e[0]],V[e[1]]],0xe8e6f0,op*0.7)));
+  // four spheres (membrane) — translucent, low opacity, this is the "real body"
+  if(p>0.4){V.forEach((v,i)=>{const col=[0xe0654f,0x4fb892,0x5a8ad0,0xd8aa64][i];
+    G.tet.add(sphere(v,s*op,col,0.045));});}
+  // membrane shell outer (mean) as a faint sphere at centroid
+  const Gc=vv((A.x+B.x+C.x+Dapex.x)/4,(A.y+B.y+C.y+Dapex.y)/4,(A.z+B.z+C.z+Dapex.z)/4);
+  if(p>0.7)G.tet.add(sphere(Gc,SHELL_OUT*0.5,0x6a78c0,0.05));
+}
+function helixPt(n,hand){const a=hand*n*THETA_BC;return vv(R_BC*Math.cos(a),n*H_BC-1.5,R_BC*Math.sin(a));}
+function buildHelix(p){clear(G.helix);
+  const N=Math.floor(p*30)+1, hand=HAND;
+  const hands=BOTH?[1,-1]:[hand];
+  hands.forEach(hd=>{
+    const verts=[];for(let n=0;n<N;n++)verts.push(helixPt(n,hd));
+    // three strands (C3)
+    for(let st=0;st<3;st++){
+      const col=[0xe0654f,0x4fb892,0x5a8ad0][st];
+      const strand=[];
+      for(let n=st;n<N;n+=1){const a=hd*n*THETA_BC+st*TAU/3;
+        strand.push(vv(R_BC*Math.cos(a),n*H_BC-1.5,R_BC*Math.sin(a)));}
+      const t=tube(strand,0.022,col,0.85);if(t)G.helix.add(t);
+    }
+    // inner centroid path (the spine, √6/9 ratio)
+    const spine=[];const rc=R_BC*Math.sqrt(6)/9;
+    for(let n=0;n<N;n++){const a=hd*n*THETA_BC;spine.push(vv(rc*Math.cos(a),n*H_BC-1.5,rc*Math.sin(a)));}
+    const ts=tube(spine,0.012,0xc060a0,0.9);if(ts)G.helix.add(ts);
+  });
+}
+function buildHighway(p){clear(G.highway);
+  // two segments RL — torque cancels, road continues. on-ramp/off-ramp.
+  const SEG=10, hands=[1,-1];
+  let phase=0, yo=-2.4;
+  hands.forEach((hd,si)=>{
+    for(let st=0;st<3;st++){
+      const col=[0xe0654f,0x4fb892,0x5a8ad0][st];
+      const strand=[];
+      let ph=phase;
+      for(let n=0;n<=SEG*p+ (si===0?0:0);n++){
+        const a=ph+st*TAU/3;
+        strand.push(vv(R_BC*Math.cos(a),yo+(si*SEG+n)*H_BC,R_BC*Math.sin(a)));
+        ph+=hd*THETA_BC;
+      }
+      const t=tube(strand,0.02,col,si===0?0.85:0.6);if(t)G.highway.add(t);
+    }
+    phase+=hd*THETA_BC*SEG;
+  });
+  // junction marker
+  const jY=yo+SEG*H_BC;
+  G.highway.add(loop(circ(0,jY,0,R_BC*1.15,40,'z'),0xd8aa64,0.5));
+}
+function buildCaustic(p){clear(G.caustic);
+  // outward caustic: three-fold, reach to d_c+s=1.5774. shown as the structure's outside-in twin
+  const N=120;
+  for(let lobe=0;lobe<3;lobe++){
+    const base=Math.PI/2+lobe*TAU/3;
+    const pts=[];
+    for(let i=0;i<=N;i++){
+      const t=i/N*TAU*p;
+      // nephroid-like outward focus, three-fold
+      const rr=0.5+ (D_C_S-0.5)*0.5*(1+Math.cos(3*(t)));
+      const a=base+0.7*Math.sin(t);
+      pts.push(vv(rr*Math.cos(a),0.4*Math.sin(2*t),rr*Math.sin(a)));
+    }
+    G.caustic.add(ln(pts,0xe8d090,0.55));
+  }
+  // the body it wraps (faint)
+  G.caustic.add(loop([A,B,C],0xe8e6f0,0.25));
+  G.caustic.add(loop(circ(0,0,0,D_C_S,80,'z'),0xe8d090,0.18));
+}
+function envelope(c,R,H,col){return loop(circ(c.x,c.y,c.z,R,32,'z').map(p=>vv(p.x,c.y,p.z-c.z+0)),col,0.18);}
+function buildFractal(p){clear(G.fractal);
+  const levels=3;
+  function place(centre,level,R,H,hand){
+    const col=[0x5a8ad0,0x4fb892,0xe0654f,0xd8aa64][Math.min(level,3)];
+    // envelope cylinder
+    const env=[];for(let i=0;i<=24;i++){const a=i/24*TAU;env.push(vv(centre.x+R*Math.cos(a),centre.y,centre.z+R*Math.sin(a)));}
+    G.fractal.add(loop(env,col,0.12*(level+1)/levels));
+    if(level===0){
+      // leaf: a small helix bundle
+      for(let st=0;st<3;st++){const strand=[];
+        for(let n=0;n<8;n++){const a=hand*n*THETA_BC+st*TAU/3;
+          strand.push(vv(centre.x+R*0.5*Math.cos(a),centre.y+n*H*0.2-R*0.8,centre.z+R*0.5*Math.sin(a)));}
+        const t=tube(strand,Math.max(0.004,0.02*Math.pow(0.55,levels-1)),col,0.6);if(t)G.fractal.add(t);}
+      return;
+    }
+    // 7 sub-bundles hex-packed
+    const subs=[vv(centre.x,centre.y,centre.z)];
+    for(let i=0;i<6;i++){const a=i*TAU/6;subs.push(vv(centre.x+R*Math.cos(a),centre.y,centre.z+R*Math.sin(a)));}
+    subs.forEach((sub,i)=>place(sub,level-1,R/2,H/2,hand*(i%2?-1:1)));
+    for(let i=1;i<7;i++){G.fractal.add(ln([subs[0],subs[i]],col,0.15));}
+  }
+  const topR=R_BC*Math.pow(2,levels-1)*0.55;
+  place(vv(0,0,0),levels-1,topR,H_BC*Math.pow(2,levels-1),HAND);
+}
+
+const STAGES=[
+ {n:'01',t:'Reuleaux',nm:'The Reuleaux triangle',build:buildRT,group:'rt',
+  desc:'Triangle ABC of side s with its three full generating circles <em>retained</em> — the one load-bearing assumption. Discarding them is the convention; keeping them reveals everything that follows.',
+  formula:'K_A, K_B, K_C : radius s, centres A B C',chips:[['assumption','d-conv'],['derived','d-derived']],
+  note:'Everything downstream is flat-ℝ³ and built from this one choice.'},
+ {n:'02',t:'Hexagram',nm:'The hexagram',build:buildHex,group:'hex',
+  desc:'The three circles meet pairwise in six points — three vertices, three external — in exact 2:1 centroid ratio. The ratio 2 enters here and never leaves.',
+  formula:'|G−vertex| = s/√3   |G−external| = 2s/√3',chips:[['derived','d-derived']],
+  note:'The 2 that runs through the whole construction starts here.'},
+ {n:'03',t:'Fork θ(d)',nm:'The fork sweep <em>θ(d)</em>',build:buildFork,group:'fork',
+  desc:'At a vertex the fork opens by θ(d), falling from its 120° limit (the Crux, never reached) through 60° at d=s to 0° at closure. The deficit is a stored frustration; the force it implies is bounded in [1,2].',
+  formula:'θ(d) = 2π/3 − 2·arcsin(d/2s)',chips:[['derived','d-derived'],['Crux','d-null']],
+  note:'Soft point at d/s=1.2003 — the most relaxed state, between two jammed extremes.'},
+ {n:'04',t:'Tetrahedron',nm:'Four spheres &amp; the membrane',build:buildTet,group:'tet',
+  desc:'The Crux forces the fourth point off-plane: three circles become four spheres. Their union is the membrane shell. The real body bulges 0.18s past the idealized tetrahedron — the cap geometry is built from √6/4.',
+  formula:'shell: 1±√6/4   thickness √6/2   bulge 0.184s',chips:[['circles→spheres','d-derived'],['bulge measured','d-new']],
+  note:'The smooth tetrahedron hides the 0.18s constant-width bulge. The real body is fatter.'},
+ {n:'05',t:'The screw',nm:'BC helix — the screw',build:buildHelix,group:'helix',
+  desc:'Chain the tetrahedron face-to-face: the unique solution is the BC helix, screw arccos(−2/3) per step. Three C₃ strands wind rigidly parallel. The inner spine (pink) is the body scaled by √6/9 on the same axis — self-similar.',
+  formula:'θ_BC=131.81°/tet  H=s/√10  R=3s√3/10  spine=√6/9·R',chips:[['derived','d-derived'],['never closes (flat)','d-null'],['spine √6/9','d-new']],
+  note:'The claws grip purely radially — no axial pump, no twist drift. Interior held by reflection symmetry.'},
+ {n:'06',t:'Highway',nm:'The highway, not the loop',build:buildHighway,group:'highway',
+  desc:'The helix never closes — it is a segment of a longer road. Pair a left-wound segment with a right (RL): the accumulated torque cancels exactly to zero, the road keeps climbing. An on-ramp and an off-ramp, not a closed loop. The 30 was an S³ fact; in flat space the structure threads onward.',
+  formula:'RL: net twist = 0.000°   road rises, torque cancels   close iff sign-balanced',chips:[['torque cancels (balanced)','d-new'],['30 = S³ only','d-null'],['highway not loop','d-derived']],
+  note:'30 = 3×10: the trefoil number is the three-fold echo of the braid\u2019s first near-register (n=10, 0.19°).'},
+ {n:'07',t:'Caustic',nm:'The outside, in light',build:buildCaustic,group:'caustic',
+  desc:'Treating the arcs as reflectors, the structure focuses outward but not inward — a built-in inside/outside asymmetry, three-fold, reaching to d_c+s. The caustic is the body\u2019s geometric complement: matter inside, focused light outside, the same constants read inside-out.',
+  formula:'outer reach = d_c+s = 1/√3+1 = 1.5774   three-fold',chips:[['outward focus','d-derived'],['three-fold','d-derived'],['complement, not support','d-open']],
+  note:'Light as the structure\u2019s outside-in twin — the same √6 and C₃, written in rays instead of matter.'},
+ {n:'08',t:'Fractal',nm:'Scale-complete, never closed',build:buildFractal,group:'fractal',
+  desc:'Bundles of bundles, each level a BC helix at twice the scale, the full construction kept at every level. It does not close — it is self-similar and unbounded, approaching a writhe limit it never reaches. There is no outermost shell and no innermost unit: outside is the next scale up, inside the next scale down.',
+  formula:'R_k=R·2^k  H_k=H·2^k  Wr→limit, never reached',chips:[['self-similar','d-derived'],['scale-complete','d-derived'],['no boundary','d-open']],
+  note:'Not closed. Scale-complete — it looks the same at every scale, forever in both directions.'}
+];
+const STAGE_VIS=[['rt'],['rt','hex'],['rt','fork'],['rt','fork','tet'],['helix'],['highway'],['caustic'],['fractal']];
+
+function rebuild(){
+  Object.values(G).forEach(g=>g.visible=false);
+  const vis=STAGE_VIS[stageIdx];
+  vis.forEach(k=>{G[k].visible=true;});
+  if(GHOSTS){for(let i=0;i<stageIdx;i++)STAGE_VIS[i].forEach(k=>{G[k].visible=true;});}
+  const S=STAGES[stageIdx];
+  S.build(prog);
+  // ghosts: rebuild earlier at full prog faintly
+  if(GHOSTS){for(let i=0;i<stageIdx;i++){STAGES[i].build(1);}}
+  document.getElementById('sc-n').textContent=S.n;
+  document.getElementById('sc-t').textContent=S.t;
+  const ro=document.getElementById('readout');
+  ro.innerHTML='<span class="nm">'+S.nm+'</span>'+S.desc+'<div class="formula">'+S.formula+'</div><div class="chips">'+
+    S.chips.map(c=>'<span class="chip '+c[1]+'">'+c[0]+'</span>').join('')+'</div>';
+  document.getElementById('note').innerHTML=S.note;
+  document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('active',i===stageIdx));
+  const f=(stageIdx+prog)/STAGES.length;
+  document.getElementById('fill').style.width=(f*100)+'%';
+  document.getElementById('head').style.left=(f*100)+'%';
+}
+
+// camera framing per stage
+const FRAMES=[
+ {p:[0,0,3.2],ph:.55},{p:[0,0,3.6],ph:.55},{p:[1.4,.6,3],ph:.7},{p:[2,1.4,3],ph:.9},
+ {p:[3.5,1,4.5],ph:1.0},{p:[4,1.5,5],ph:1.0},{p:[0,.3,3.8],ph:.5},{p:[5,3,7],ph:1.1}
+];
+let camTarget=new THREE.Vector3(0,0,0),camPos=new THREE.Vector3(0,0,3.2),spin=0;
+function frameStage(){const f=FRAMES[stageIdx];camPos.set(f.p[0],f.p[1],f.p[2]);}
+
+// ---- interaction ----
+let playing=true,last=performance.now();
+function setStage(i,p){stageIdx=Math.max(0,Math.min(STAGES.length-1,i));prog=p===undefined?0:p;frameStage();rebuild();}
+document.getElementById('play').onclick=function(){playing=!playing;this.textContent=playing?'❚❚':'▶';};
+document.getElementById('fwd').onclick=()=>{if(stageIdx<STAGES.length-1)setStage(stageIdx+1,0);else setStage(stageIdx,1);};
+document.getElementById('back').onclick=()=>setStage(stageIdx-1,1);
+document.getElementById('reset').onclick=()=>{setStage(0,0);playing=true;document.getElementById('play').textContent='❚❚';};
+document.getElementById('scrub').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();
+  const f=(e.clientX-r.left)/r.width*STAGES.length;setStage(Math.floor(f),f-Math.floor(f));};
+const dots=document.getElementById('dots');
+STAGES.forEach((s,i)=>{const d=document.createElement('div');d.className='dot';d.onclick=()=>setStage(i,0);dots.appendChild(d);});
+document.getElementById('t-L').onclick=function(){HAND=-1;BOTH=false;setHand(this);};
+document.getElementById('t-R').onclick=function(){HAND=1;BOTH=false;setHand(this);};
+document.getElementById('t-B').onclick=function(){BOTH=true;setHand(this);};
+function setHand(btn){['t-L','t-R','t-B'].forEach(id=>document.getElementById(id).classList.remove('on'));btn.classList.add('on');rebuild();}
+document.getElementById('t-ghost').onclick=function(){GHOSTS=!GHOSTS;this.classList.toggle('on',GHOSTS);rebuild();};
+document.getElementById('t-spin').onclick=function(){SPIN=!SPIN;this.classList.toggle('on',SPIN);};
+document.getElementById('t-view').onclick=()=>{frameStage();};
+
+// drag to orbit
+let drag=false,px,py,az=0.6,el=0.3;
+cvs.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;});
+addEventListener('pointerup',()=>drag=false);
+addEventListener('pointermove',e=>{if(!drag)return;az+=(e.clientX-px)*0.006;el+=(e.clientY-py)*0.006;
+  el=Math.max(-1.3,Math.min(1.3,el));px=e.clientX;py=e.clientY;});
+cvs.addEventListener('wheel',e=>{e.preventDefault();const f=FRAMES[stageIdx];const d=Math.sign(e.deltaY)*0.4;
+  camPos.multiplyScalar(1+d*0.1);},{passive:false});
+
+setStage(0,0);
+
+function animate(t){requestAnimationFrame(animate);
+  const dt=Math.min((t-last)/1000,0.05);last=t;
+  if(playing){prog+=dt*0.32;if(prog>=1){if(stageIdx<STAGES.length-1){setStage(stageIdx+1,0);}else{prog=1;playing=false;document.getElementById('play').textContent='▶';}}
+    else rebuild();}
+  if(SPIN)spin+=dt*0.18;
+  const f=FRAMES[stageIdx],rad=camPos.length();
+  const a=az+spin, e=el;
+  camera.position.set(rad*Math.cos(e)*Math.sin(a),rad*Math.sin(e)+f.p[1]*0.3,rad*Math.cos(e)*Math.cos(a));
+  camera.lookAt(0,0,0);
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

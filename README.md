@@ -25,6 +25,8 @@ Sims, notes and preregistrations on shapes of constant width.
 | [Arm Scaling Lab](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/arm_scaling_lab.html) | Give each arm its own scale and let the scales set the rest. |
 | [Scaling Lab](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/scaling_lab.html) | Grow the construction and watch which quantities grow with it. |
 | [The Square Drill](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/square_drill.html) | A constant-width bit that cuts a square hole. |
+| [The Whole Structure, Volumetric](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/full_structure_volumetric.html) | One helix segment drawn as its overlap-density field: core, mid shell and skin, stage by stage. |
+| [The Whole Structure, Step by Step](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/full_structure_sim.html) | Eight stages from the Reuleaux triangle to the helix, highway, caustic and fractal. |
 
 ### Waves, rays and flow
 
@@ -78,10 +80,11 @@ Sims, notes and preregistrations on shapes of constant width.
 | [Shortfall Ray Trace](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/urf/raytrace_shortfall.html) | Follow rays and the five light functions as the shortfall changes. |
 | [WebGL Ray March](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/urf/raytrace_webgl.html) | Ray-marched spheres with adjustable strength and sweeps. |
 | [Stack Residual Coupling](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/urf/stack_residual_coupling.html) | A stack of particles coupling through what is left over. |
+| [URF Point Atlas, 3D Lift](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/urf_point_atlas_3d_lift.html) | The 25 lettered points with D and Z, given a test height you can slide and re-map. |
 
 ## Folders
 
 - `sims/` interactive pages and code (`sims/urf/` is copied from the [URF repository](https://github.com/Zhenzheni/URF), Apache 2.0)
 - `notes/` session notes, papers and write-ups
 - `preregistrations/` predictions written down before each run
-- `figures/` images (new single-parent figures: see `figures/INDEX.md`)
+- `figures/` images (single-parent figures: see `figures/INDEX.md`)
