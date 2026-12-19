@@ -36,7 +36,7 @@ All predictions and outcomes are in [preregistrations](../preregistrations/). Th
 ## Where it goes next
 
 - A fifth-sphere chain along the helix: do neighbouring fifth spheres overlap, and is there an empty tube on the axis?
-- What fuses and what bounces when two parents meet, and how the layers carry along the helix.
+- Which bubble-raft contact rule governs neighbouring parents (rebound, coalescence or rupture), and how the layers carry along the helix.
 - A topologist's reading of the knot and link argument.
 - Numbers for "leakage" and confinement, and which part pushes inward.
 - A physical prediction that can be tested with more than one number.
