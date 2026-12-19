@@ -56,7 +56,7 @@ td:first-child,th:first-child{text-align:left}
     <div class="row"><label>parents</label><input id="N" type="range" min="1" max="12" step="1" value="6"><span class="v" id="Nv"></span></div>
     <div class="row"><label>screw angle</label><input id="th" type="range" min="0" max="180" step="0.1" value="131.8103"><span class="v" id="thv"></span></div>
     <div class="row"><label>rise / step</label><input id="H" type="range" min="0.02" max="1" step="0.005" value="0.31623"><span class="v" id="Hv"></span></div>
-    <div class="row"><label>squeeze q</label><input id="q" type="range" min="0.5" max="1.9" step="0.005" value="1"><span class="v" id="qv"></span></div>
+    <div class="row"><label>squeeze q</label><input id="q" type="range" min="0.3" max="1.9" step="0.005" value="1"><span class="v" id="qv"></span></div>
     <div class="row" style="flex-wrap:wrap">
       <button id="pBC">BC helix</button><button id="p120">120°</button><button id="p90">90°</button><button id="pStack">straight stack</button><button id="pZig">zig-zag 180°</button>
     </div>
@@ -82,6 +82,14 @@ td:first-child,th:first-child{text-align:left}
     <div class="row"><label>absorb</label><input id="ab" type="range" min="0" max="1.5" step="0.01" value="0.25"><span class="v" id="abv"></span></div>
     <div class="row"><label>bounces</label><input id="bn" type="range" min="1" max="12" step="1" value="6"><span class="v" id="bnv"></span></div>
     <div class="note">Every ball surface bends the ray when the depth changes across it. The overlap spheres glow and also act as lenses.</div>
+  </fieldset>
+
+  <fieldset><legend>BUBBLE RULES (rebound, coalescence, rupture)</legend>
+    <div class="chk"><input type="checkbox" id="bub"> bubble mode</div>
+    <div class="row"><label>coalesce at</label><input id="ec" type="range" min="0.05" max="1" step="0.01" value="0.6"><span class="v" id="ecv"></span></div>
+    <div class="row"><label>rupture at</label><input id="er" type="range" min="0.05" max="1" step="0.01" value="0.8"><span class="v" id="erv"></span></div>
+    <div class="row"><label>film stiffness</label><input id="kp" type="range" min="0" max="0.4" step="0.005" value="0.15"><span class="v" id="kpv"></span></div>
+    <div class="note">Two balls whose centres are d apart are in contact with compressive strain ε = 1 − d/2. Below the coalescence threshold the film between them is intact (<b>rebound</b>); from there up to the rupture threshold the film ruptures and the two bubbles merge into one (<b>coalescence</b>, the sheet between them disappears); above it the more strained ball bursts (<b>rupture</b>, the ball is removed). Films between different parents also compress the balls they touch, r = 1 − stiffness × Σε, and each parent's fifth sphere is then re-solved from its four balls. All thresholds, the stiffness and the compression law are assumptions of this toy, not derived. Use the squeeze slider as the load (down to 0.3).</div>
   </fieldset>
 
   <fieldset><legend>SPHERES MADE INSIDE OVERLAPS</legend>
@@ -113,7 +121,7 @@ td:first-child,th:first-child{text-align:left}
 precision highp float; precision highp int;
 out vec4 outc;
 uniform vec2 uRes; uniform vec3 uCam, uRight, uUp, uFwd; uniform float uTan;
-uniform int uNB; uniform vec3 uB[16];
+uniform int uNB; uniform vec3 uB[16]; uniform float uR[16]; uniform int uCoal[16];
 uniform int uNS; uniform vec4 uS[32]; uniform float uSm[32]; uniform int uHi;
 uniform int uMode;
 uniform float uMemA, uSkinA, uHeartA, uSphA, uGlow, uSurf;
@@ -128,13 +136,14 @@ const vec3 PAL[8]=vec3[8](vec3(0.0),vec3(0.20,0.35,0.95),vec3(0.10,0.75,0.85),ve
 vec3 ramp(int d){ return PAL[clamp(d,0,7)]; }
 vec3 ordCol(float m){ return clamp(0.55+0.45*cos(6.2832*(m*0.13+0.02+vec3(0.0,0.33,0.67))),0.0,1.0); }
 
-bool gIn[16];
+bool gIn[16]; int gFilm;
 // depth = number of balls containing p, not counting ball 'skip'; heart test treats 'skip' as inside
+// gFilm = how many of those balls are NOT coalesced with 'skip' (an intact film separates them)
 void classify(vec3 p,int skip,out int depth,out bool heart){
-  depth=0;
+  depth=0; gFilm=0;
   for(int i=0;i<16;i++){ if(i>=uNB)break;
-    vec3 q=p-uB[i]; bool ins=dot(q,q)<1.0 && i!=skip;
-    gIn[i]=ins; if(ins)depth++; if(i==skip)gIn[i]=true; }
+    vec3 q=p-uB[i]; bool ins=dot(q,q)<uR[i]*uR[i] && i!=skip;
+    gIn[i]=ins; if(ins){ depth++; if(skip>=0 && ((uCoal[skip]>>i)&1)==0) gFilm++; } if(i==skip)gIn[i]=true; }
   heart=false;
   if(uHeartRule==0){
     for(int k=0;k<13;k++){ if(k+3>=uNB)break;
@@ -161,7 +170,7 @@ vec3 env(vec3 d){
 }
 
 void getSph(int s,out vec3 c,out float r){
-  if(s<uNB){ c=uB[s]; r=1.0; } else { vec4 v=uS[s-uNB]; c=v.xyz; r=v.w; }
+  if(s<uNB){ c=uB[s]; r=uR[s]; } else { vec4 v=uS[s-uNB]; c=v.xyz; r=v.w; }
 }
 
 vec4 xray(vec3 o,vec3 d){
@@ -242,6 +251,7 @@ vec3 layers(vec3 ro,vec3 rd){
       else if(dep==0){ a=uMemA; c=vec3(0.88,0.27,0.24); }
       else { a=uSkinA; c=vec3(0.79,0.60,0.33); }
       a*=uSurf;
+      if(dep>0 && gFilm==0) a=0.0;   // every neighbouring bubble here has coalesced with this one: no film
       float lam=0.35+0.65*abs(dot(n,L));
       float rim=pow(1.0-abs(dot(n,rd)),2.0);
       col+=trans*a*(c*lam+0.25*rim); trans*=(1.0-a);
@@ -261,7 +271,7 @@ vec3 layers(vec3 ro,vec3 rd){
 }
 
 float idxAt(vec3 p){
-  int d=0; for(int i=0;i<16;i++){ if(i>=uNB)break; vec3 q=p-uB[i]; if(dot(q,q)<1.0)d++; }
+  int d=0; for(int i=0;i<16;i++){ if(i>=uNB)break; vec3 q=p-uB[i]; if(dot(q,q)<uR[i]*uR[i])d++; }
   float n=1.0+uDelta*float(d);
   for(int j=0;j<32;j++){ if(j>=uNS)break; vec3 q=p-uS[j].xyz; if(dot(q,q)<uS[j].w*uS[j].w){ n+=uDeltaS; break; } }
   return max(n,1.0001);
@@ -277,7 +287,7 @@ vec3 trace(vec3 o,vec3 d){
     float seg=(id<0)?40.0:tn;
     // absorption and emission over [0,seg]
     if(id>=0){
-      vec3 pm=o+d*seg*0.5; int dep=0; for(int i=0;i<16;i++){ if(i>=uNB)break; vec3 q=pm-uB[i]; if(dot(q,q)<1.0)dep++; }
+      vec3 pm=o+d*seg*0.5; int dep=0; for(int i=0;i<16;i++){ if(i>=uNB)break; vec3 q=pm-uB[i]; if(dot(q,q)<uR[i]*uR[i])dep++; }
       T*=exp(-uAbsorb*float(dep)*seg*vec3(0.6,1.0,1.4));
     }
     for(int j=0;j<32;j++){ if(j>=uNS)break;
@@ -403,21 +413,76 @@ function meanDepth(o){
   for(let i=0;i<n;i++){
     const u=(i+0.5)/n, ph=i*2.399963, cz=1-2*((i*0.6180339887)%1), sz=Math.sqrt(1-cz*cz);
     const rr=o.r*Math.cbrt(u); const p=[o.c[0]+rr*sz*Math.cos(ph),o.c[1]+rr*sz*Math.sin(ph),o.c[2]+rr*cz];
-    let d=0; for(const b of balls) if(d2(p,b)<1) d++; sum+=d;
+    let d=0; for(let bi=0;bi<balls.length;bi++){ const rr=bub.on?bub.rad[bi]:1; if(!(bub.on&&bub.dead[bi])&&d2(p,balls[bi])<rr*rr) d++; } sum+=d;
   }
   return sum/n;
+}
+
+/* ---------- bubble rules ---------- */
+const bub={on:false,rad:[],coal:[],dead:[],fifth:[],stat:{}};
+function fifthSolve(cs,rs){
+  // largest ball inside the intersection of balls (cs[i], rs[i]): minimise f(x)=max_i(|x-c_i|-r_i), radius = -f
+  let x=[0,0,0]; for(const c of cs) for(let a=0;a<3;a++) x[a]+=c[a]/cs.length;
+  const f=p=>{let m=-1e9,k=0;for(let i=0;i<cs.length;i++){const v=Math.sqrt(d2(p,cs[i]))-rs[i];if(v>m){m=v;k=i;}}return[m,k];};
+  let best=x.slice(),bv=f(x)[0];
+  for(let it=0;it<6000;it++){
+    const [v,k]=f(x); if(v<bv){bv=v;best=x.slice();}
+    const dx=[x[0]-cs[k][0],x[1]-cs[k][1],x[2]-cs[k][2]]; const l=Math.hypot(...dx)||1;
+    const st=0.05/Math.sqrt(it+1); for(let a=0;a<3;a++) x[a]-=st*dx[a]/l;
+  }
+  return {c:best,r:-bv};
+}
+function computeBubble(){
+  const nb=balls.length, ec=parseFloat($('ec').value), er=Math.max(parseFloat($('er').value),ec+0.01), kp=parseFloat($('kp').value);
+  const eps=[...Array(nb)].map(()=>Array(nb).fill(0)), strain=Array(nb).fill(0);
+  let rebound=0,coal=0,rupt=0,xp={rebound:0,coal:0};
+  for(let i=0;i<nb;i++)for(let j=i+1;j<nb;j++){
+    const d=Math.sqrt(d2(balls[i],balls[j])); const e=Math.max(0,1-d/2); eps[i][j]=eps[j][i]=e;
+    if(e>0){ strain[i]+=e; strain[j]+=e; }
+  }
+  const dead=Array(nb).fill(false);
+  for(let i=0;i<nb;i++)for(let j=i+1;j<nb;j++){
+    if(eps[i][j]>=er){ const v=strain[i]>=strain[j]?i:j; dead[v]=true; }
+  }
+  const coalMask=Array(nb).fill(0), rad=Array(nb).fill(1);
+  for(let i=0;i<nb;i++)for(let j=i+1;j<nb;j++){
+    if(dead[i]||dead[j]) continue;
+    const e=eps[i][j]; if(e<=0) continue;
+    const inter=(j-i)>=4;
+    if(e>=ec){ coalMask[i]|=1<<j; coalMask[j]|=1<<i; coal++; if(inter)xp.coal++; }
+    else { rebound++; if(inter)xp.rebound++; rad[i]-=0; }
+  }
+  // compression of balls by intact inter-parent films
+  for(let i=0;i<nb;i++)for(let j=i+4;j<nb;j++){
+    if(dead[i]||dead[j]) continue; const e=eps[i][j];
+    if(e>0&&e<ec){ rad[i]-=kp*e; rad[j]-=kp*e; }
+  }
+  for(let i=0;i<nb;i++) if(dead[i]) rupt++;
+  const fifth=[];
+  for(let k=0;k+3<nb;k++){
+    const idx=[k,k+1,k+2,k+3];
+    if(idx.some(i=>dead[i])){ fifth.push({k,lost:true,why:'a ball ruptured'}); continue; }
+    const s=fifthSolve(idx.map(i=>balls[i]),idx.map(i=>rad[i]));
+    if(s.r<0.01) fifth.push({k,lost:true,why:'no overlap left'}); else fifth.push({k,c:s.c,r:s.r,rmin:Math.min(...idx.map(i=>rad[i]))});
+  }
+  Object.assign(bub,{on:true,rad,coal:coalMask,dead,fifth,stat:{rebound,coal,rupt,xp}});
+}
+function bubbleSpheres(){
+  const out=[]; for(const f of bub.fifth) if(!f.lost){ const o={c:f.c,r:f.r,m:4,mask:15<<f.k,fifth:f.k,mean:0}; out.push(o);} return out;
 }
 
 /* ---------- UI ---------- */
 function fmt(v,n){return (+v).toFixed(n);}
 function refreshAll(){
   const R=buildBalls();
-  allSph=findSpheres();
+  bub.on=$('bub').checked;
+  if(bub.on){ computeBubble(); allSph=bubbleSpheres(); } else allSph=findSpheres();
   $('Nv').textContent=S.N; $('thv').textContent=fmt(S.th,2)+'°'; $('Hv').textContent=fmt(S.H,3); $('qv').textContent=fmt(S.q,3);
   const p0=allSph.filter(o=>o.fifth===0)[0];
   $('geo').innerHTML='helix radius '+fmt(R*S.q,4)+' s · '+balls.length+' balls'+
     (p0?' · fifth sphere of parent 1: r = '+fmt(p0.r,4)+' s':' · parent 1 has no fifth sphere at this squeeze')+
     '<br>consecutive centres '+fmt(Math.sqrt(d2(balls[0],balls[1])),4)+' · 1-to-3 apart '+fmt(Math.sqrt(d2(balls[0],balls[3])),4)+' · 1-to-4 apart '+fmt(balls.length>4?Math.sqrt(d2(balls[0],balls[4])):NaN,4);
+  if(bub.on){ S.showOrd=new Set([4]); $('ord').style.display='none'; } else $('ord').style.display='';
   buildOrderTable(); pickSpheres(); dirty=true;
 }
 function buildOrderTable(){
@@ -450,7 +515,9 @@ function pickSpheres(){
     b.onclick=()=>{ S.hi=(S.hi===i?-1:i); markSel(); dirty=true; };
     list.appendChild(b);
   });
-  $('pnote').textContent=nAll>32?('Showing the 32 largest of '+nAll+' spheres.'):(nAll?nAll+' sphere'+(nAll>1?'s':'')+' shown.':'Tick an order above to see its spheres.');
+  if(bub.on){ const st=bub.stat; const lost=bub.fifth.filter(f=>f.lost).length; const rig=1-Math.sqrt(6)/4;
+    $('pnote').innerHTML='Bubble mode: '+st.rebound+' films intact (rebound), '+st.coal+' pairs coalesced, '+st.rupt+' balls ruptured; inter-parent contacts: '+st.xp.rebound+' rebound, '+st.xp.coal+' coalesced.<br>Fifth spheres: '+bub.fifth.filter(f=>!f.lost).map(f=>'P'+(f.k+1)+' '+fmt(f.r,3)).join(', ')+(lost?'; lost: '+bub.fifth.filter(f=>f.lost).map(f=>'P'+(f.k+1)+' ('+f.why+')').join(', '):'')+'. Rigid value '+fmt(rig,4)+' s.'; }
+  else $('pnote').textContent=nAll>32?('Showing the 32 largest of '+nAll+' spheres.'):(nAll?nAll+' sphere'+(nAll>1?'s':'')+' shown.':'Tick an order above to see its spheres.');
   legend();
 }
 function markSel(){ [...$('list').children].forEach((b,i)=>b.classList.toggle('sel',i===S.hi)); }
@@ -470,8 +537,10 @@ $('pStack').onclick=()=>setChain(0,1);
 $('pZig').onclick=()=>setChain(180,0.3);
 const sl=(id,out,f)=>{ $(id).addEventListener('input',()=>{ $(out).textContent=f($(id).value); dirty=true; }); $(out).textContent=f($(id).value); };
 sl('sa','sav',v=>(+v).toFixed(2)); sl('gl','glv',v=>(+v).toFixed(2)); sl('dl','dlv',v=>(+v).toFixed(3)); sl('ds','dsv',v=>(+v).toFixed(2));
-sl('ab','abv',v=>(+v).toFixed(2)); sl('bn','bnv',v=>v); sl('cp','cpv',v=>(+v).toFixed(2)); sl('qs','qsv',v=>(+v).toFixed(2)); sl('hm','hmv',v=>v);
+sl('ec','ecv',v=>(+v).toFixed(2)); sl('er','erv',v=>(+v).toFixed(2)); sl('kp','kpv',v=>(+v).toFixed(3)); sl('ab','abv',v=>(+v).toFixed(2)); sl('bn','bnv',v=>v); sl('cp','cpv',v=>(+v).toFixed(2)); sl('qs','qsv',v=>(+v).toFixed(2)); sl('hm','hmv',v=>v);
 ['sMem','sSkin','sHeart','sSph','sSkel','cut','cax'].forEach(id=>$(id).addEventListener('change',()=>dirty=true));
+['bub'].forEach(id=>$(id).addEventListener('change',()=>refreshAll()));
+['ec','er','kp'].forEach(id=>$(id).addEventListener('input',()=>{ if($('bub').checked) refreshAll(); }));
 $('hr').onchange=()=>{ $('hmrow').style.display=$('hr').value==='1'?'flex':'none'; dirty=true; };
 $('auto').onchange=()=>{ S.auto=$('auto').checked; dirty=true; };
 $('qs').addEventListener('input',resize);
@@ -530,7 +599,9 @@ function draw(t){
   gl.uniform2f(U.uRes,cv.width,cv.height); u3('uCam',cm.pos); u3('uRight',cm.r); u3('uUp',cm.u); u3('uFwd',cm.f);
   gl.uniform1f(U.uTan,Math.tan(0.5*40*Math.PI/180));
   const nb=balls.length; gl.uniform1i(U.uNB,nb);
-  const bf=new Float32Array(48); balls.forEach((b,i)=>{bf[3*i]=b[0];bf[3*i+1]=b[1];bf[3*i+2]=b[2];}); gl.uniform3fv(U.uB,bf);
+  const bf=new Float32Array(48), rf=new Float32Array(16).fill(1), cf=new Int32Array(16);
+  balls.forEach((b,i)=>{ const dead=bub.on&&bub.dead[i]; bf[3*i]=dead?1e4:b[0];bf[3*i+1]=b[1];bf[3*i+2]=b[2]; if(bub.on){ rf[i]=bub.rad[i]; cf[i]=bub.coal[i]; } });
+  gl.uniform3fv(U.uB,bf); gl.uniform1fv(U.uR,rf); gl.uniform1iv(U.uCoal,cf);
   const ns=S.mode===9?0:spheres.length; gl.uniform1i(U.uNS,ns);
   const sf=new Float32Array(128), sm=new Float32Array(32);
   spheres.forEach((o,i)=>{sf[4*i]=o.c[0];sf[4*i+1]=o.c[1];sf[4*i+2]=o.c[2];sf[4*i+3]=o.r;sm[i]=o.m;});
@@ -545,7 +616,7 @@ function draw(t){
   gl.uniform1i(U.uCutOn,$('cut').checked?1:0); u3('uCutN',cn); gl.uniform1f(U.uCutD,parseFloat($('cp').value));
   // skeleton edges
   const e0=new Float32Array(144),e1=new Float32Array(144); let ne=0;
-  for(let i=0;i<nb;i++)for(let j=i+1;j<=i+3&&j<nb;j++){ if(ne>=48)break; for(let a=0;a<3;a++){e0[3*ne+a]=balls[i][a];e1[3*ne+a]=balls[j][a];} ne++; }
+  for(let i=0;i<nb;i++)for(let j=i+1;j<=i+3&&j<nb;j++){ if(ne>=48)break; if(bub.on&&(bub.dead[i]||bub.dead[j]))continue; for(let a=0;a<3;a++){e0[3*ne+a]=balls[i][a];e1[3*ne+a]=balls[j][a];} ne++; }
   gl.uniform1i(U.uNE,ne); gl.uniform3fv(U.uE0,e0); gl.uniform3fv(U.uE1,e1); gl.uniform1i(U.uXray,$('sSkel').checked?1:0);
   gl.uniform1f(U.uDelta,parseFloat($('dl').value)); gl.uniform1f(U.uDeltaS,parseFloat($('ds').value));
   gl.uniform1f(U.uAbsorb,parseFloat($('ab').value)); gl.uniform1i(U.uBounces,+$('bn').value);
@@ -579,7 +650,7 @@ function pickAt(e){
 function hud(){ $('hud').textContent=({0:'Layers: translucent surfaces with a depth glow.',1:'Light up: every overlap glows by how many balls cover it.',2:'Raytrace: rays bend where the overlap depth changes.'})[S.mode]; }
 
 /* ---------- start ---------- */
-window.__lab={S,balls:()=>balls,all:()=>allSph,shown:()=>spheres,refresh:refreshAll,setMode,draw:()=>{dirty=true;},meb,setHi:i=>{S.hi=i;markSel();dirty=true;}};
+window.__lab={bub,computeBubble,S,balls:()=>balls,all:()=>allSph,shown:()=>spheres,refresh:refreshAll,setMode,draw:()=>{dirty=true;},meb,setHi:i=>{S.hi=i;markSel();dirty=true;}};
 if(initGL()){ resize(); refreshAll(); setMode(0); hud(); document.querySelectorAll('#modes button').forEach(b=>b.addEventListener('click',hud)); requestAnimationFrame(loop); }
 </script>
 </body>
