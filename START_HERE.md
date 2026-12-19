@@ -28,7 +28,7 @@ Much of this sits on classical geometry, and that is a strength: the pieces can 
 Every prediction was written down before it was run, and every outcome is kept. That record is the useful part of this work, whichever way the results fall.
 
 - **Supported or confirmed:** the geometry above; the corner-flow and edge-flow exponents; the orientation effects in the superfluid sims; the fifth-sphere and soap-angle results.
-- **Not supported by the tests as defined:** the proton mass-radius comparison (about 43% off at the current declared length), the proton pressure chain, the ratio and number matches (no better than chance), and the 2D superfluid obstacle prediction (the Reuleaux triangle shed vortices at about the same speed as a disc). These tell us where the current definitions do not yet reach the physics. They do not close the question.
+- **Not supported by the tests as defined:** the proton mass-radius comparison (about 42% off at the declared heart edge of 0.5196 s), the proton pressure chain, the ratio and number matches (no better than chance), and the 2D superfluid obstacle prediction (the Reuleaux triangle shed vortices at about the same speed as a disc). These tell us where the current definitions do not yet reach the physics. They do not close the question.
 - **Leads kept for later:** a few weak or post hoc passes. They are not evidence yet, and they are marked as such.
 
 All predictions and outcomes are in [preregistrations](preregistrations/). The dates in the filenames are labels, and the upload date on GitHub does not show when each was written.

@@ -53,7 +53,7 @@ Not yet either: any mass or coupling.
 
 ## 5. Open decisions that block any physical-number test
 1. Second state of the pod: DECLARED 10 Dec, L = sqrt2, the same proton under pressure. Still needed: a measured number for the squeezed state (none used so far).
-2. Which single length is the strong or mass extent: DECLARED 9 Dec, the heart's lobe-tip radius 0.512 s.
+2. Which single length is the strong or mass extent: DECLARED 9 Dec, the heart's lobe-tip radius 0.512 s. **Updated 19 Dec 2026 (Chris): the declared heart edge is the helix radius 0.5196 s (3 sqrt3/10), the measured amount; the 0.512 above is the same lobe tip read through the sim's mesh grid (see notes/volumetric_core_check_2026-12-19.md). Heart edge 0.437 fm and skin edge 0.703 s from now on. Results above that used 0.512 are kept as written and not re-run.**
 3. What "leakage" is quantitatively (flux, area fraction, coupling ratio). Not declared.
 4. What carries the confinement tension (not the membrane). Not declared.
 5. The warp: per-step factor, ratio of lengths, step count. Not declared.
@@ -63,7 +63,7 @@ Not yet either: any mass or coupling.
 
 ## 6. Tests to date (all counted; misses recorded, not retuned)
 - Proton mass radius 0.75 fm against pod lengths: 11 comparisons by 6 Dec, one post hoc pass (R-b at L = 1, 8.3%); chance expectation about 1.
-- Heart lobe-tip radius against the same target (9 Dec, the 12th comparison on it; the length was declared before this arithmetic, tolerance 10% as set on 6 Dec): 0.512 s x 0.8414 fm = 0.431 fm against 0.75 fm, ratio 0.575 against 0.89. Miss by about 43%. Caveats: 0.75 fm is a distribution radius with no stated uncertainty, while the lobe tip is a maximum extent, not an average (an average radius of the core would be smaller still). With mass declared as the core only (9 Dec), the miss stands. Recorded as a null for this role; not retuned.
+- Heart lobe-tip radius against the same target (9 Dec, the 12th comparison on it; the length was declared before this arithmetic, tolerance 10% as set on 6 Dec): 0.512 s x 0.8414 fm = 0.431 fm against 0.75 fm, ratio 0.575 against 0.89. Miss by about 43%. (At the 19 Dec declared 0.5196 s the length is 0.437 fm and the miss is about 42%; the conclusion is unchanged.) Caveats: 0.75 fm is a distribution radius with no stated uncertainty, while the lobe tip is a maximum extent, not an average (an average radius of the core would be smaller still). With mass declared as the core only (9 Dec), the miss stands. Recorded as a null for this role; not retuned.
 - Heart-squeeze (9 Dec): validation V1 failed (my reconstruction of the heart from 16 balls did not match the embedded mesh); P1 to P3 not run. Blocked on the script that built the density field or the definition of a "body". claude/prereg_heart_squeeze_2026-12-09.md.
 - Ratio catalogue: 8 of 93 ratios within 1% of 4:3, 3:2, 2; chance mean 4.06 (range 1 to 8). No excess. claude/prereg_ratio_catalogue_2026-12-08.md.
 - Volume and surface to f = 4.0008: 0 hits at L = 1; one hit at L = sqrt2 (A + 3V = 4), a rational-number artefact. 70 comparisons. claude/prereg_volume_surface_f_2026-12-08.md.
