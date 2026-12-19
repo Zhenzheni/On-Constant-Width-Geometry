@@ -27,6 +27,7 @@ Sims, notes and preregistrations on shapes of constant width.
 | [The Square Drill](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/square_drill.html) | A constant-width bit that cuts a square hole. |
 | [The Whole Structure, Volumetric](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/full_structure_volumetric.html) | One helix segment drawn as its overlap-density field: core, mid shell and skin, stage by stage. |
 | [The Whole Structure, Step by Step](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/full_structure_sim.html) | Eight stages from the Reuleaux triangle to the helix, highway, caustic and fractal. |
+| [Sphere Lab](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/sphere_lab.html) | Unit balls on a screw chain: layers, glow, a refracting raytrace, and the spheres that fit inside the overlaps. |
 
 ### Waves, rays and flow
 
