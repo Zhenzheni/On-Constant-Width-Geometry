@@ -137,6 +137,6 @@ Geometry and physical reading are kept apart. Every prediction is written down b
 
 ## Cite
 
-Peterson, C. (2026). *On Constant Width Geometry: simulations, notes and preregistrations.* Zenodo. [10.5281/zenodo.25345077](https://doi.org/10.5281/zenodo.25345077). Machine-readable form: [`CITATION.cff`](CITATION.cff).
+Peterson, C. (2026). *On Constant Width Geometry: simulations, notes and preregistrations.* Zenodo. [10.5281/zenodo.25345077](https://doi.org/10.5281/zenodo.25345077) (all versions). This release, v1.2: [10.5281/zenodo.25430278](https://doi.org/10.5281/zenodo.25430278). Machine-readable form: [`CITATION.cff`](CITATION.cff).
 
 Reuse is welcome with credit: code under Apache 2.0, writing and figures under CC BY 4.0 ([details](docs/LICENSING.md)).
