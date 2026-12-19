@@ -4,7 +4,7 @@ Copyright 2026 Chris Peterson.
 
 | What | Licence |
 |---|---|
-| Code and interactive pages (`sims/`, `index.html`) | Apache 2.0, see [LICENSE](LICENSE) |
+| Code and interactive pages (`sims/`, `index.html`) | Apache 2.0, see [LICENSE](../LICENSE) |
 | Notes, preregistrations, figures and images | Creative Commons Attribution 4.0, see [LICENSE-docs](LICENSE-docs) |
 
 You may reuse the work, including commercially, if you give credit and follow the licence terms.

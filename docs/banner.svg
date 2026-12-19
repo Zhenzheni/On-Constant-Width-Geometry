@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 340" width="1280" height="340" role="img" aria-label="On Constant Width Geometry">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0f17"/><stop offset="1" stop-color="#1a1f33"/></linearGradient>
+<radialGradient id="glow" cx="0.2" cy="0.5" r="0.5"><stop offset="0" stop-color="#e0457b" stop-opacity="0.30"/><stop offset="1" stop-color="#e0457b" stop-opacity="0"/></radialGradient>
+<clipPath id="cA"><circle cx="260" cy="124.4" r="105"/></clipPath>
+<clipPath id="cB"><circle cx="207.5" cy="215.3" r="105"/></clipPath>
+<clipPath id="cC"><circle cx="312.5" cy="215.3" r="105"/></clipPath>
+</defs>
+<rect width="1280" height="340" fill="url(#bg)"/>
+<rect width="1280" height="340" fill="url(#glow)"/>
+<g clip-path="url(#cA)"><g clip-path="url(#cB)"><g clip-path="url(#cC)"><rect x="60" y="0" width="400" height="340" fill="#e0457b" fill-opacity="0.55"/></g></g></g>
+<g fill="none" stroke-width="2">
+<circle cx="260" cy="124.4" r="105" stroke="#c99a55" stroke-dasharray="6 5"/>
+<circle cx="207.5" cy="215.3" r="105" stroke="#c99a55" stroke-dasharray="6 5"/>
+<circle cx="312.5" cy="215.3" r="105" stroke="#c99a55" stroke-dasharray="6 5"/>
+</g>
+<g fill="none" stroke="#e8b04a" stroke-width="3">
+<path d="M260 124.4 A105 105 0 0 1 312.5 215.3 A105 105 0 0 1 207.5 215.3 A105 105 0 0 1 260 124.4 Z"/>
+</g>
+<g fill="#fff"><circle cx="260" cy="124.4" r="5"/><circle cx="207.5" cy="215.3" r="5"/><circle cx="312.5" cy="215.3" r="5"/></g>
+<text x="540" y="150" font-family="Georgia,'Times New Roman',serif" font-size="56" fill="#f2f4fa" font-weight="bold">On Constant Width</text>
+<text x="540" y="212" font-family="Georgia,'Times New Roman',serif" font-size="56" fill="#e8b04a" font-weight="bold">Geometry</text>
+<text x="542" y="256" font-family="Helvetica,Arial,sans-serif" font-size="19" fill="#aab4cc">Keep the three circles that draw a Reuleaux triangle,</text>
+<text x="542" y="282" font-family="Helvetica,Arial,sans-serif" font-size="19" fill="#aab4cc">and follow where that one choice leads.</text>
+<text x="542" y="318" font-family="Helvetica,Arial,sans-serif" font-size="14" fill="#7d89a6" letter-spacing="1.5">45 INTERACTIVE PAGES  ·  PREREGISTERED TESTS  ·  OPEN NOTES</text>
+</svg>

@@ -1,16 +1,41 @@
-# On Constant Width Geometry
+<p align="center"><img src="docs/banner.svg" alt="On Constant Width Geometry" width="100%"></p>
 
-Sims, notes and preregistrations on shapes of constant width.
+<p align="center">
+<a href="https://doi.org/10.5281/zenodo.25345077"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25345077.svg" alt="DOI"></a>
+<img src="https://img.shields.io/badge/interactive_pages-45-e8b04a" alt="pages">
+<img src="https://img.shields.io/badge/preregistrations-51-e0457b" alt="preregistrations">
+<img src="https://img.shields.io/badge/code-Apache_2.0-4fd1c5" alt="code licence">
+<img src="https://img.shields.io/badge/writing-CC_BY_4.0-4fd1c5" alt="writing licence">
+<img src="https://img.shields.io/badge/status-independent%2C_not_peer_reviewed-8a96ad" alt="status">
+</p>
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25345077.svg)](https://doi.org/10.5281/zenodo.25345077)
+<p align="center">
+<a href="https://zhenzheni.github.io/On-Constant-Width-Geometry/"><b>&#9654; Front page</b></a> &nbsp;&middot;&nbsp;
+<a href="docs/START_HERE.md">Start here</a> &nbsp;&middot;&nbsp;
+<a href="notes/reuleaux_V3_paper.md">Paper (V3)</a> &nbsp;&middot;&nbsp;
+<a href="figures/INDEX.md">Figures</a> &nbsp;&middot;&nbsp;
+<a href="preregistrations/">Preregistrations</a> &nbsp;&middot;&nbsp;
+<a href="docs/LICENSING.md">Licence</a>
+</p>
 
-**New here? Read [Start here](START_HERE.md).** Reuse terms: [LICENSING](LICENSING.md).
+## Try these first
 
-## [▶ Open the front page](https://zhenzheni.github.io/On-Constant-Width-Geometry/)
+<table><tr><td width="25%" valign="top" align="center"><a href="https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/sphere_lab.html"><img src="docs/thumbs/sphere_lab.jpg" width="200" alt="Sphere Lab"></a><br><b>Sphere Lab</b><br><sub>Unit balls on a screw chain: layers, glow, a refracting raytrace, and the spheres that fit inside the overlaps.</sub></td><td width="25%" valign="top" align="center"><a href="https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/full_structure_volumetric.html"><img src="docs/thumbs/full_structure_volumetric.jpg" width="200" alt="The Whole Structure, Volumetric"></a><br><b>The Whole Structure, Volumetric</b><br><sub>One helix segment drawn as its overlap-density field: core, mid shell and skin, stage by stage.</sub></td><td width="25%" valign="top" align="center"><a href="https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/fork_build_simulation.html"><img src="docs/thumbs/fork_build_simulation.jpg" width="200" alt="The Three-Armed Fork"></a><br><b>The Three-Armed Fork</b><br><sub>Seven-stage build from the Reuleaux triangle to helical packing.</sub></td><td width="25%" valign="top" align="center"><a href="https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/skeleton_skin.html"><img src="docs/thumbs/skeleton_skin.jpg" width="200" alt="Skeleton Skin"></a><br><b>Skeleton Skin</b><br><sub>Keep only the outer surface of the chain, then bend it, dock it and close it on S³.</sub></td></tr></table>
 
-### Geometry
+Press a picture to launch it in your browser. Nothing to install.
 
-| Sim | What it shows |
+## The idea
+
+Draw a Reuleaux (constant-width) triangle and keep the three circles that made it, instead of rubbing them out. Lifted to spheres this gives a tetrahedron with three nested layers (membrane, skin, heart), a fifth sphere inside the overlap, and, stacked, the Boerdijk&ndash;Coxeter helix that closes into a ring of 30 tetrahedra on the 3-sphere.
+
+Geometry and physical reading are kept apart. Every prediction is written down before it is run, and every outcome is kept, including the ones that did not work. **[Start here](docs/START_HERE.md)** says where things stand.
+
+## All pages
+
+<details open>
+<summary><b>Geometry</b> (16)</summary>
+
+| Page | What it shows |
 |---|---|
 | [Rolling Body](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/rolling_body.html) | Three four-sphere bodies set rolling on a flat plane with the same launch. |
 | [The Three-Armed Fork](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/fork_build_simulation.html) | Seven-stage build from the Reuleaux triangle to helical packing. |
@@ -29,9 +54,12 @@ Sims, notes and preregistrations on shapes of constant width.
 | [The Whole Structure, Step by Step](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/full_structure_sim.html) | Eight stages from the Reuleaux triangle to the helix, highway, caustic and fractal. |
 | [Sphere Lab](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/sphere_lab.html) | Unit balls on a screw chain: layers, glow, a refracting raytrace, and the spheres that fit inside the overlaps. |
 
-### Waves, rays and flow
+</details>
 
-| Sim | What it shows |
+<details>
+<summary><b>Waves, rays and flow</b> (8)</summary>
+
+| Page | What it shows |
 |---|---|
 | [Superfluid Edge Lab](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/superfluid_edge_lab.html) | Move a Reuleaux tetrahedron through a simulated superfluid. |
 | [Superfluid Gate](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/superfluid_gate.html) | Send a vortex pair through a gap between two cores. |
@@ -42,9 +70,12 @@ Sims, notes and preregistrations on shapes of constant width.
 | [What The Field Hides](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/what_the_field_hides.html) | Plates that keep structure hidden until it crosses a threshold. |
 | [Pod Ray Lab](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/pod_ray_lab.html) | Launch up to 50,000 rays from inside the Reuleaux pod. |
 
-### Dynamics
+</details>
 
-| Sim | What it shows |
+<details>
+<summary><b>Dynamics</b> (5)</summary>
+
+| Page | What it shows |
 |---|---|
 | [Charge Flow](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/charge_flow.html) | Charge diffusing through the four spheres. |
 | [Six Bodies](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/six_bodies.html) | Charged four-ball bodies moving in a closed box. |
@@ -52,24 +83,33 @@ Sims, notes and preregistrations on shapes of constant width.
 | [Reversible Pod](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/reversible_pod.html) | Run the twist forward, reverse it, and see what comes back. |
 | [Bipyramid Galaxy Lab](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/bipyramid_galaxy_lab.html) | The two-apex construction read as a toy galaxy. |
 
-### Observation benches
+</details>
 
-| Sim | What it shows |
+<details>
+<summary><b>Observation benches</b> (4)</summary>
+
+| Page | What it shows |
 |---|---|
 | [Lensing Bench](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/lensing_bench.html) | Light deflection under a stated rotation-curve law. |
 | [Solar Sim](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/solar_sim.html) | A synthetic Sun seen by two telescopes. |
 | [Impostors Lab](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/impostors_lab.html) | Four things that can all fake rings. Can you tell them apart? |
 | [Gödel’s Rotating Universe](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/godel_universe.html) | Light cones tipping in Gödel’s 1949 solution. |
 
-### Side quests
+</details>
 
-| Sim | What it shows |
+<details>
+<summary><b>Side quests</b> (1)</summary>
+
+| Page | What it shows |
 |---|---|
 | [Karma Coin Pilot](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/karma_coin_pilot.html) | Two identical towns, one with the coin. Does the helping carry on after it goes? |
 
-### URF
+</details>
 
-| Sim | What it shows |
+<details>
+<summary><b>URF</b> (11)</summary>
+
+| Page | What it shows |
 |---|---|
 | [URF, Sonified](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/urf_sonified.html) | Five short movements built from numbers in the geometry. Headphones help. |
 | [URF Full Construction](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/urf_flat_and_closed.html) | Rails, spine, core and shells on flat chains of 16 and 31. |
@@ -83,9 +123,20 @@ Sims, notes and preregistrations on shapes of constant width.
 | [Stack Residual Coupling](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/urf/stack_residual_coupling.html) | A stack of particles coupling through what is left over. |
 | [URF Point Atlas, 3D Lift](https://zhenzheni.github.io/On-Constant-Width-Geometry/sims/urf_point_atlas_3d_lift.html) | The 25 lettered points with D and Z, given a test height you can slide and re-map. |
 
-## Folders
+</details>
 
-- `sims/` interactive pages and code (`sims/urf/` is copied from the [URF repository](https://github.com/Zhenzheni/URF), Apache 2.0)
-- `notes/` session notes, papers and write-ups
-- `preregistrations/` predictions written down before each run
-- `figures/` images (single-parent figures: see `figures/INDEX.md`)
+## What is in the folders
+
+| Folder | Contents |
+|---|---|
+| [`sims/`](sims/) | Interactive pages and the scripts behind the checks (`sims/urf/` is copied from the [URF repository](https://github.com/Zhenzheni/URF), Apache 2.0) |
+| [`notes/`](notes/) | The V3 paper, the model card and dated session notes |
+| [`preregistrations/`](preregistrations/) | Predictions written down before each run, with outcomes |
+| [`figures/`](figures/) | Construction and single-body figures, PNG and SVG ([index](figures/INDEX.md)) |
+| [`docs/`](docs/) | Start-here page, licensing and the front-page pictures |
+
+## Cite
+
+Peterson, C. (2026). *On Constant Width Geometry: simulations, notes and preregistrations.* Zenodo. [10.5281/zenodo.25345077](https://doi.org/10.5281/zenodo.25345077). Machine-readable form: [`CITATION.cff`](CITATION.cff).
+
+Reuse is welcome with credit: code under Apache 2.0, writing and figures under CC BY 4.0 ([details](docs/LICENSING.md)).
