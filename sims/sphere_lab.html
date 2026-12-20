@@ -621,8 +621,9 @@ function pickSpheres(){
 function markSel(){ [...$('list').children].forEach((b,i)=>b.classList.toggle('sel',i===S.hi)); }
 function legend(){
   $('legend').innerHTML='<div><span class="sw" style="background:#e0463c"></span>membrane</div><div><span class="sw" style="background:#c99a55"></span>skin</div><div><span class="sw" style="background:#e0457b"></span>heart</div>'+
-   [...S.showOrd].sort().map(m=>'<div><span class="sw" style="background:'+hex(ordColJS(m))+'"></span>overlap sphere, order '+m+'</div>').join('');
+   ($('sSph').checked?[...S.showOrd]:[]).sort().map(m=>'<div><span class="sw" style="background:'+hex(ordColJS(m))+'"></span>overlap sphere, order '+m+'</div>').join('');
 }
+$('sSph').addEventListener('change',legend);
 function bindRange(id,key,after){
   const el=$(id); el.oninput=()=>{ S[key]=parseFloat(el.value); (after||refreshAll)(); };
 }
