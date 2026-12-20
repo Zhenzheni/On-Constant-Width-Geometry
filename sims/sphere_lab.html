@@ -472,27 +472,32 @@ function fifthSolve(cs,rs){
 function computeBubble(){
   const nb=balls.length, ec=parseFloat($('ec').value), er=Math.max(parseFloat($('er').value),ec+0.01), kp=parseFloat($('kp').value);
   const eps=[...Array(nb)].map(()=>Array(nb).fill(0)), strain=Array(nb).fill(0);
-  let rebound=0,coal=0,rupt=0,xp={rebound:0,coal:0};
-  for(let i=0;i<nb;i++)for(let j=i+1;j<nb;j++){
-    const d=Math.sqrt(d2(balls[i],balls[j])); const e=Math.max(0,1-d/2); eps[i][j]=eps[j][i]=e;
-    if(e>0){ strain[i]+=e; strain[j]+=e; }
-  }
   const dead=Array(nb).fill(false); for(const i of S.rm) dead[i]=true;
-  for(let i=0;i<nb;i++)for(let j=i+1;j<nb;j++){
-    if(eps[i][j]>=er){ const v=strain[i]>=strain[j]?i:j; dead[v]=true; }
+  const dist=(i,j)=>Math.sqrt(d2(balls[i],balls[j]));
+  let rad=Array(nb).fill(1);
+  /* every contact (rebound or coalesced, same parent or not) loads both balls; the new radii change every strain, so iterate to a fixed point */
+  for(let it=0;it<6;it++){
+    for(let i=0;i<nb;i++){strain[i]=0;}
+    for(let i=0;i<nb;i++)for(let j=i+1;j<nb;j++){
+      const e=Math.max(0,1-dist(i,j)/(rad[i]+rad[j])); eps[i][j]=eps[j][i]=e; if(e>0){strain[i]+=e;strain[j]+=e;}
+    }
+    const nr=Array(nb).fill(1);
+    for(let i=0;i<nb;i++)for(let j=i+1;j<nb;j++){
+      const e=eps[i][j]; if(e<=0||dead[i]||dead[j]) continue;
+      const rest=(j-i)<4?0.5:0;           /* rest strain inside a parent at q=1 */
+      const x=Math.max(0,e-rest)*kp; nr[i]-=x; nr[j]-=x;
+    }
+    for(let i=0;i<nb;i++) rad[i]=0.5*rad[i]+0.5*Math.max(0.2,nr[i]);
+    /* rupture: ball with larger total strain loses */
+    for(let i=0;i<nb;i++)for(let j=i+1;j<nb;j++) if(eps[i][j]>=er){ const v=strain[i]>=strain[j]?i:j; dead[v]=true; }
   }
-  const coalMask=Array(nb).fill(0), rad=Array(nb).fill(1);
+  let rebound=0,coal=0,rupt=0,xp={rebound:0,coal:0};
+  const coalMask=Array(nb).fill(0);
   for(let i=0;i<nb;i++)for(let j=i+1;j<nb;j++){
     if(dead[i]||dead[j]) continue;
-    const e=eps[i][j]; if(e<=0) continue;
-    const inter=(j-i)>=4;
+    const e=eps[i][j]; if(e<=0) continue; const inter=(j-i)>=4;
     if(e>=ec){ coalMask[i]|=1<<j; coalMask[j]|=1<<i; coal++; if(inter)xp.coal++; }
-    else { rebound++; if(inter)xp.rebound++; rad[i]-=0; }
-  }
-  // compression of balls by intact inter-parent films
-  for(let i=0;i<nb;i++)for(let j=i+4;j<nb;j++){
-    if(dead[i]||dead[j]) continue; const e=eps[i][j];
-    if(e>0&&e<ec){ rad[i]-=kp*e; rad[j]-=kp*e; }
+    else { rebound++; if(inter)xp.rebound++; }
   }
   for(let i=0;i<nb;i++) if(dead[i]) rupt++;
   const fifth=[];
