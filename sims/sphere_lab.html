@@ -49,7 +49,7 @@ td:first-child,th:first-child{text-align:left}
   <p class="sub">Unit balls on the Reuleaux-tetrahedron vertices, chained along a screw. Drag to turn, wheel to zoom, click a coloured overlap sphere to pick it.</p>
 
   <div class="tabs" id="modes">
-    <button data-m="0" class="on">Layers</button><button data-m="1">Light up</button><button data-m="2">Raytrace</button>
+    <button data-m="0" class="on">Layers</button><button data-m="1">Light up</button><button data-m="2">Raytrace</button><button data-m="3">Wire</button>
   </div>
 
   <fieldset><legend>CHAIN</legend>
@@ -69,6 +69,8 @@ td:first-child,th:first-child{text-align:left}
     <div class="chk"><input type="checkbox" id="sHeart" checked><span class="sw" style="background:#e0457b"></span>heart: overlap of one parent's four balls</div>
     <div class="chk"><input type="checkbox" id="sSph" checked><span class="sw" style="background:#e8b04a"></span>spheres made inside overlaps (coloured by order)</div>
     <div class="chk"><input type="checkbox" id="sSkel"><span class="sw" style="background:#ddd"></span>skeleton and centres (x-ray)</div>
+    <div class="chk"><input type="checkbox" id="sCrease" checked><span class="sw" style="background:#fff3dd"></span>creases: where two ball surfaces cross</div>
+    <div class="chk"><input type="checkbox" id="sGlow" checked><span class="sw" style="background:linear-gradient(90deg,#3359f2,#fad940,#f2406e)"></span>depth glow (volume, coloured by balls covering)</div>
     <div class="row"><label>heart rule</label>
       <select id="hr"><option value="0">per parent (4 balls)</option><option value="1">whole chain, depth ≥ m</option></select></div>
     <div class="row" id="hmrow" style="display:none"><label>depth m</label><input id="hm" type="range" min="2" max="10" step="1" value="4"><span class="v" id="hmv"></span></div>
@@ -99,7 +101,21 @@ td:first-child,th:first-child{text-align:left}
     <div class="note" id="pnote"></div>
   </fieldset>
 
+  <fieldset><legend>MOTION</legend>
+    <div class="chk"><input type="checkbox" id="brt"> breathe (squeeze q oscillates)</div>
+    <div class="row"><label>breath size</label><input id="bra" type="range" min="0" max="0.5" step="0.01" value="0.15"><span class="v" id="brav"></span></div>
+    <div class="row"><label>breath speed</label><input id="brs" type="range" min="0.05" max="1.5" step="0.01" value="0.25"><span class="v" id="brsv"></span></div>
+    <div class="row"><label>jiggle</label><input id="jg" type="range" min="0" max="0.25" step="0.005" value="0"><span class="v" id="jgv"></span></div>
+    <div class="note">Motion recomputes the fifth spheres live (bubble rules too, if ticked). The list and the order table pause while it runs, and the full enumeration returns when you stop.</div>
+  </fieldset>
+
+  <fieldset id="insp" style="display:none"><legend>SELECTED BALL</legend>
+    <div id="inspt" class="note" style="color:var(--tx)"></div>
+    <div class="row"><button id="rmb">remove ball</button><button id="clb">clear</button></div>
+  </fieldset>
+
   <fieldset><legend>CUT AND CAMERA</legend>
+    <div class="row"><label>click picks</label><select id="pk"><option value="ball">a ball</option><option value="sph">an overlap sphere</option></select></div>
     <div class="chk"><input type="checkbox" id="cut"> cut away half</div>
     <div class="row"><label>cut axis</label><select id="cax"><option value="0">x</option><option value="1">y</option><option value="2" selected>z</option></select></div>
     <div class="row"><label>cut position</label><input id="cp" type="range" min="-3" max="3" step="0.01" value="0"><span class="v" id="cpv"></span></div>
@@ -124,7 +140,7 @@ uniform vec2 uRes; uniform vec3 uCam, uRight, uUp, uFwd; uniform float uTan;
 uniform int uNB; uniform vec3 uB[16]; uniform float uR[16]; uniform int uCoal[16];
 uniform int uNS; uniform vec4 uS[32]; uniform float uSm[32]; uniform int uHi;
 uniform int uMode;
-uniform float uMemA, uSkinA, uHeartA, uSphA, uGlow, uSurf;
+uniform float uMemA, uSkinA, uHeartA, uSphA, uGlow, uSurf, uCrease; uniform int uWire; uniform int uHiBall;
 uniform int uHeartRule; uniform int uHeartM;
 uniform int uCutOn; uniform vec3 uCutN; uniform float uCutD;
 uniform int uNE; uniform vec3 uE0[48], uE1[48]; uniform int uXray;
@@ -154,6 +170,12 @@ bool raySph(vec3 o,vec3 d,vec3 c,float r,out float a,out float b){
   vec3 oc=o-c; float bb=dot(oc,d); float cc=dot(oc,oc)-r*r; float disc=bb*bb-cc;
   if(disc<=0.0){a=1e9;b=1e9;return false;}
   float s=sqrt(disc); a=-bb-s; b=-bb+s; return true;
+}
+float sphLines(vec3 n,float r,float pw,float NL,float NA){
+  float lon=atan(n.z,n.x), lat=asin(clamp(n.y,-1.0,1.0));
+  float dLon=abs(fract(lon*NL/6.28318+0.5)-0.5)*6.28318/NL*r*max(cos(lat),0.08);
+  float dLat=abs(fract(lat*NA/3.14159+0.5)-0.5)*3.14159/NA*r;
+  return 1.0-smoothstep(pw*0.5,pw*1.4,min(dLon,dLat));
 }
 vec3 bgc(vec3 d){ float y=d.y*0.5+0.5; return mix(vec3(0.03,0.035,0.05),vec3(0.07,0.09,0.14),y); }
 
@@ -251,15 +273,28 @@ vec3 layers(vec3 ro,vec3 rd){
       else if(dep==0){ a=uMemA; c=vec3(0.88,0.27,0.24); }
       else { a=uSkinA; c=vec3(0.79,0.60,0.33); }
       a*=uSurf;
-      if(dep>0 && gFilm==0) a=0.0;   // every neighbouring bubble here has coalesced with this one: no film
+      float vis=a>0.0?1.0:0.0;
+      float pw=tn*(2.0*uTan/uRes.y);
+      float isHB=(id==uHiBall)?1.0:0.0;
+      float crease=0.0;
+      for(int j=0;j<16;j++){ if(j>=uNB)break; if(j==id)continue;
+        float dj=abs(length(p-uB[j])-uR[j]); crease=max(crease,1.0-smoothstep(0.0,pw*(1.6+isHB),dj)); }
+      crease*=uCrease*vis;
+      float lm=sphLines(n,uR[id],pw*(1.0+isHB),16.0,10.0);
       float lam=0.35+0.65*abs(dot(n,L));
       float rim=pow(1.0-abs(dot(n,rd)),2.0);
+      if(uWire==1){ a=vis*max(lm*0.95,crease); lam=1.0; rim=0.0; c*=1.25; }
+      else { a=max(a,crease*0.85); }
+      c=mix(c,vec3(1.0,0.97,0.9),crease*0.65);
+      if(isHB>0.0){ a=max(a,0.25+0.15*sin(uTime*6.0)); c=mix(c,vec3(1.0),0.45); }
+      if(dep>0 && gFilm==0) a=0.0;   // every neighbouring bubble here has coalesced with this one: no film
       col+=trans*a*(c*lam+0.25*rim); trans*=(1.0-a);
     } else {
       int j=id-uNB; vec3 n=normalize(p-uS[j].xyz);
       float a=uSphA*0.9;
       float hi=(j==uHi)?1.0:0.0;
       vec3 c=ordCol(uSm[j]); float lam=0.4+0.6*abs(dot(n,L)); float rim=pow(1.0-abs(dot(n,rd)),2.0);
+      if(uWire==1){ float pw2=tn*(2.0*uTan/uRes.y); a=(uSphA>0.0?1.0:0.0)*sphLines(n,uS[j].w,pw2*(1.0+hi),12.0,8.0)*0.95; lam=1.0; rim=0.0; }
       col+=trans*a*(c*lam+0.5*rim+hi*(0.5+0.5*sin(uTime*6.0))); trans*=(1.0-a);
     }
     tcur=tn;
@@ -331,15 +366,16 @@ in vec2 p; void main(){ gl_Position=vec4(p,0.0,1.0); }
 const $=id=>document.getElementById(id);
 const P0_PA=6.31e34;                       // k/s^3 with k = 234.5 MeV, s = 0.8414 fm
 const BC_TH=Math.acos(-2/3)*180/Math.PI, BC_H=1/Math.sqrt(10);
-const S={N:6,th:BC_TH,H:BC_H,q:1,mode:0,showOrd:new Set([4]),hi:-1,yaw:0.6,pitch:0.25,dist:7,auto:false};
+const S={rm:new Set(),hb:-1,live:false,N:6,th:BC_TH,H:BC_H,q:1,mode:0,showOrd:new Set([4]),hi:-1,yaw:0.6,pitch:0.25,dist:7,auto:false};
 let balls=[], spheres=[], allSph=[], dirty=true, glOK=false;
 
 /* ---------- geometry ---------- */
-function buildBalls(){
+function buildBalls(qq){
+  const qv=(qq===undefined)?S.q:qq;
   const th=S.th*Math.PI/180, den=2*(1-Math.cos(th));
   const R=den<1e-4?0:Math.sqrt(Math.max(0,(1-S.H*S.H)/den));
   const nb=S.N+3; balls=[]; let my=0;
-  for(let k=0;k<nb;k++){ balls.push([S.q*R*Math.cos(k*th),S.q*k*S.H,S.q*R*Math.sin(k*th)]); my+=balls[k][1]; }
+  for(let k=0;k<nb;k++){ balls.push([qv*R*Math.cos(k*th),qv*k*S.H,qv*R*Math.sin(k*th)]); my+=balls[k][1]; }
   my/=nb; for(const b of balls) b[1]-=my;
   return R;
 }
@@ -389,15 +425,15 @@ function meb(pts){ const s=welzl(pts,pts.length,[]); return s; }
 
 function findSpheres(){
   const nb=balls.length, map=new Map(); const out=[];
-  const tot=1<<nb;
+  const tot=1<<nb; let rmMask=0; for(const i of S.rm) rmMask|=1<<i;
   for(let mask=3;mask<tot;mask++){
-    if((mask&(mask-1))===0)continue;
+    if((mask&(mask-1))===0)continue; if(mask&rmMask)continue;
     const pts=[]; for(let i=0;i<nb;i++) if(mask>>i&1) pts.push(balls[i]);
     const s=meb(pts); if(!s)continue; const r=1-Math.sqrt(s.r2);
     if(r<0.01)continue;
     const key=s.c.map(v=>Math.round(v*500)).join(',')+'|'+Math.round(r*500);
     if(map.has(key))continue;
-    let m=0; for(let i=0;i<nb;i++) if(Math.sqrt(d2(balls[i],s.c))+r<=1+1e-9) m++;
+    let m=0; for(let i=0;i<nb;i++) if(!S.rm.has(i)&&Math.sqrt(d2(balls[i],s.c))+r<=1+1e-9) m++;
     const o={c:s.c,r,m,mask,fifth:-1,mean:0};
     map.set(key,o); out.push(o);
   }
@@ -413,19 +449,20 @@ function meanDepth(o){
   for(let i=0;i<n;i++){
     const u=(i+0.5)/n, ph=i*2.399963, cz=1-2*((i*0.6180339887)%1), sz=Math.sqrt(1-cz*cz);
     const rr=o.r*Math.cbrt(u); const p=[o.c[0]+rr*sz*Math.cos(ph),o.c[1]+rr*sz*Math.sin(ph),o.c[2]+rr*cz];
-    let d=0; for(let bi=0;bi<balls.length;bi++){ const rr=bub.on?bub.rad[bi]:1; if(!(bub.on&&bub.dead[bi])&&d2(p,balls[bi])<rr*rr) d++; } sum+=d;
+    let d=0; for(let bi=0;bi<balls.length;bi++){ const rr=bub.on?bub.rad[bi]:1; if(!(bub.on&&bub.dead[bi])&&!S.rm.has(bi)&&d2(p,balls[bi])<rr*rr) d++; } sum+=d;
   }
   return sum/n;
 }
 
 /* ---------- bubble rules ---------- */
 const bub={on:false,rad:[],coal:[],dead:[],fifth:[],stat:{}};
+let FS_IT=6000;
 function fifthSolve(cs,rs){
   // largest ball inside the intersection of balls (cs[i], rs[i]): minimise f(x)=max_i(|x-c_i|-r_i), radius = -f
   let x=[0,0,0]; for(const c of cs) for(let a=0;a<3;a++) x[a]+=c[a]/cs.length;
   const f=p=>{let m=-1e9,k=0;for(let i=0;i<cs.length;i++){const v=Math.sqrt(d2(p,cs[i]))-rs[i];if(v>m){m=v;k=i;}}return[m,k];};
   let best=x.slice(),bv=f(x)[0];
-  for(let it=0;it<6000;it++){
+  for(let it=0;it<FS_IT;it++){
     const [v,k]=f(x); if(v<bv){bv=v;best=x.slice();}
     const dx=[x[0]-cs[k][0],x[1]-cs[k][1],x[2]-cs[k][2]]; const l=Math.hypot(...dx)||1;
     const st=0.05/Math.sqrt(it+1); for(let a=0;a<3;a++) x[a]-=st*dx[a]/l;
@@ -440,7 +477,7 @@ function computeBubble(){
     const d=Math.sqrt(d2(balls[i],balls[j])); const e=Math.max(0,1-d/2); eps[i][j]=eps[j][i]=e;
     if(e>0){ strain[i]+=e; strain[j]+=e; }
   }
-  const dead=Array(nb).fill(false);
+  const dead=Array(nb).fill(false); for(const i of S.rm) dead[i]=true;
   for(let i=0;i<nb;i++)for(let j=i+1;j<nb;j++){
     if(eps[i][j]>=er){ const v=strain[i]>=strain[j]?i:j; dead[v]=true; }
   }
@@ -471,9 +508,64 @@ function bubbleSpheres(){
   const out=[]; for(const f of bub.fifth) if(!f.lost){ const o={c:f.c,r:f.r,m:4,mask:15<<f.k,fifth:f.k,mean:0}; out.push(o);} return out;
 }
 
+/* ---------- live motion ---------- */
+let liveFrame=0;
+function liveFifth(){
+  const out=[], nb=balls.length;
+  for(let k=0;k+3<nb;k++){
+    if([k,k+1,k+2,k+3].some(i=>S.rm.has(i))) continue;
+    const sm=meb([balls[k],balls[k+1],balls[k+2],balls[k+3]]); if(!sm) continue; const r=1-Math.sqrt(sm.r2);
+    if(r>0.01) out.push({c:sm.c,r,m:4,mask:15<<k,fifth:k,mean:0});
+  }
+  return out;
+}
+function liveStep(t){
+  const sec=t/1000, amp=parseFloat($('bra').value), sp=parseFloat($('brs').value), jg=parseFloat($('jg').value);
+  const qt=$('brt').checked? S.q*(1+amp*Math.sin(sec*sp*6.2832)) : S.q;
+  buildBalls(qt);
+  if(jg>0) balls.forEach((b,i)=>{ for(let a=0;a<3;a++) b[a]+=jg*(Math.sin(sec*(1.1+0.37*a)+i*2.17+a*1.3)*0.6+Math.sin(sec*(2.3+0.21*a)+i*0.93+a*2.1)*0.4); });
+  FS_IT=1200; bub.on=$('bub').checked;
+  if(bub.on){ computeBubble(); spheres=bubbleSpheres().sort((a,b)=>b.r-a.r).slice(0,32); }
+  else spheres=liveFifth().slice(0,32);
+  S.hi=-1;
+  if(++liveFrame%8===0){
+    $('geo').innerHTML='live: squeeze q = '+fmt(qt,3)+' · '+spheres.length+' fifth sphere'+(spheres.length===1?'':'s')+' · radii '+(spheres.length?fmt(Math.min(...spheres.map(o=>o.r)),3)+' to '+fmt(Math.max(...spheres.map(o=>o.r)),3):'none');
+    if(S.hb>=0) inspect();
+  }
+  dirty=true;
+}
+function liveOn(){ return $('brt').checked || parseFloat($('jg').value)>0; }
+function syncLive(){
+  const was=S.live; S.live=liveOn();
+  if(was&&!S.live){ FS_IT=6000; refreshAll(); }
+  if(!was&&S.live){ $('list').innerHTML='<div class="note">List paused while motion is on.</div>'; }
+}
+['brt','bra','brs','jg'].forEach(id=>$(id).addEventListener('input',syncLive));
+['brt'].forEach(id=>$(id).addEventListener('change',syncLive));
+
+/* ---------- ball inspector ---------- */
+function inspect(){
+  const i=S.hb; if(i<0||i>=balls.length){ $('insp').style.display='none'; return; }
+  $('insp').style.display='';
+  const nb=balls.length, ec=parseFloat($('ec').value), er=Math.max(parseFloat($('er').value),ec+0.01);
+  const parents=[]; for(let k=Math.max(0,i-3);k<=Math.min(i,nb-4);k++) parents.push(k+1);
+  const removed=S.rm.has(i), dead=bub.on&&bub.dead[i];
+  let rows=[], tot=0;
+  for(let j=0;j<nb;j++){ if(j===i)continue; const d=Math.sqrt(d2(balls[i],balls[j])); const e=Math.max(0,1-d/2); if(e<=0)continue; tot+=e;
+    const same=Math.abs(i-j)<=3; let st='film intact (rebound)';
+    if(S.rm.has(j)) st='removed'; else if(bub.on){ st=bub.dead[j]?'ruptured':((bub.coal[i]>>j)&1)?'coalesced':'film intact (rebound)'; }
+    rows.push('ball '+(j+1)+': d '+fmt(d,3)+', ε '+fmt(e,2)+(same?' · same parent':' · other parent')+(bub.on||S.rm.has(j)?' · '+st:'')); }
+  $('inspt').innerHTML='<b>Ball '+(i+1)+'</b> of '+nb+(removed?' (removed)':dead?' (ruptured)':'')+'<br>in parent'+(parents.length>1?'s ':' ')+parents.join(', ')+
+    '<br>radius '+fmt(bub.on?bub.rad[i]:1,3)+' · total strain Σε '+fmt(tot,2)+'<br>'+(rows.length?rows.join('<br>'):'touches no other ball');
+  $('rmb').textContent=removed?'restore ball':'remove ball';
+}
+$('clb').onclick=()=>{ S.hb=-1; $('insp').style.display='none'; dirty=true; };
+$('rmb').onclick=()=>{ const i=S.hb; if(i<0)return; if(S.rm.has(i)) S.rm.delete(i); else S.rm.add(i); if(S.live) dirty=true; else refreshAll(); inspect(); };
+
 /* ---------- UI ---------- */
 function fmt(v,n){return (+v).toFixed(n);}
 function refreshAll(){
+  FS_IT=6000;
   const R=buildBalls();
   bub.on=$('bub').checked;
   if(bub.on){ computeBubble(); allSph=bubbleSpheres(); } else allSph=findSpheres();
@@ -483,7 +575,8 @@ function refreshAll(){
     (p0?' · fifth sphere of parent 1: r = '+fmt(p0.r,4)+' s':' · parent 1 has no fifth sphere at this squeeze')+
     '<br>consecutive centres '+fmt(Math.sqrt(d2(balls[0],balls[1])),4)+' · 1-to-3 apart '+fmt(Math.sqrt(d2(balls[0],balls[3])),4)+' · 1-to-4 apart '+fmt(balls.length>4?Math.sqrt(d2(balls[0],balls[4])):NaN,4);
   if(bub.on){ S.showOrd=new Set([4]); $('ord').style.display='none'; } else $('ord').style.display='';
-  buildOrderTable(); pickSpheres(); dirty=true;
+  S.rm=new Set([...S.rm].filter(i=>i<balls.length)); if(S.hb>=balls.length) S.hb=-1;
+  buildOrderTable(); pickSpheres(); inspect(); dirty=true;
 }
 function buildOrderTable(){
   const by={}; for(const o of allSph){(by[o.m]=by[o.m]||[]).push(o);}
@@ -537,8 +630,8 @@ $('pStack').onclick=()=>setChain(0,1);
 $('pZig').onclick=()=>setChain(180,0.3);
 const sl=(id,out,f)=>{ $(id).addEventListener('input',()=>{ $(out).textContent=f($(id).value); dirty=true; }); $(out).textContent=f($(id).value); };
 sl('sa','sav',v=>(+v).toFixed(2)); sl('gl','glv',v=>(+v).toFixed(2)); sl('dl','dlv',v=>(+v).toFixed(3)); sl('ds','dsv',v=>(+v).toFixed(2));
-sl('ec','ecv',v=>(+v).toFixed(2)); sl('er','erv',v=>(+v).toFixed(2)); sl('kp','kpv',v=>(+v).toFixed(3)); sl('ab','abv',v=>(+v).toFixed(2)); sl('bn','bnv',v=>v); sl('cp','cpv',v=>(+v).toFixed(2)); sl('qs','qsv',v=>(+v).toFixed(2)); sl('hm','hmv',v=>v);
-['sMem','sSkin','sHeart','sSph','sSkel','cut','cax'].forEach(id=>$(id).addEventListener('change',()=>dirty=true));
+sl('ec','ecv',v=>(+v).toFixed(2)); sl('er','erv',v=>(+v).toFixed(2)); sl('kp','kpv',v=>(+v).toFixed(3)); sl('bra','brav',v=>(+v).toFixed(2)); sl('brs','brsv',v=>(+v).toFixed(2)); sl('jg','jgv',v=>(+v).toFixed(3)); sl('ab','abv',v=>(+v).toFixed(2)); sl('bn','bnv',v=>v); sl('cp','cpv',v=>(+v).toFixed(2)); sl('qs','qsv',v=>(+v).toFixed(2)); sl('hm','hmv',v=>v);
+['sMem','sSkin','sHeart','sSph','sSkel','sCrease','sGlow','cut','cax'].forEach(id=>$(id).addEventListener('change',()=>dirty=true));
 ['bub'].forEach(id=>$(id).addEventListener('change',()=>refreshAll()));
 ['ec','er','kp'].forEach(id=>$(id).addEventListener('input',()=>{ if($('bub').checked) refreshAll(); }));
 $('hr').onchange=()=>{ $('hmrow').style.display=$('hr').value==='1'?'flex':'none'; dirty=true; };
@@ -548,9 +641,10 @@ document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>setMode(+b.d
 function setMode(m){
   S.mode=m; document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',+x.dataset.m===m));
   $('fsTrace').style.display=m===2?'block':'none';
-  if(m===0){ $('sa').value=0.35; $('gl').value=0.5; }
-  if(m===1){ $('sa').value=0.08; $('gl').value=2.6; }
+  if(m===0){ $('sa').value=0.35; $('gl').value=0.5; $('sGlow').checked=true; }
+  if(m===1){ $('sa').value=0.08; $('gl').value=2.6; $('sGlow').checked=true; }
   if(m===2){ $('qs').value=0.4; resize(); }
+  if(m===3){ $('sGlow').checked=false; $('sa').value=0.6; $('gl').value=0.5; }
   ['sa','gl'].forEach(i=>$(i).dispatchEvent(new Event('input')));
   dirty=true;
 }
@@ -600,14 +694,14 @@ function draw(t){
   gl.uniform1f(U.uTan,Math.tan(0.5*40*Math.PI/180));
   const nb=balls.length; gl.uniform1i(U.uNB,nb);
   const bf=new Float32Array(48), rf=new Float32Array(16).fill(1), cf=new Int32Array(16);
-  balls.forEach((b,i)=>{ const dead=bub.on&&bub.dead[i]; bf[3*i]=dead?1e4:b[0];bf[3*i+1]=b[1];bf[3*i+2]=b[2]; if(bub.on){ rf[i]=bub.rad[i]; cf[i]=bub.coal[i]; } });
+  balls.forEach((b,i)=>{ const dead=(bub.on&&bub.dead[i])||S.rm.has(i); bf[3*i]=dead?1e4:b[0];bf[3*i+1]=b[1];bf[3*i+2]=b[2]; if(bub.on){ rf[i]=bub.rad[i]; cf[i]=bub.coal[i]; } });
   gl.uniform3fv(U.uB,bf); gl.uniform1fv(U.uR,rf); gl.uniform1iv(U.uCoal,cf);
   const ns=S.mode===9?0:spheres.length; gl.uniform1i(U.uNS,ns);
   const sf=new Float32Array(128), sm=new Float32Array(32);
   spheres.forEach((o,i)=>{sf[4*i]=o.c[0];sf[4*i+1]=o.c[1];sf[4*i+2]=o.c[2];sf[4*i+3]=o.r;sm[i]=o.m;});
   gl.uniform4fv(U.uS,sf); gl.uniform1fv(U.uSm,sm); gl.uniform1i(U.uHi,S.hi);
-  gl.uniform1i(U.uMode,S.mode);
-  const sa=parseFloat($('sa').value), glow=parseFloat($('gl').value);
+  gl.uniform1i(U.uMode,S.mode===3?0:S.mode); gl.uniform1i(U.uWire,S.mode===3?1:0); gl.uniform1f(U.uCrease,$('sCrease').checked?1:0); gl.uniform1i(U.uHiBall,S.hb);
+  const sa=S.mode===3?1:parseFloat($('sa').value), glow=$('sGlow').checked?parseFloat($('gl').value):0;
   gl.uniform1f(U.uSurf,1.0);
   gl.uniform1f(U.uMemA,$('sMem').checked?sa:0); gl.uniform1f(U.uSkinA,$('sSkin').checked?sa*0.7:0); gl.uniform1f(U.uHeartA,$('sHeart').checked?Math.min(1,sa*1.1):0);
   gl.uniform1f(U.uSphA,$('sSph').checked?1:0); gl.uniform1f(U.uGlow,glow);
@@ -616,7 +710,7 @@ function draw(t){
   gl.uniform1i(U.uCutOn,$('cut').checked?1:0); u3('uCutN',cn); gl.uniform1f(U.uCutD,parseFloat($('cp').value));
   // skeleton edges
   const e0=new Float32Array(144),e1=new Float32Array(144); let ne=0;
-  for(let i=0;i<nb;i++)for(let j=i+1;j<=i+3&&j<nb;j++){ if(ne>=48)break; if(bub.on&&(bub.dead[i]||bub.dead[j]))continue; for(let a=0;a<3;a++){e0[3*ne+a]=balls[i][a];e1[3*ne+a]=balls[j][a];} ne++; }
+  for(let i=0;i<nb;i++)for(let j=i+1;j<=i+3&&j<nb;j++){ if(ne>=48)break; if((bub.on&&(bub.dead[i]||bub.dead[j]))||S.rm.has(i)||S.rm.has(j))continue; for(let a=0;a<3;a++){e0[3*ne+a]=balls[i][a];e1[3*ne+a]=balls[j][a];} ne++; }
   gl.uniform1i(U.uNE,ne); gl.uniform3fv(U.uE0,e0); gl.uniform3fv(U.uE1,e1); gl.uniform1i(U.uXray,$('sSkel').checked?1:0);
   gl.uniform1f(U.uDelta,parseFloat($('dl').value)); gl.uniform1f(U.uDeltaS,parseFloat($('ds').value));
   gl.uniform1f(U.uAbsorb,parseFloat($('ab').value)); gl.uniform1i(U.uBounces,+$('bn').value);
@@ -624,6 +718,7 @@ function draw(t){
   gl.drawArrays(gl.TRIANGLES,0,3);
 }
 function loop(t){
+  if(S.live) liveStep(t);
   if(S.auto){ S.yaw+=0.006; dirty=true; }
   if(S.hi>=0) dirty=true;
   if(dirty){ dirty=false; draw(t); }
@@ -641,16 +736,22 @@ function pickAt(e){
   const rc=cv.getBoundingClientRect(), x=((e.clientX-rc.left)/rc.width)*2-1, y=1-((e.clientY-rc.top)/rc.height)*2;
   const cm=camVectors(), tn=Math.tan(0.5*40*Math.PI/180), asp=rc.width/rc.height;
   let d=[0,1,2].map(a=>cm.f[a]+cm.r[a]*x*asp*tn+cm.u[a]*y*tn); const dl=Math.hypot(...d); d=d.map(v=>v/dl);
+  if($('pk').value==='ball'){
+    let bi=-1,bt2=1e9;
+    balls.forEach((c,i)=>{ if(S.rm.has(i)||(bub.on&&bub.dead[i]))return; const r=bub.on?bub.rad[i]:1; const oc=[0,1,2].map(a=>cm.pos[a]-c[a]); const b=oc[0]*d[0]+oc[1]*d[1]+oc[2]*d[2];
+      const cc=oc[0]**2+oc[1]**2+oc[2]**2-r*r; const disc=b*b-cc; if(disc>0){ const t=-b-Math.sqrt(disc); if(t>0&&t<bt2){bt2=t;bi=i;} } });
+    S.hb=(bi===S.hb)?-1:bi; inspect(); dirty=true; return;
+  }
   let best=-1,bt=1e9;
   spheres.forEach((o,i)=>{ const oc=[0,1,2].map(a=>cm.pos[a]-o.c[a]); const b=oc[0]*d[0]+oc[1]*d[1]+oc[2]*d[2];
     const c=oc[0]**2+oc[1]**2+oc[2]**2-o.r*o.r; const disc=b*b-c; if(disc>0){ const t=-b-Math.sqrt(disc); if(t>0&&t<bt){bt=t;best=i;} } });
   S.hi=best; markSel(); dirty=true;
   if(best>=0) $('list').children[best].scrollIntoView({block:'nearest'});
 }
-function hud(){ $('hud').textContent=({0:'Layers: translucent surfaces with a depth glow.',1:'Light up: every overlap glows by how many balls cover it.',2:'Raytrace: rays bend where the overlap depth changes.'})[S.mode]; }
+function hud(){ $('hud').textContent=({0:'Layers: translucent surfaces, bright creases where surfaces cross, optional depth glow.',3:'Wire: every ball surface as a coloured mesh (red membrane, tan skin, pink heart).',1:'Light up: every overlap glows by how many balls cover it.',2:'Raytrace: rays bend where the overlap depth changes.'})[S.mode]; }
 
 /* ---------- start ---------- */
-window.__lab={bub,computeBubble,S,balls:()=>balls,all:()=>allSph,shown:()=>spheres,refresh:refreshAll,setMode,draw:()=>{dirty=true;},meb,setHi:i=>{S.hi=i;markSel();dirty=true;}};
+window.__lab={liveStep,syncLive,inspect,bub,computeBubble,S,balls:()=>balls,all:()=>allSph,shown:()=>spheres,refresh:refreshAll,setMode,draw:()=>{dirty=true;},meb,setHi:i=>{S.hi=i;markSel();dirty=true;}};
 if(initGL()){ resize(); refreshAll(); setMode(0); hud(); document.querySelectorAll('#modes button').forEach(b=>b.addEventListener('click',hud)); requestAnimationFrame(loop); }
 </script>
 </body>

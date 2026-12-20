@@ -20,3 +20,6 @@ Checks run (six parents, BC helix, headless browser):
 - q = 0.4: seven balls ruptured and all six fifth spheres are lost.
 
 Open: what triggers rupture; whether compression should also come from coalesced pairs; whether a time-ordered process (one event at a time, with recomputation) changes the outcome; any comparison with real bubble-raft data.
+
+## Lab controls added later the same day
+Wire tab (each ball surface drawn as a mesh in its layer colour); creases (bright lines where two ball surfaces cross, in every mode); a separate depth-glow switch (the glow used to stay on when every layer was ticked off); a Motion panel (breathe: the squeeze q oscillates; jiggle: smooth small movements of each centre), which recomputes the fifth spheres live and, with bubble mode on, applies the rebound, coalescence and rupture rules every frame; a ball inspector (click a ball: its parents, radius, total strain and each contact's state; remove or restore a ball, which recomputes everything without it). Motion pauses the sphere list and the order table. Nothing here is derived; these are exploration tools.
