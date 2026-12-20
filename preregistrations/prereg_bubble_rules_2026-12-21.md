@@ -20,3 +20,15 @@ Any comparison with real bubble-raft or froth data; the choice of thresholds, st
 
 ## Comparison count
 6 judged: B1 to B6. Thresholds fixed. A miss is a null about this toy model, not retuned; any change after results is a post-hoc amendment.
+
+---
+# RESULTS (appended 21 Dec 2026; thresholds unchanged). Script: sims/bubble_checks.py (Python port of the lab's rules, defaults).
+Passed 4 of 6.
+- B1 **miss**. With stiffness 0 the fifth spheres are not 0.3876 at squeezes other than 1: 29 of the 33 squeeze values fail, for example lost at squeeze 1.9 (the balls no longer overlap in fours). The prediction was misspecified: squeeze scales the helix, so the geometric fifth sphere changes with it whatever the stiffness. What stiffness 0 does remove is the compression; the rigid value 0.3876 at squeeze 1 was confirmed in the earlier lab check (all six fifth spheres 0.3876 within 1e-3). Recorded as a miss, not retuned.
+- B2 pass. Ruptured balls by squeeze, 1.9 down to 0.3: 0 for every value down to squeeze 0.45, then 5, 7, 7.
+- B3 pass. A fifth sphere is lost exactly when one of its four balls ruptured (or its radius is below 0.01).
+- B4 pass. Moving one interior ball by 0.05 changes the radius of a ball four or more places away by up to 1.85e-3, above the 1e-4 threshold: the influence reaches other parents, as declared.
+- B5 **miss**. The end parents' fifth spheres are 0.3460 and the interior ones 0.3452: a difference of 0.0008, below the 0.002 threshold. There is an end effect, but it is smaller than the prediction required. Recorded as a miss.
+- B6 pass. Reversing the ball numbering changes the radii by 1.1e-16.
+
+What this shows: the toy model obeys the declared rules where the rules are well defined (monotone rupture, lost fifth spheres, influence across parents, no dependence on numbering). It also showed that B1 was badly worded. None of this tests a physical bubble raft.
