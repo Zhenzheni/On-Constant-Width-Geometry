@@ -2,7 +2,7 @@
 
 Oct 19, 2026
 
-Chris Peterson · Version 3, October 2026 · Section 6 revised 18 December 2026 · Section 3.4 added 20 December 2026
+Chris Peterson · Version 3, October 2026 · Section 6 revised 18 December 2026 · Section 3.4 added 20 December 2026, extended 21 December 2026
 
 ## Abstract
 
@@ -142,7 +142,9 @@ A single body's interior is graded: overlap depth (how many of the four balls co
 
 **Along the helix \[computed\].** With a unit ball on every vertex of the BC chain, the high-overlap core has its tips at the helix vertices, so its exact reach from the axis is the helix radius 3√3/10 s = 0.5196 s (scripts sims/helix\_core\_by\_depth.py, helix\_core\_tip.py). The 0.512 s measured on the mesh of the volumetric page is read as this value seen through the mesh grid (sims/volumetric\_core\_check.py); the match with the single-body 0.5125 s above is treated as a coincidence. The author declared the heart edge to be 0.5196 s on 19 December 2026. The volumetric page's text said the core is where four or more bodies overlap, but the surface it draws sits at depth 5 to 6.
 
-**Spheres inside overlaps along the helix \[computed\], exploratory.** For six parents (nine balls) the enumeration of sims/sphere\_lab.html finds spheres of order 2 (radius 0.5 s, 21 of them), order 3 (0.4226 s, 19), order 4 (0.3876 s, 10), order 5 (0.1835 s, 5) and order 6 (0.134 s, 4), and none above order 6. Order 4 has more spheres than the six parents' own fifth spheres, so some come from non-consecutive balls. Nothing here was preregistered, and no physical reading rests on it.
+**Spheres inside overlaps along the helix \[computed\], exploratory.** For six parents (nine balls) the enumeration of sims/sphere\_lab.html finds spheres of order 2 (radius 0.5 s, 21 of them), order 3 (0.4226 s, 19), order 4 (0.3876 s, 10), order 5 (0.1835 s, 5) and order 6 (0.134 s, 4), and none above order 6. Order 4 has more spheres than the six parents' own fifth spheres, so some come from non-consecutive balls. Exactly, orders 4, 5 and 6 are 1 − √6/4, 1 − √6/3 and 1 − √3/2 (0.3876, 0.1835 and 0.1340 s), from smallest enclosing radii √6/4, √6/3 and √3/2 (sims/order5\_check.py, exact over every subset of the nine balls) \[computed\]. The order-5 value equals the face bulge above exactly, because √6/4 + √6/12 = √6/3; this is an algebraic identity between two constructions, and whether it reflects one common object is untested. Nothing here was preregistered, and no physical reading rests on it.
+
+**Contact rules between bodies, author's declaration \[speculative\].** On 20 and 21 December 2026 the author declared that the parent, each ball and each fifth sphere behave as nested bubbles, with bubble-raft and bubble-packing rules between neighbouring bodies. A contact has three outcomes: rebound (non-coalescing contact), coalescence, and rupture. Rupture is triggered by compressive strain, compression comes from every contact (coalesced or intact, within a parent or between parents), and every part influences the others. The Sphere Lab implements a toy version (strain 1 − d/(r\_i + r\_j) from current radii, iterated to a fixed point, with adjustable thresholds); its numbers are exploration only, are not derived, and were not preregistered (notes/bubble\_mode\_rules\_2026-12-20.md).
 
 ## 4. The Boerdijk–Coxeter helix
 
@@ -450,7 +452,7 @@ Two code items follow from row 14. The "Right" button and the per-level sign in 
 5. A closed form for the effective twist 199.23°, and a derivation, if one exists, of the halving rule.
 6. Frontier behaviour of the self-similar scaling, where units are partial and unjoined.
 7. The Reuleaux n-gon family: whether a void and join analogue exists for n = 5 and 7 (the fork-angle formula is settled, see correction 15). Update 18 December 2026: taking the 3D unit as the n-gon with an apex D at distance s from every vertex (apex carries a ball; the unit is not equidistant and is not a regular polytope), the circumradius is 0.5257s for n = 5 and 0.5129s for n = 7, the apex height 0.8507s and 0.8585s, and the core bulges past the hull faces by 0.1493s and 0.1415s (0.1835s for n = 3, reproduced) (sims/reuleaux\_ngon\_unit.py, sampled; not yet a derivation). What plays the role of the helix is not yet decided.
-8. The fifth-sphere chain along the helix (update 20 December 2026: by arithmetic, with unit balls on the BC helix each fifth sphere overlaps its next two neighbours on each side and not the third, and every axis point lies inside two or three fifth spheres, so there is no empty tube; centres are 0.4082, 0.6667 and 0.9526 s apart for steps of 1, 2 and 3 parents; script: sims/fifth\_sphere\_chain.py). Still open: how the layers of Section 3.4 extend along the helix, and which bubble-raft contact rule (rebound, coalescence or rupture) governs neighbouring bodies' membranes (to be preregistered before any run).
+8. The fifth-sphere chain along the helix (update 20 December 2026: by arithmetic, with unit balls on the BC helix each fifth sphere overlaps its next two neighbours on each side and not the third, and every axis point lies inside two or three fifth spheres, so there is no empty tube; centres are 0.4082, 0.6667 and 0.9526 s apart for steps of 1, 2 and 3 parents; script: sims/fifth\_sphere\_chain.py). Still open: how the layers of Section 3.4 extend along the helix, and the quantitative form of the contact rules declared in Section 3.4 (the strain law and thresholds of the toy model are placeholders; to be preregistered before any run).
 9. For any physical reading, a mechanism and a prediction that could fail, including the RAR comparison with a baseline of equal freedom.
 
 ## Appendix: reproduction and references
