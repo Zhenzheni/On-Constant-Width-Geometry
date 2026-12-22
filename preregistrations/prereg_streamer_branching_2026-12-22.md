@@ -29,3 +29,27 @@ Whether the model has any physical reason for streamers to sit at these states; 
 Searches (two rounds, including the sprite-streamer-splitting reviews by Stenbaek-Nielsen and colleagues, AGU abstracts on splitting statistics, and the UNH thesis on streamer dynamics) found no published numerical mean and standard deviation of the branching angle of sprite streamers, by polarity or pooled. What they say: splitting is observed in both downward and upward streamers; a statistical survey of splitting was done as a function of the angle from the local vertical (abstract only, no values); the UNH thesis reports a branching-angle distribution from 41 events and says its sprite findings differ from laboratory experiments (the abstract gives no numbers). The thesis full text (PDF) could not be downloaded from here. S1 and S2 are therefore neither passed nor missed.
 To run it: the thesis full text (https://scholars.unh.edu/dissertation/2833/) attached by the author, or any other source with branching angles for downward and upward sprite streamers. The declaration above stays fixed in the meantime.
 Note, not scored: the thesis abstract's statement that sprite results differ from laboratory ones bears on the assignment, since the assignment was suggested by laboratory numbers; if sprite angles differ from 43 and 29 deg, the soft-point and second-state assignment gets no support from the lab values and has to stand on the sprite values alone.
+
+---
+# RESULT (appended 22 Dec 2026, after the author supplied the thesis full text; declaration, thresholds and scoring rule unchanged)
+Source: J. Koile, "Streamer Dynamics in Thunderstorm and Near-Ionospheric Environments", University of New Hampshire (dissertation 2833), Section 9.4.3 and Chapter 10, read from the PDF.
+
+## What the thesis reports [cited]
+- One carrot sprite, captured 3 June 2019 at Langmuir Laboratory, imaged at 100,000 frames per second; branching events at altitudes 62 to 66 km.
+- Branching angle = angle between the two outermost daughter streamers of one branching event, measured from five-frame average trajectories. 38 branching events in the fit; 5 events above 65 deg (69.44, 82.03, 90.17 deg among those shown) are set aside as outliers; the thesis says the mean and deviation are "relatively unchanged" if they are included.
+- Normal-distribution fit: 31.76 deg with standard deviation 16.52 deg (Section 9.4.3); the Chapter 10 summary gives 31.8 deg with 14.28 deg. The two deviations differ and the thesis does not explain why.
+- Tracking-algorithm angles agree with hand measurements to about 4 deg on average.
+- The images are two-dimensional, so the angles are a minimum value and the distribution is likely positively skewed; the thesis says its value is lower than the laboratory stereo-imaging result (Nijdam et al., 39 deg at 1000 mbar and 46 deg at 200 mbar, standard deviations 11 and 13 deg).
+- The thesis does not separate upward from downward streamers in the branching-angle statistic.
+
+## Scoring under the preregistered rule
+S1 and S2: **not scored.** The preregistration says a single angle reported for both polarities pooled is not scored against either bout and the test counts as not run. The thesis reports one pooled angle from one sprite event, so the rule applies. The test therefore stays not run, not passed and not missed.
+
+## Unscored observations (not evidence for or against the assignment)
+- The pooled mean, 31.76 deg, is far from the soft-point prediction for positive streamers (46.24 deg, 14.5 deg away, about 0.9 of the larger deviation and 1.0 of the smaller) and close to the second-state prediction for negative streamers (30.00 deg). But the event the thesis follows begins with a downward streamer, which is positive, and the analysis does not say how many of the 38 branchings are upward, so nothing can be assigned to a polarity.
+- The two-dimensional projection biases the angle low, so a 3D value would be higher than 31.76 deg; by how much is unknown.
+- The data are one event at 62 to 66 km altitude.
+- Because I now know these numbers, any reuse of this dataset for the assignment would be post hoc.
+
+## What would settle it
+Branching angles for downward and upward sprite streamers reported separately, ideally in three dimensions, or the per-event polarity for the 38 events if the author of the thesis holds it. The thesis itself lists stereo imaging of sprites as the future work needed for the angle question.
