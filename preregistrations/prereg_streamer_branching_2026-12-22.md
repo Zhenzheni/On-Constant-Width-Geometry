@@ -23,3 +23,9 @@ Whether the model has any physical reason for streamers to sit at these states; 
 
 ## Comparison count
 2 judged at most (S1, S2). Miss = null for the assignment, not retuned.
+
+---
+# STATUS (appended 22 Dec 2026): not run, judged data not obtained
+Searches (two rounds, including the sprite-streamer-splitting reviews by Stenbaek-Nielsen and colleagues, AGU abstracts on splitting statistics, and the UNH thesis on streamer dynamics) found no published numerical mean and standard deviation of the branching angle of sprite streamers, by polarity or pooled. What they say: splitting is observed in both downward and upward streamers; a statistical survey of splitting was done as a function of the angle from the local vertical (abstract only, no values); the UNH thesis reports a branching-angle distribution from 41 events and says its sprite findings differ from laboratory experiments (the abstract gives no numbers). The thesis full text (PDF) could not be downloaded from here. S1 and S2 are therefore neither passed nor missed.
+To run it: the thesis full text (https://scholars.unh.edu/dissertation/2833/) attached by the author, or any other source with branching angles for downward and upward sprite streamers. The declaration above stays fixed in the meantime.
+Note, not scored: the thesis abstract's statement that sprite results differ from laboratory ones bears on the assignment, since the assignment was suggested by laboratory numbers; if sprite angles differ from 43 and 29 deg, the soft-point and second-state assignment gets no support from the lab values and has to stand on the sprite values alone.
