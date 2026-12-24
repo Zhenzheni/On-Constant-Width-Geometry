@@ -22,3 +22,22 @@ Rupture and coalescence (not in this version; ball radii stay 1); non-hexagonal 
 
 ## Comparison count
 4 judged (R1 to R4). Thresholds fixed. A miss is a null for that prediction, not retuned.
+
+---
+# RESULTS (appended 25 Dec 2026). Script: sims/chain_relaxation.py (run A with no argument, run B with argument 41); scan: sims/chain_relaxation_scan.py
+
+## Run A: neighbour chains of 9 balls, as first implemented
+R1 pass. R2 to R4: not interpretable. With neighbours the same short length as the central chain, the central chain slid out of the bath along its axis (displacements of 4 to 5 units) with its struts unchanged, so nothing was squeezed. This was a flaw in the setup, not a result; the preregistration said "copies of the unrelaxed helix" without fixing their length. Kept on record.
+
+## Run B (amended setup, same predictions and thresholds): neighbour chains of 41 balls
+- R1 **pass**: no bath, maximum displacement 0.0, all six fifth spheres 0.3876.
+- R2 **pass**: at D = 1.5 the mean strut lengths of the three classes are 0.9757 (|i - j| = 1), 0.9964 (2), 1.0058 (3); relative spread 3.0%, below the 5% threshold. Note that the classes do not move together in direction: the nearest-neighbour struts shorten by 2.4% while the three-apart struts lengthen by 0.6%. The prediction (spread below 5%) is met, but the reading "all struts move together" is only approximately true: they move by different amounts and in opposite directions.
+- R3 **miss**: the fifth spheres are 0.394 to 0.396, larger than the rest value 0.3876, not smaller. My prediction had the wrong sign: squeezing brings the four centres of a parent closer together, which enlarges the region where the four balls overlap (the Sphere Lab had already shown larger fifth spheres under squeeze, 0.390 to 0.392 at squeeze 0.8). Recorded as a miss; the prediction was poorly reasoned.
+- R4 **pass**: the four interior parents' fifth spheres agree to 0.0023 (threshold 0.01).
+Tally for run B: 3 passes, 1 miss.
+
+## Unscored observation (single minimiser run per spacing, soft contacts)
+Scanning the bath spacing: down to D = 1.3 the chain is squeezed in place (common shift about 0.3 along the axis, shape change about 0.13, fifth spheres growing from 0.388 to 0.394 and back to 0.391); at D = 1.25, 1.2 and 1.1 the minimiser finds the chain displaced by 4 to 5 units sideways, struts back to 1, fifth spheres back at 0.388. So between D = 1.3 and 1.25 the chain leaves the bath. Soft overlaps let it pass through the gaps between the neighbour chains, so this may be an artefact of soft contacts and of one starting point; no claim is made that it is a physical expulsion. It would need a hard-core or rupture rule, and repeated random starts, before it means anything.
+
+## Reading
+The dynamics are well behaved (the rest state is stable, symmetry is kept, the layers and fifth spheres survive moderate squeeze). The declared rule "all struts move together" holds to a few percent, not exactly. Fifth spheres grow under squeeze up to the point where the chain escapes.
