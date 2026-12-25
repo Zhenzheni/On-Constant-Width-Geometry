@@ -21,3 +21,19 @@ Whether thresholds and stiffness are right (placeholders); hard-core contacts; r
 
 ## Comparison count
 5 judged (C1 to C5). A miss or a not-scored item is reported as it is; no retuning.
+
+---
+# RESULTS (appended 25 Dec 2026). Scripts: sims/chain_rupture.py (main run), sims/chain_rupture_control.py (amended control)
+
+## Scores
+- C1 (rest control at D = 2.5): **miss, and a flaw in my preregistration.** A bath ball reaches the central chain once the axis spacing falls below about 3.0 (ball radii add to 2, plus the helix radius 0.52 on each side), so at D = 2.5 the central chain is already in contact and loaded: radii 0.94 to 0.96, fifth spheres 0.333 to 0.339. Amended control, same code: at D = 3.5 and 3.1 nothing moves, all radii are 1 and all six fifth spheres are 0.3876; at D = 3.0 the chain starts to feel the bath (displacement 0.03, fifth spheres still 0.3876). The amended control passes; the stated one is recorded as a miss.
+- C2 (no intact escape): **miss.** Once five balls (1, 2, 3, 6, 7) have ruptured, the intact survivors (0, 4, 5, 8) are no longer connected by struts, and at D = 0.95 and below they are pushed more than 3 units from their start; they stay displaced when the bath is reopened. Rupture stops the chain escaping as a whole, but its fragments do leave.
+- C3 (coalescence before rupture): **pass.** Four central-bath coalescences at D = 1.45, one more at D = 1.3; five ruptures at D = 1.3 (balls 1, 2, 3, 6, 7).
+- C4 (rupture is local): **miss, by the stated condition.** All six fifth spheres had already vanished by D = 1.6, before any coalescence or rupture, because the radii of the central balls shrink steadily with the load from the bath (0.96 at D = 2.5 to 0.55 at D = 1.5, fifth spheres reaching zero at D about 1.65). So there was no intact fifth sphere left to be preserved at the first rupture; locality could not be assessed.
+- C5 (reversibility): **half tested.** After rupture the lost fifth spheres stay lost when the bath is reopened to D = 2.5 (pass for that half); the survivors' radii return to 1, the coalesced and ruptured sets stay as they were. The first half (a reversible range before any coalescence) was not tested separately; the reopening started after rupture.
+Tally: 1 pass (C3), 1 half-pass (C5), 3 misses (C1 as stated, C2, C4).
+
+## Reading
+- The main new finding is that, with the radius-loading rule of the Sphere Lab, the bath removes the fifth spheres by compression alone, before anything coalesces or ruptures. Earlier in the day (run B, no radius change) squeezing made the fifth spheres grow; with radii shrinking under load the effect reverses and dominates. So the fate of the fifth sphere depends on whether the balls themselves are compressible, which is a placeholder (stiffness 0.15) not a derived quantity.
+- Coalescence and rupture do occur in the order the rules say, and rupture is permanent and removes whole parents' worth of structure.
+- Everything here rests on placeholders (thresholds 0.6 and 0.8, stiffness 0.15, bath of six fixed chains, one start, soft contacts); the numbers are exploration. Not retuned.
