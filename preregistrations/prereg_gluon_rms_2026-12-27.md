@@ -14,3 +14,6 @@ Only gluon (or gravitational) mass radii of the proton, rms of the energy densit
 
 ## Comparison count
 1 judged (G2). A miss is a null for the reading "extent = rms of the skin", not retuned. A pass would be weak evidence only: the model has one scale (s = 0.8414 fm, the charge radius) and no free parameters in the ratio 0.867, but the declared reading was chosen after seeing the earlier data.
+
+## Status (27 Dec 2026): G2 not run
+The search found no gluon mass radius dated 2024 or later that was not already quoted on 26 Dec (0.934, 0.82, 0.65, 0.81, 0.74 fm). Older values seen, not scored under the rule: Duran et al. Nature 2023 gives 0.755 +- 0.035 (holographic), 0.472 +- 0.042 (GPD) and 0.7464 +- 0.025 (lattice) fm; a 2023 review quotes 0.69 +- 0.04 fm. G2 stays open until a new independent value appears. The rule is not loosened to fit the data in hand.
