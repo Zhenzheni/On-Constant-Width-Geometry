@@ -20,3 +20,17 @@ Judged number: the mid-range of the independent values found. Tolerance 15% (win
 
 ## Comparison count
 1 judged (G1), plus the readings above reported unscored. A miss is a null for the reading "extent = skin edge", not retuned.
+
+## Results (26 Dec 2026)
+Values found (3D gluon mass radius, rms of the gluon energy density unless noted; none used on 21 Dec). Hackett-Pefkou-Shanahan (PRL 132, 251904) gives its radii only in figures, so lattice values are taken as quoted by later papers:
+- Lattice QCD, as tabulated in arXiv 2503.12574: 0.81 +- 0.07 fm and 0.74 +- 0.02 fm [cited]
+- Light-front model (arXiv 2506.07554): 0.82(5) fm [cited]
+- Holographic tensor radius (arXiv 2103.03186): 0.57 to 0.62 fm, taken as 0.595 [cited]
+- Improved holographic QCD (arXiv 2601.14939): 0.65 fm [cited]
+- QCD sum rule (arXiv 2608.23788): 0.934 +- 0.094 fm [cited]
+Set aside as a different definition: 0.65 fm transverse (2D) radius of the light-front spectator model.
+
+Judged number: mid-range of 0.595 to 0.934 = 0.765 fm (median 0.775, mean 0.758; all give the same verdict). Declared edge 0.5915 fm is 21% below 0.765 fm; window 0.503 to 0.680 fm.
+**G1: not supported by this definition/test (miss).** Only the two holographic values (0.595, 0.65) fall in the window; every lattice value lies above it.
+
+Reading rule: the model's single-body rms readings, 0.729 fm (sheets) and 0.690 fm (shell), lie much closer to the lattice values (0.74 to 0.82 fm), about 5% from the lowest. Since an edge is not an rms radius, this is reported, not scored; the score stays a miss. Whether the rms reading was the proper one to compare is a definition choice that was fixed before looking and is not changed now. Comparison count: 1 judged (G1, miss).
