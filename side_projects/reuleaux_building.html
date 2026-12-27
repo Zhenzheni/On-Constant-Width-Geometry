@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reuleaux building concepts</title>
+<meta name="claude:search" content="Interactive 3D concept designs for two buildings derived from Reuleaux and constant-width geometry: a pod pavilion made of four overlapping domes with a spherical hall in the central overlap, and a twisting tower of Reuleaux-triangle floor plates stacked on a helix. Rotate the models, toggle layers and read the dimensions. Architectural concept study, like a geometric pavilion or twisting tower.">
+<style>
+:root{--bg:#f6f4ef;--ink:#1d2330;--mute:#5b6577;--card:#fff;--line:#d9d5cb;--acc:#b8501f;--acc2:#1f6f8b}
+@media (prefers-color-scheme:dark){:root{--bg:#14171d;--ink:#e8e6e1;--mute:#9aa3b2;--card:#1c2029;--line:#303644;--acc:#e0885a;--acc2:#5bb4d1}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:18px 20px 6px}
+h1{margin:0;font-size:22px}
+header p{margin:4px 0 0;color:var(--mute);max-width:70ch}
+.tabs{display:flex;gap:8px;padding:10px 20px}
+.tabs button{padding:8px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;cursor:pointer;font:inherit}
+.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.wrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:14px;padding:0 20px 24px}
+@media (max-width:820px){.wrap{grid-template-columns:1fr}}
+#view{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;height:min(70vh,560px);min-height:340px;overflow:hidden}
+#view canvas{display:block;width:100%;height:100%}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.panel h2{margin:0 0 6px;font-size:16px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td{padding:3px 0;border-bottom:1px solid var(--line)}
+td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.tog{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}
+.tog label{cursor:pointer}.tog button{padding:5px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer;font:inherit}
+.note{color:var(--mute);font-size:13px;margin:8px 0 0}
+.hint{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--mute)}
+input[type=range]{width:100%}
+.big{font-size:22px;font-weight:600;color:var(--acc2)}
+</style>
+<header>
+<h1>Reuleaux building concepts</h1>
+<p>Two buildings from the constant-width geometry. Concept study, not engineered: no structural, fire or code design has been done.</p>
+</header>
+<div class="tabs"><button id="t1" class="on">Pod building</button><button id="t2">Helix tower</button></div>
+<div class="wrap">
+<div id="view"><div class="hint">Drag to rotate, scroll to zoom</div></div>
+<div class="panel" id="side"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const view=document.getElementById('view'),side=document.getElementById('side');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.localClippingEnabled=true;
+view.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(40,1,0.5,2000);
+const ctl=new THREE.OrbitControls(cam,renderer.domElement);
+ctl.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x445566,0.9));
+const sun=new THREE.DirectionalLight(0xffffff,0.8);sun.position.set(60,120,40);scene.add(sun);
+
+/* ---------- Pod pavilion: s = 20 m ---------- */
+const S=20, Rt=S/Math.sqrt(3), apexH=Math.sqrt(2/3)*S, cenH=apexH/4, fifthR=(1-Math.sqrt(6)/4)*S;
+const pod=new THREE.Group();
+const clip=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+const domes=new THREE.Group();
+const centres=[];
+for(let i=0;i<3;i++){const a=Math.PI/2+i*2*Math.PI/3;centres.push(new THREE.Vector3(Rt*Math.cos(a),0,-Rt*Math.sin(a)));}
+centres.push(new THREE.Vector3(0,apexH,0));
+centres.forEach((c,i)=>{
+ const g=new THREE.SphereGeometry(S,48,32);
+ const m=new THREE.Mesh(g,new THREE.MeshPhongMaterial({color:[0x6fb3d2,0x7fc8a9,0xd9b36b,0xc98fb5][i],transparent:true,opacity:0.22,side:THREE.DoubleSide,clippingPlanes:[clip],depthWrite:false}));
+ m.position.copy(c);domes.add(m);
+ const w=new THREE.Mesh(new THREE.SphereGeometry(S,20,14),new THREE.MeshBasicMaterial({color:0x2a3b4f,wireframe:true,transparent:true,opacity:0.12,clippingPlanes:[clip]}));
+ w.position.copy(c);domes.add(w);
+});
+pod.add(domes);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(60,64),new THREE.MeshBasicMaterial({color:0x8a9a7b,transparent:true,opacity:0.35,side:THREE.DoubleSide}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-0.02;pod.add(ground);
+const hall=new THREE.Mesh(new THREE.SphereGeometry(fifthR,48,32),new THREE.MeshPhongMaterial({color:0xe2793a,transparent:true,opacity:0.55}));
+hall.position.set(0,cenH,0);pod.add(hall);
+const person=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,1.8,12),new THREE.MeshBasicMaterial({color:0x111111}));
+person.position.set(0,cenH-fifthR+0.9,0);pod.add(person);
+scene.add(pod);
+
+/* ---------- Helix tower: w = 24 m ---------- */
+const W=24, SCREW=Math.acos(-2/3), RISE=W/Math.sqrt(10), LEVELS=16;
+function reuleaux(w,n){
+ const R=w/Math.sqrt(3),v=[0,1,2].map(i=>{const a=Math.PI/2+i*2*Math.PI/3;return new THREE.Vector2(R*Math.cos(a),R*Math.sin(a));});
+ const pts=[];
+ for(let i=0;i<3;i++){const c=v[(i+2)%3],p=v[i],q=v[(i+1)%3];
+  let a0=Math.atan2(p.y-c.y,p.x-c.x),a1=Math.atan2(q.y-c.y,q.x-c.x),d=a1-a0;
+  while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+  for(let k=0;k<n;k++){const a=a0+d*k/n;pts.push(new THREE.Vector2(c.x+w*Math.cos(a),c.y+w*Math.sin(a)));}}
+ return pts;
+}
+const plan=reuleaux(W,40);
+const tower=new THREE.Group();
+const shape=new THREE.Shape(plan);
+const glassM=new THREE.MeshPhongMaterial({color:0x7fb7d6,transparent:true,opacity:0.38,depthWrite:false});
+const slabM=new THREE.MeshPhongMaterial({color:0xcfc8ba});
+const edgeM=new THREE.LineBasicMaterial({color:0x2a3b4f});
+const glassG=new THREE.ExtrudeGeometry(shape,{depth:RISE-0.6,bevelEnabled:false});
+const slabG=new THREE.ExtrudeGeometry(shape,{depth:0.6,bevelEnabled:false});
+const edgeG=new THREE.EdgesGeometry(slabG);
+const levels=[];
+for(let L=0;L<LEVELS;L++){
+ const g=new THREE.Group();
+ const gl=new THREE.Mesh(glassG,glassM);gl.position.z=0.6;g.add(gl);
+ g.add(new THREE.Mesh(slabG,slabM));
+ g.add(new THREE.LineSegments(edgeG,edgeM));
+ g.rotation.x=-Math.PI/2;
+ const holder=new THREE.Group();holder.add(g);
+ holder.position.y=L*RISE;holder.rotation.y=L*SCREW;
+ tower.add(holder);levels.push(holder);
+}
+const core=new THREE.Mesh(new THREE.CylinderGeometry(4,4,LEVELS*RISE,32),new THREE.MeshPhongMaterial({color:0x3a4252}));
+core.position.y=LEVELS*RISE/2;tower.add(core);
+const tg=new THREE.Mesh(new THREE.CircleGeometry(40,64),new THREE.MeshBasicMaterial({color:0x8a9a7b,transparent:true,opacity:0.35,side:THREE.DoubleSide}));
+tg.rotation.x=-Math.PI/2;tg.position.y=-0.05;tower.add(tg);
+scene.add(tower);
+
+/* ---------- UI ---------- */
+function widthAt(deg){const a=deg*Math.PI/180,dx=Math.cos(a),dy=Math.sin(a);let lo=1e9,hi=-1e9;plan.forEach(p=>{const t=p.x*dx+p.y*dy;lo=Math.min(lo,t);hi=Math.max(hi,t);});return hi-lo;}
+function f(x,d){return x.toFixed(d===undefined?1:d);}
+const effTwist=(SCREW*180/Math.PI)%120;
+const area=(Math.PI-Math.sqrt(3))/2*W*W;
+const H={
+1:()=>{const s=sVal,R=s/Math.sqrt(3),ah=Math.sqrt(2/3)*s,ch=ah/4,fr=(1-Math.sqrt(6)/4)*s;
+ let n=0,tot=0;const h=s/60,ext=R+s;for(let x=-ext;x<=ext;x+=h)for(let z=-ext;z<=ext;z+=h){tot++;for(let i=0;i<3;i++){const a=Math.PI/2+i*2*Math.PI/3,dx=x-R*Math.cos(a),dz=z+R*Math.sin(a);if(dx*dx+dz*dz<s*s){n++;break;}}}
+ const foot=n*h*h, hallG=Math.sqrt(Math.max(0,fr*fr-ch*ch));
+ const kind=s<=6?'Cabin':s<=10?'Dwelling':'Pavilion';
+ return `<h2>Pod ${kind.toLowerCase()}</h2>
+<p class="note">Four domes of radius s on a regular tetrahedron of edge s. Three sit on the ground, one rides on top. The central overlap holds a spherical room; the dome walls shared between neighbours are the "skin".</p>
+<div class="tog"><button id="p5">Cabin 5 m</button><button id="p7">Dwelling 7 m</button><button id="p20">Pavilion 20 m</button></div>
+<label>s = <b>${f(s)}</b> m<input type="range" id="sv" min="5" max="24" step="0.5" value="${s}"></label>
+<div class="tog"><label><input type="checkbox" id="cD" ${vis.D?'checked':''}> Domes</label><label><input type="checkbox" id="cH" ${vis.H?'checked':''}> Room</label><label><input type="checkbox" id="cG" ${vis.G?'checked':''}> Ground</label></div>
+<table>
+<tr><td>Dome radius (s)</td><td>${f(s)} m</td></tr>
+<tr><td>Ground footprint area (3 domes)</td><td>${f(foot,0)} m²</td></tr>
+<tr><td>Ground domes, height at crown</td><td>${f(s)} m</td></tr>
+<tr><td>Top of apex dome</td><td>${f(ah+s)} m</td></tr>
+<tr><td>Central room radius (0.3876 s)</td><td>${f(fr,2)} m</td></tr>
+<tr><td>Central room diameter</td><td>${f(2*fr)} m</td></tr>
+<tr><td>Room floor (sunken)</td><td>${f(ch-fr,2)} m</td></tr>
+<tr><td>Room crown</td><td>${f(ch+fr,2)} m</td></tr>
+<tr><td>Room width at ground level</td><td>${f(2*hallG,1)} m</td></tr>
+<tr><td>Heart edge (0.5196 s)</td><td>${f(0.5196*s,2)} m</td></tr>
+</table>
+<p class="note">Dark figure is 1.8 m. Every dome is one sphere, so one panel set serves all four. Doors and windows are not placed; those would sit where two domes meet. ${s<=10?'At this size each ground dome is a room, the apex dome a loft, and the sunken round room the living core. Footprint counts the three ground domes as one outline.':''}</p>`},
+2:`<h2>Helix tower</h2>
+<p class="note">Each level is a Reuleaux triangle of width w = 24 m, turned ${f(SCREW*180/Math.PI,2)}° from the one below, with the model's rise of w/√10 = ${f(RISE,2)} m. A Reuleaux plate repeats every 120°, so the visible twist is ${f(effTwist,2)}° per level.</p>
+<table>
+<tr><td>Levels</td><td>${LEVELS}</td></tr>
+<tr><td>Height</td><td>${f(LEVELS*RISE,0)} m</td></tr>
+<tr><td>Level height (two storeys of ${f(RISE/2,1)} m)</td><td>${f(RISE,2)} m</td></tr>
+<tr><td>Floor area per level</td><td>${f(area,0)} m²</td></tr>
+<tr><td>Total twist</td><td>${f(LEVELS*effTwist,0)}°</td></tr>
+<tr><td>Plan width, every direction</td><td>${f(W)} m</td></tr>
+<tr><td>Facade arc radius, all arcs</td><td>${f(W)} m</td></tr>
+</table>
+<h2 style="margin-top:14px">Wind width</h2>
+<p class="note">Constant width: seen from any direction the plan is the same width. Move the slider.</p>
+<input type="range" id="wd" min="0" max="180" value="0"><div>Direction <span id="wdv">0</span>°: frontal width <span class="big" id="wv"></span> m</div>
+<p class="note">Width stays 24 m at every angle. Equal breadth is not equal wind load, because the corners shed flow differently from a circle, so no wind benefit is claimed here. The practical gain is cladding: one arc radius for the whole facade.</p>`};
+let tab=1,cut=false,sVal=5;const vis={D:true,H:true,G:true};
+function setS(v){sVal=v;const k=v/20;pod.scale.setScalar(k);person.scale.setScalar(1/k);person.position.set(0,(cenH-fifthR)+0.9/k,0);}
+
+function wirePod(){
+ const sv=document.getElementById('sv');sv.oninput=()=>{setS(+sv.value);side.innerHTML=H[1]();wirePod();};
+ document.getElementById('p5').onclick=()=>{setS(5);side.innerHTML=H[1]();wirePod();frame();};
+ document.getElementById('p7').onclick=()=>{setS(7);side.innerHTML=H[1]();wirePod();frame();};
+ document.getElementById('p20').onclick=()=>{setS(20);side.innerHTML=H[1]();wirePod();frame();};
+ [['cD','D',domes],['cH','H',hall],['cG','G',ground]].forEach(([id,k,o])=>{document.getElementById(id).onchange=e=>{vis[k]=e.target.checked;o.visible=e.target.checked;};});}
+function frame(){const k=sVal/20;cam.position.set(60*k,45*k,80*k);ctl.target.set(0,12*k,0);ctl.update();}
+function show(t){tab=t;pod.visible=t==1;tower.visible=t==2;side.innerHTML=typeof H[t]==='function'?H[t]():H[t];
+ document.getElementById('t1').className=t==1?'on':'';document.getElementById('t2').className=t==2?'on':'';
+ if(t==1){wirePod();frame();}
+ else{cam.position.set(150,95,185);ctl.target.set(0,LEVELS*RISE/2.1,0);
+  const wd=document.getElementById('wd'),wdv=document.getElementById('wdv'),wv=document.getElementById('wv');
+  const up=()=>{wdv.textContent=wd.value;wv.textContent=f(widthAt(+wd.value),2);};wd.oninput=up;up();}
+ ctl.update();}
+document.getElementById('t1').onclick=()=>show(1);
+document.getElementById('t2').onclick=()=>show(2);
+function size(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+addEventListener('resize',size);size();setS(5);show(1);
+(function loop(){requestAnimationFrame(loop);ctl.update();renderer.render(scene,cam);})();
+})();
+</script>
+</body>
+</html>
