@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tidal pod: the breathing boundary layer</title>
-<meta name="claude:search" content="Interactive 3D view of one Reuleaux tetrahedron pod made of four overlapping unit balls, breathing in and out. Shows the permanent core of the heart, the transient band that is heart at some moments and not others, and live volume shares of each overlap depth. Drag to rotate, use the sliders. Geometry study like an intertidal zone for overlapping spheres.">
+<title>Tidal pods: the breathing boundary layer, one to three parents</title>
+<meta name="claude:search" content="Interactive 3D view of one Reuleaux tetrahedron pod made of four overlapping unit balls, breathing in and out. Shows one to three parents in a helix chain, the permanent core of the hearts, the transient band that is heart at some moments and not others, and live volume shares of each overlap depth. Drag to rotate, use the sliders. Geometry study like an intertidal zone for overlapping spheres.">
 <style>
 :root{--bg:#f6f4ef;--ink:#1d2330;--mute:#5b6577;--card:#fff;--line:#d9d5cb;--acc:#b8501f;--acc2:#1f6f8b}
 @media (prefers-color-scheme:dark){:root{--bg:#14171d;--ink:#e8e6e1;--mute:#9aa3b2;--card:#1c2029;--line:#303644;--acc:#e0885a;--acc2:#5bb4d1}}
@@ -35,14 +35,15 @@ td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .note{color:var(--mute);font-size:13px;margin:8px 0 0}
 </style>
 <header>
-<h1>Tidal pod</h1>
-<p>One parent: four unit balls on a tetrahedron of edge d (in units of s). As d breathes, the heart (where all four overlap) grows and shrinks. The region that is heart at some moments and not others is the transient layer.</p>
+<h1>Tidal pods</h1>
+<p>One to three parents on the helix: each parent is four consecutive unit balls (a chain of N parents has N+3 balls), spaced by the scale d (in units of s). The heart of a parent is where its four balls overlap. As d breathes, the hearts grow and shrink and neighbouring hearts mesh or separate. The land is the union of the hearts; the region that is land at some moments and not others is the transient layer.</p>
 </header>
 <div class="wrap">
 <div id="view"><div class="hint">Drag to rotate, scroll to zoom</div></div>
 <div class="panel">
 <h2>Breathing</h2>
-<label>Edge d = <b id="dv">1.000</b> s<input type="range" id="d" min="0.8" max="1.5" step="0.005" value="1"></label>
+<label>Parents in the chain <select id="np"><option value="1">1 parent (4 balls)</option><option value="2">2 parents (5 balls)</option><option value="3" selected>3 parents (6 balls)</option></select></label>
+<label>Scale d = <b id="dv">1.000</b> s<input type="range" id="d" min="0.8" max="1.5" step="0.005" value="1"></label>
 <div class="row"><label><input type="checkbox" id="auto" checked> Auto-breathe</label><label><input type="checkbox" id="cut"> Cut away front half</label></div>
 <label>Breathing range<select id="rng"><option value="1.41421356">Rest to second state (d = 1 to &#8730;2)</option><option value="1.2003">Rest to soft point (d = 1 to 1.2003)</option></select></label>
 <h2 style="margin-top:12px">Layers</h2>
@@ -50,19 +51,20 @@ td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 <label><span class="sw" style="background:#fff"></span><input type="checkbox" id="lc" checked> Core (always heart)</label>
 <label><span class="sw" style="background:#4aa8ff"></span><input type="checkbox" id="lb" checked> Band, not heart right now</label>
 <label><span class="sw" style="background:#ff8a3d"></span><input type="checkbox" id="lh" checked> Heart now (outside the core)</label>
-<label><span class="sw" style="background:#7bd88f"></span><input type="checkbox" id="l3"> Depth 3</label>
-<label><span class="sw" style="background:#c7a6ff"></span><input type="checkbox" id="l2"> Depth 2</label>
-<label><span class="sw" style="background:#6a7686"></span><input type="checkbox" id="l1"> Depth 1</label>
+<label><span class="sw" style="background:#ff4fd8"></span><input type="checkbox" id="lm" checked> Hearts meshed (in two or more hearts)</label>
+<label><span class="sw" style="background:#7bd88f"></span><input type="checkbox" id="l3"> Middle (2 or more balls, not heart)</label>
+<label><span class="sw" style="background:#6a7686"></span><input type="checkbox" id="l1"> Outer (1 ball)</label>
 </div>
 <table>
-<tr><td>Heart now (depth 4)</td><td id="vh">-</td></tr>
-<tr><td>Core, always heart</td><td id="vc">-</td></tr>
+<tr><td>Land now (all hearts)</td><td id="vh">-</td></tr>
+<tr><td>Hearts meshed now</td><td id="vm">-</td></tr>
+<tr><td>Core, always land</td><td id="vc">-</td></tr>
 <tr><td>Transient band</td><td id="vb">-</td></tr>
-<tr><td>Shares of the union: heart</td><td id="sh">-</td></tr>
-<tr><td>Shares of the union: depth 2 and 3</td><td id="s23">-</td></tr>
-<tr><td>Shares of the union: depth 1</td><td id="s1">-</td></tr>
+<tr><td>Shares of the union: land</td><td id="sh">-</td></tr>
+<tr><td>Shares of the union: middle</td><td id="s23">-</td></tr>
+<tr><td>Shares of the union: outer</td><td id="s1">-</td></tr>
 </table>
-<p class="note">Volumes in s&sup3; from random sample points (the heart, core and band from a denser set), so they carry a percent or two of noise. The band is the heart at rest minus the core; blue shows the part of it that is outside the heart at this moment. The core and band are fixed by the range chosen; "heart now" follows the slider.</p>
+<p class="note">Volumes in s&sup3; from random sample points (the heart, core and band from a denser set), so they carry a percent or two of noise. The helix is the BC helix (screw 131.81 degrees, radius 3&radic;3/10 s, rise 1/&radic;10 s) scaled by d. The core is land at every point of the breath (checked at ten steps); the band is land at some step but not all; blue shows the part of the band that is outside the land at this moment. The core and band are fixed by the range chosen; "land now" follows the slider.</p>
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -73,63 +75,77 @@ const view=document.getElementById('view');
 const renderer=new THREE.WebGLRenderer({antialias:true});
 view.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x101722);
-const cam=new THREE.PerspectiveCamera(40,1,0.05,100);cam.position.set(1.9,1.4,2.2);
+const cam=new THREE.PerspectiveCamera(40,1,0.05,100);
 const ctl=new THREE.OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;
-const g0=new THREE.Vector3(1,1,1);
-function tet(d){const k=d/(2*Math.SQRT2);return [[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]].map(a=>[a[0]*k,a[1]*k,a[2]*k]);}
-const N=70000,B=1.95,boxV=(2*B)**3, NH=60000,BH=0.75,boxH=(2*BH)**3;
-let s=12345;function rnd(){s=(s*1664525+1013904223)>>>0;return s/4294967296;}
-function mk(n,b){const a=new Float32Array(n*3);for(let i=0;i<n*3;i++)a[i]=(rnd()*2-1)*b;return a;}
-const P=mk(N,B),PH=mk(NH,BH);
-function depthArr(d,Q,n){const V=tet(d),out=new Uint8Array(n);
+const TH=Math.acos(-2/3),R0=3*Math.sqrt(3)/10,RISE=1/Math.sqrt(10);
+function balls(d,n){const nb=n+3,c=[];let mz=0;for(let k=0;k<nb;k++){c.push([R0*Math.cos(k*TH)*d,R0*Math.sin(k*TH)*d,k*RISE*d]);}
+ // centre on the chain's middle in z (x,y already about the axis)
+ const z0=(nb-1)*RISE*d/2;return c.map(a=>[a[0],a[1],a[2]-z0]);}
+const NU=90000,NH=90000;
+function mk(n,bx,by,bz,seed){let s=seed;const r=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};const a=new Float32Array(n*3);for(let i=0;i<n;i++){a[3*i]=(r()*2-1)*bx;a[3*i+1]=(r()*2-1)*by;a[3*i+2]=(r()*2-1)*bz;}return a;}
+let nPar=3;
+let BU=[2.1,2.1,2.4],BHx=[0.8,0.8,1.25];
+let P=null,PH=null,boxU=0,boxH=0;
+function sample(){const z=1.0+0.5*(nPar-1);BU=[1.9,1.9,1.9+0.55*(nPar-1)];BHx=[0.8,0.8,0.8+0.4*(nPar-1)];
+ P=mk(NU,BU[0],BU[1],BU[2],12345);PH=mk(NH,BHx[0],BHx[1],BHx[2],777);boxU=8*BU[0]*BU[1]*BU[2];boxH=8*BHx[0]*BHx[1]*BHx[2];}
+// per point: cover count, land flag, hearts count
+function evalSet(d,Q,n){const C=balls(d,nPar),nb=C.length,cover=new Uint8Array(n),land=new Uint8Array(n),hc=new Uint8Array(n);
+ const ins=new Uint8Array(nb);
  for(let i=0;i<n;i++){const x=Q[3*i],y=Q[3*i+1],z=Q[3*i+2];let c=0;
-  for(let j=0;j<4;j++){const dx=x-V[j][0],dy=y-V[j][1],dz=z-V[j][2];if(dx*dx+dy*dy+dz*dz<1)c++;}out[i]=c;}return out;}
-let heartRest=null,heartMax=null;
+  for(let j=0;j<nb;j++){const dx=x-C[j][0],dy=y-C[j][1],dz=z-C[j][2];const v=(dx*dx+dy*dy+dz*dz<1)?1:0;ins[j]=v;c+=v;}
+  cover[i]=c;let h=0;for(let j=0;j<nPar;j++){if(ins[j]&&ins[j+1]&&ins[j+2]&&ins[j+3])h++;}
+  hc[i]=h;land[i]=h>0?1:0;}
+ return {cover,land,hc};}
+let heartAll=null,heartAny=null;
 const rng=document.getElementById('rng');
-function setRange(){heartRest=depthArr(1,PH,NH);heartMax=depthArr(parseFloat(rng.value),PH,NH);}
-const NM=N+NH;const pos=new Float32Array(NM*3),col=new Float32Array(NM*3);
+function setRange(){const hi=parseFloat(rng.value),K=9;heartAll=new Uint8Array(NH).fill(1);heartAny=new Uint8Array(NH);
+ for(let k=0;k<=K;k++){const L=evalSet(1+(hi-1)*k/K,PH,NH).land;for(let i=0;i<NH;i++){if(!L[i])heartAll[i]=0;else heartAny[i]=1;}}}
+const NM=NU+NH;const pos=new Float32Array(NM*3),col=new Float32Array(NM*3);
 const geo=new THREE.BufferGeometry();
 geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
 geo.setAttribute('color',new THREE.BufferAttribute(col,3));
-const mat=new THREE.PointsMaterial({size:0.035,vertexColors:true,transparent:true,opacity:0.9,depthWrite:false});
+const mat=new THREE.PointsMaterial({size:0.03,vertexColors:true,transparent:true,opacity:0.9,depthWrite:false});
 const pts=new THREE.Points(geo,mat);scene.add(pts);
-const axes=new THREE.Group();scene.add(axes);
 function C(h){return [(h>>16&255)/255,(h>>8&255)/255,(h&255)/255];}
-const cCore=C(0xffffff),cBand=C(0x4aa8ff),cHeart=C(0xff8a3d),c3=C(0x7bd88f),c2=C(0xc7a6ff),c1=C(0x6a7686);
+const cCore=C(0xffffff),cBand=C(0x4aa8ff),cHeart=C(0xff8a3d),cMesh=C(0xff4fd8),cMid=C(0x7bd88f),cOut=C(0x6a7686);
 const el=id=>document.getElementById(id);
 function f(x,n){return x.toFixed(n);}
-let t0=performance.now(),lastD=-1,lastKey='';
+let t0=performance.now(),lastKey='';
 function update(d){
- const dep=depthArr(d,P,N),depH=depthArr(d,PH,NH),show={c:el('lc').checked,b:el('lb').checked,h:el('lh').checked,d3:el('l3').checked,d2:el('l2').checked,d1:el('l1').checked},cut=el('cut').checked;
- let n=0,nU=0,n23=0,n1=0,nH=0,nC=0,nB=0;
- for(let i=0;i<N;i++){const k=dep[i];if(k>0)nU++;if(k==2||k==3)n23++;if(k==1)n1++;if(k==4)nH++;
+ const E=evalSet(d,P,NU),H=evalSet(d,PH,NH);
+ const show={c:el('lc').checked,b:el('lb').checked,h:el('lh').checked,m:el('lm').checked,mid:el('l3').checked,o:el('l1').checked},cut=el('cut').checked;
+ let n=0,nU=0,nMid=0,nOut=0,nL=0,nC=0,nB=0,nM=0;
+ for(let i=0;i<NU;i++){const k=E.cover[i];if(k>0)nU++;
+  if(E.land[i])continue;
+  if(k>=2)nMid++;else if(k==1)nOut++;
   const x=P[3*i],y=P[3*i+1],z=P[3*i+2];if(cut&&z>0.0)continue;
-  let c=null;
-  if(k==3&&show.d3)c=c3;else if(k==2&&show.d2)c=c2;else if(k==1&&show.d1)c=c1;
-  if(!c)continue;
+  let c=null;if(k>=2&&show.mid)c=cMid;else if(k==1&&show.o)c=cOut;if(!c)continue;
   pos[3*n]=x;pos[3*n+1]=y;pos[3*n+2]=z;col[3*n]=c[0];col[3*n+1]=c[1];col[3*n+2]=c[2];n++;}
- let nHh=0;
- for(let i=0;i<NH;i++){const k=depH[i],inC=heartMax[i]==4,inB=heartRest[i]==4&&!inC;
-  if(k==4)nHh++;if(inC)nC++;if(inB)nB++;
+ for(let i=0;i<NH;i++){const isL=H.land[i]==1,inC=heartAll[i]==1,inB=heartAny[i]==1&&!inC,mesh=H.hc[i]>=2;
+  if(isL)nL++;if(inC)nC++;if(inB)nB++;if(mesh)nM++;
   const x=PH[3*i],y=PH[3*i+1],z=PH[3*i+2];if(cut&&z>0.0)continue;
   let c=null;
-  if(inC&&show.c)c=cCore;else if(k==4&&show.h)c=cHeart;else if(inB&&show.b)c=cBand;
+  if(mesh&&show.m)c=cMesh;else if(inC&&show.c)c=cCore;else if(isL&&show.h)c=cHeart;else if(inB&&show.b)c=cBand;
   if(!c)continue;
   pos[3*n]=x;pos[3*n+1]=y;pos[3*n+2]=z;col[3*n]=c[0];col[3*n+1]=c[1];col[3*n+2]=c[2];n++;}
  geo.setDrawRange(0,n);geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true;
- const u=Math.max(nU,1),Vu=nU/N*boxV,Vh=nHh/NH*boxH;
- el('vh').textContent=f(Vh,3)+' s\u00b3';el('vc').textContent=f(nC/NH*boxH,3)+' s\u00b3';el('vb').textContent=f(nB/NH*boxH,3)+' s\u00b3';
- el('sh').textContent=f(100*Vh/Vu,1)+'%';el('s23').textContent=f(100*n23/u,1)+'%';el('s1').textContent=f(100*n1/u,1)+'%';
+ const Vu=nU/NU*boxU,Vl=nL/NH*boxH,u=Math.max(nU,1);
+ el('vh').textContent=f(Vl,3)+' s\u00b3';el('vm').textContent=f(nM/NH*boxH,3)+' s\u00b3';
+ el('vc').textContent=f(nC/NH*boxH,3)+' s\u00b3';el('vb').textContent=f(nB/NH*boxH,3)+' s\u00b3';
+ el('sh').textContent=f(100*Vl/Vu,1)+'%';el('s23').textContent=f(100*nMid/u,1)+'%';el('s1').textContent=f(100*nOut/u,1)+'%';
  el('dv').textContent=f(d,3);
 }
-const dEl=el('d');
+const dEl=el('d'),npEl=el('np');
+function frame(){const k=1+0.25*(nPar-1);cam.position.set(2.2*k,1.6*k,2.6*k);ctl.target.set(0,0,0);}
+function rebuild(){nPar=parseInt(npEl.value);sample();setRange();lastKey='';frame();}
 rng.onchange=()=>{setRange();lastKey='';};
+npEl.onchange=rebuild;
 function size(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
-addEventListener('resize',size);size();setRange();
+addEventListener('resize',size);size();rebuild();
 function loop(now){requestAnimationFrame(loop);
  if(el('auto').checked){const hi=parseFloat(rng.value),ph=(Math.sin((now-t0)/1600)+1)/2;dEl.value=(1+(hi-1)*ph).toFixed(3);}
  const d=parseFloat(dEl.value);
- const key=[d,el('lc').checked,el('lb').checked,el('lh').checked,el('l3').checked,el('l2').checked,el('l1').checked,el('cut').checked].join();
+ const key=[d,nPar,rng.value,el('lc').checked,el('lb').checked,el('lh').checked,el('lm').checked,el('l3').checked,el('l1').checked,el('cut').checked].join();
  if(key!==lastKey){lastKey=key;update(d);}
  ctl.update();renderer.render(scene,cam);}
 requestAnimationFrame(loop);
