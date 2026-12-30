@@ -42,6 +42,7 @@ td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 <div id="view"><div class="hint">Drag to rotate, scroll to zoom</div></div>
 <div class="panel">
 <h2>Breathing</h2>
+<label>View <select id="mode"><option value="open" selected>Open helix (flat, R&sup3;)</option><option value="closed">Closed ring (30 balls on S&sup3;, stereographic)</option></select></label>
 <label>Parents in the chain <select id="np"><option value="1">1 parent (4 balls)</option><option value="2">2 parents (5 balls)</option><option value="3" selected>3 parents (6 balls)</option></select></label>
 <label>Scale d = <b id="dv">1.000</b> s<input type="range" id="d" min="0.8" max="1.5" step="0.005" value="1"></label>
 <div class="row"><label><input type="checkbox" id="auto" checked> Auto-breathe</label><label><input type="checkbox" id="cut"> Cut away front half</label></div>
@@ -52,6 +53,7 @@ td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 <label><span class="sw" style="background:#4aa8ff"></span><input type="checkbox" id="lb" checked> Band, not heart right now</label>
 <label><span class="sw" style="background:#ff8a3d"></span><input type="checkbox" id="lh" checked> Heart now (outside the core)</label>
 <label><span class="sw" style="background:#ff4fd8"></span><input type="checkbox" id="lm" checked> Hearts meshed (in two or more hearts)</label>
+<label><span class="sw" style="background:#2ee6d6"></span><input type="checkbox" id="lw" checked> Wrap-around overlap (closed view only: 4+ balls, no 4 consecutive)</label>
 <label><span class="sw" style="background:#7bd88f"></span><input type="checkbox" id="l3"> Middle (2 or more balls, not heart)</label>
 <label><span class="sw" style="background:#6a7686"></span><input type="checkbox" id="l1"> Outer (1 ball)</label>
 </div>
@@ -64,7 +66,7 @@ td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 <tr><td>Shares of the union: middle</td><td id="s23">-</td></tr>
 <tr><td>Shares of the union: outer</td><td id="s1">-</td></tr>
 </table>
-<p class="note">Volumes in s&sup3; from random sample points (the heart, core and band from a denser set), so they carry a percent or two of noise. The helix is the BC helix (screw 131.81 degrees, radius 3&radic;3/10 s, rise 1/&radic;10 s) scaled by d. The core is land at every point of the breath (checked at ten steps); the band is land at some step but not all; blue shows the part of the band that is outside the land at this moment. The core and band are fixed by the range chosen; "land now" follows the slider.</p>
+<p class="note">Closed view: the 30-ball Boerdijk-Coxeter ring of the 600-cell (exact vertices, edge 1), balls of chordal radius 1/d on S&sup3; (a modelling choice), drawn by stereographic projection from the point farthest from the ring, so distances are distorted. Shares are of the union on S&sup3;. Open view: volumes in s&sup3; from random sample points (the heart, core and band from a denser set), so they carry a percent or two of noise. The helix is the BC helix (screw 131.81 degrees, radius 3&radic;3/10 s, rise 1/&radic;10 s) scaled by d. The core is land at every point of the breath (checked at ten steps); the band is land at some step but not all; blue shows the part of the band that is outside the land at this moment. The core and band are fixed by the range chosen; "land now" follows the slider.</p>
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -81,6 +83,28 @@ const TH=Math.acos(-2/3),R0=3*Math.sqrt(3)/10,RISE=1/Math.sqrt(10);
 function balls(d,n){const nb=n+3,c=[];let mz=0;for(let k=0;k<nb;k++){c.push([R0*Math.cos(k*TH)*d,R0*Math.sin(k*TH)*d,k*RISE*d]);}
  // centre on the chain's middle in z (x,y already about the axis)
  const z0=(nb-1)*RISE*d/2;return c.map(a=>[a[0],a[1],a[2]-z0]);}
+const RING=[[1.53272, -0.0, 0.51846, -0.0], [1.49923, 0.31867, -0.34692, 0.38529], [1.40021, 0.62341, -0.05419, -0.51562], [1.24, 0.90091, 0.41944, 0.30474], [1.02559, 1.13903, -0.50713, 0.10779], [0.76636, 1.32738, 0.25923, -0.449], [0.47364, 1.4577, 0.16021, 0.49308], [0.16021, 1.52432, -0.47364, -0.21088], [-0.16021, 1.52432, 0.47364, -0.21088], [-0.47364, 1.4577, -0.16021, 0.49308], [-0.76636, 1.32738, -0.25923, -0.449], [-1.02559, 1.13903, 0.50713, 0.10779], [-1.24, 0.90091, -0.41944, 0.30474], [-1.40021, 0.62341, 0.05419, -0.51562], [-1.49923, 0.31867, 0.34692, 0.38529], [-1.53272, 0.0, -0.51846, 0.0], [-1.49923, -0.31867, 0.34692, -0.38529], [-1.40021, -0.62341, 0.05419, 0.51562], [-1.24, -0.90091, -0.41944, -0.30474], [-1.02559, -1.13903, 0.50713, -0.10779], [-0.76636, -1.32738, -0.25923, 0.449], [-0.47364, -1.4577, -0.16021, -0.49308], [-0.16021, -1.52432, 0.47364, 0.21088], [0.16021, -1.52432, -0.47364, 0.21088], [0.47364, -1.4577, 0.16021, -0.49308], [0.76636, -1.32738, 0.25923, 0.449], [1.02559, -1.13903, -0.50713, -0.10779], [1.24, -0.90091, 0.41944, -0.30474], [1.40021, -0.62341, -0.05419, 0.51562], [1.49923, -0.31867, -0.34692, -0.38529]],PHI=(1+Math.sqrt(5))/2;
+let mode='open',CP=null,CPole=null;
+function closedSample(){const n=200000,a=new Float32Array(n*4);let s=4242;const r=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
+ const g=()=>{let u=0,v=0;while(u===0)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2831853*v);};
+ for(let i=0;i<n;i++){let x=g(),y=g(),z=g(),w=g();const m=Math.hypot(x,y,z,w)/PHI;a[4*i]=x/m;a[4*i+1]=y/m;a[4*i+2]=z/m;a[4*i+3]=w/m;}
+ // pole: sample point farthest from all ring vertices
+ let best=-1,bp=null;for(let i=0;i<n;i+=7){let mn=1e9;for(let j=0;j<30;j++){const dx=a[4*i]-RING[j][0],dy=a[4*i+1]-RING[j][1],dz=a[4*i+2]-RING[j][2],dw=a[4*i+3]-RING[j][3];mn=Math.min(mn,dx*dx+dy*dy+dz*dz+dw*dw);}if(mn>best){best=mn;bp=[a[4*i],a[4*i+1],a[4*i+2],a[4*i+3]];}}
+ CPole=bp;CP=a;
+ // orthonormal basis e1..e3 perpendicular to pole
+ const pn=bp.map(v=>v/PHI);const B=[];const cand=[[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]];
+ for(const c of cand){let v=c.slice();const d0=v.reduce((t,x,i)=>t+x*pn[i],0);v=v.map((x,i)=>x-d0*pn[i]);for(const b of B){const dd=v.reduce((t,x,i)=>t+x*b[i],0);v=v.map((x,i)=>x-dd*b[i]);}const m=Math.hypot(...v);if(m>1e-6&&B.length<3)B.push(v.map(x=>x/m));}
+ CPole={p:pn,B:B};}
+function closedEval(d,res){const rad=1/d,r2=rad*rad,n=200000,out=[];let nU=0,nH=0,nM=0,nW=0,nMid=0,nOut=0,nd4=0;const ins=new Uint8Array(30);
+ for(let i=0;i<n;i++){const x=CP[4*i],y=CP[4*i+1],z=CP[4*i+2],w=CP[4*i+3];let c=0;
+  for(let j=0;j<30;j++){const dx=x-RING[j][0],dy=y-RING[j][1],dz=z-RING[j][2],dw=w-RING[j][3];const v=(dx*dx+dy*dy+dz*dz+dw*dw<r2)?1:0;ins[j]=v;c+=v;}
+  if(c===0)continue;nU++;let h=0;for(let j=0;j<30;j++){if(ins[j]&&ins[(j+1)%30]&&ins[(j+2)%30]&&ins[(j+3)%30])h++;}
+  let cls;if(h>=2){cls='m';nM++;nH++;}else if(h===1){cls='h';nH++;}else if(c>=4){cls='w';nW++;}else if(c>=2){cls='mid';nMid++;}else{cls='o';nOut++;}
+  if(c>=4)nd4++;
+  // stereographic from pole
+  const P=CPole,dp=x*P.p[0]+y*P.p[1]+z*P.p[2]+w*P.p[3],q=[0,0,0];for(let k=0;k<3;k++)q[k]=x*P.B[k][0]+y*P.B[k][1]+z*P.B[k][2]+w*P.B[k][3];
+  const den=PHI+dp;if(den<0.35)continue;const sc=PHI/den*0.9;out.push([q[0]*sc,q[1]*sc,q[2]*sc,cls]);}
+ return {out,nU,nH,nM,nW,nMid,nOut,nd4};}
 const NU=90000,NH=90000;
 function mk(n,bx,by,bz,seed){let s=seed;const r=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};const a=new Float32Array(n*3);for(let i=0;i<n;i++){a[3*i]=(r()*2-1)*bx;a[3*i+1]=(r()*2-1)*by;a[3*i+2]=(r()*2-1)*bz;}return a;}
 let nPar=3;
@@ -96,6 +120,16 @@ function evalSet(d,Q,n){const C=balls(d,nPar),nb=C.length,cover=new Uint8Array(n
   cover[i]=c;let h=0;for(let j=0;j<nPar;j++){if(ins[j]&&ins[j+1]&&ins[j+2]&&ins[j+3])h++;}
   hc[i]=h;land[i]=h>0?1:0;}
  return {cover,land,hc};}
+function updateClosed(d){if(!CP)closedSample();const R=closedEval(d),show={h:el('lh').checked,m:el('lm').checked,w:el('lw').checked,mid:el('l3').checked,o:el('l1').checked},cut=el('cut').checked;
+ const col2={m:cMesh,h:cHeart,w:cWrap,mid:cMid,o:cOut},ok={m:show.m,h:show.h,w:show.w,mid:show.mid,o:show.o};let n=0;
+ for(const q of R.out){if(!ok[q[3]])continue;if(cut&&q[2]>0)continue;if(n>=NM)break;const c=col2[q[3]];pos[3*n]=q[0];pos[3*n+1]=q[1];pos[3*n+2]=q[2];col[3*n]=c[0];col[3*n+1]=c[1];col[3*n+2]=c[2];n++;}
+ geo.setDrawRange(0,n);geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true;
+ const u=Math.max(R.nU,1);
+ el('vh').textContent=f(100*R.nH/u,1)+'% of union (any heart)';el('vm').textContent=f(100*R.nM/u,1)+'% (two or more hearts)';
+ el('vc').textContent=f(100*R.nW/u,1)+'% wrap-around';el('vb').textContent='open view only';
+ el('sh').textContent=f(100*R.nH/u,1)+'%';el('s23').textContent=f(100*R.nMid/u,1)+'%';el('s1').textContent=f(100*R.nOut/u,1)+'%';
+ const L=closed=>{const t=['vh','vm','vc','vb'],a=['Any heart (4 consecutive balls)','Hearts meshed (2+ hearts)','Wrap-around overlap','Transient band'],b=['Land now (all hearts)','Hearts meshed now','Core, always land','Transient band'];t.forEach((k,i)=>el(k).parentElement.firstElementChild.textContent=closed?a[i]:b[i]);};L(true);
+ el('dv').textContent=f(d,3)+' (ball radius '+f(1/d,3)+')';}
 let heartAll=null,heartAny=null;
 const rng=document.getElementById('rng');
 function setRange(){const hi=parseFloat(rng.value),K=9;heartAll=new Uint8Array(NH).fill(1);heartAny=new Uint8Array(NH);
@@ -107,11 +141,13 @@ geo.setAttribute('color',new THREE.BufferAttribute(col,3));
 const mat=new THREE.PointsMaterial({size:0.03,vertexColors:true,transparent:true,opacity:0.9,depthWrite:false});
 const pts=new THREE.Points(geo,mat);scene.add(pts);
 function C(h){return [(h>>16&255)/255,(h>>8&255)/255,(h&255)/255];}
-const cCore=C(0xffffff),cBand=C(0x4aa8ff),cHeart=C(0xff8a3d),cMesh=C(0xff4fd8),cMid=C(0x7bd88f),cOut=C(0x6a7686);
+const cCore=C(0xffffff),cBand=C(0x4aa8ff),cHeart=C(0xff8a3d),cMesh=C(0xff4fd8),cMid=C(0x7bd88f),cOut=C(0x6a7686),cWrap=C(0x2ee6d6);
 const el=id=>document.getElementById(id);
 function f(x,n){return x.toFixed(n);}
 let t0=performance.now(),lastKey='';
 function update(d){
+ if(mode==='closed'){updateClosed(d);return;}
+ ['vh','vm','vc','vb'].forEach((k,i)=>el(k).parentElement.firstElementChild.textContent=['Land now (all hearts)','Hearts meshed now','Core, always land','Transient band'][i]);
  const E=evalSet(d,P,NU),H=evalSet(d,PH,NH);
  const show={c:el('lc').checked,b:el('lb').checked,h:el('lh').checked,m:el('lm').checked,mid:el('l3').checked,o:el('l1').checked},cut=el('cut').checked;
  let n=0,nU=0,nMid=0,nOut=0,nL=0,nC=0,nB=0,nM=0;
@@ -136,16 +172,17 @@ function update(d){
  el('dv').textContent=f(d,3);
 }
 const dEl=el('d'),npEl=el('np');
-function frame(){const k=1+0.25*(nPar-1);cam.position.set(2.2*k,1.6*k,2.6*k);ctl.target.set(0,0,0);}
+el('mode').onchange=()=>{mode=el('mode').value;lastKey='';frame();};
+function frame(){if(mode==='closed'){cam.position.set(5.5,4.2,6.6);ctl.target.set(0,0,0);return;}const k=1+0.25*(nPar-1);cam.position.set(2.2*k,1.6*k,2.6*k);ctl.target.set(0,0,0);}
 function rebuild(){nPar=parseInt(npEl.value);sample();setRange();lastKey='';frame();}
 rng.onchange=()=>{setRange();lastKey='';};
 npEl.onchange=rebuild;
 function size(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
 addEventListener('resize',size);size();rebuild();
 function loop(now){requestAnimationFrame(loop);
- if(el('auto').checked){const hi=parseFloat(rng.value),ph=(Math.sin((now-t0)/1600)+1)/2;dEl.value=(1+(hi-1)*ph).toFixed(3);}
+ if(el('auto').checked){const hi=mode==='closed'?1.2003:parseFloat(rng.value),ph=(Math.sin((now-t0)/1600)+1)/2;dEl.value=(1+(hi-1)*ph).toFixed(3);}
  const d=parseFloat(dEl.value);
- const key=[d,nPar,rng.value,el('lc').checked,el('lb').checked,el('lh').checked,el('lm').checked,el('l3').checked,el('l1').checked,el('cut').checked].join();
+ const key=[mode,el('lw').checked,d,nPar,rng.value,el('lc').checked,el('lb').checked,el('lh').checked,el('lm').checked,el('l3').checked,el('l1').checked,el('cut').checked].join();
  if(key!==lastKey){lastKey=key;update(d);}
  ctl.update();renderer.render(scene,cam);}
 requestAnimationFrame(loop);
