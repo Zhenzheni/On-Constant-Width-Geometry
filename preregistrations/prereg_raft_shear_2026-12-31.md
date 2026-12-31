@@ -34,3 +34,13 @@ Script `sims/raft_shear.py` (KC = 1, periodic in x, D = 2.2 s, top row driven 0 
 - Verdict: **not a valid test**. P1 and P2 are formally met but empty, because nothing resisted the shear. They are not counted as hits.
 - What this does show: with contact repulsion only, a raft of these chains has no shear rigidity and no definite edge, whether the sides are free or periodic. In a real bubble raft the rigidity and the edge both come from attraction (surface tension) or from confinement pressure. So the model needs one of these declared before the slip-line question can be asked.
 - Not run: the version with a declared cohesion or confining pressure; no energy-law claim from this run.
+
+## Addendum (31 Dec), declared before the run: confined raft
+Same model and thresholds, with one change: the vertical gap between the fixed bottom and top rows is squeezed by 10% (all row y-positions multiplied by 0.90), a confining pressure, no attraction added. Validity rule declared now: the run counts only if every interface has at least one ball contact (< 2) at the end and the total energy changes by more than 10% between u = 0 and u = 2.2. If the rule fails, P1 and P2 are not judged. If it passes, P1 and P2 are judged as written (>= 50% of u at one interface; bond deviation <= 0.10 and intra-chain energy share < 10%). One run, KC = 1.
+
+### Addendum result (31 Dec)
+Run: `python3 sims/raft_shear.py 1.0 0.9`.
+- Validity rule failed: zero ball contacts across every interface at the end (nearest distances 2.29, 2.03, 2.46, 2.03), and the energy is constant in u (2.143). The free rows had rearranged at zero shear into an uneven spacing (row mean y 1.31, 3.33, 5.31 against 1.70, 3.42, 5.13 initially) in which rows only touch within themselves.
+- P1 and P2 are therefore **not judged**. The formal print-out (one interface 113% of u) is an artefact of the top row sliding over an empty gap.
+- Reading: a raft of these chains with repulsion alone finds a way to unload itself, with or without confinement. Shear resistance and a definite edge need a declared cohesion or a stiffer confinement. Two runs of the confined version would be needed to ask more, and I stopped at the one declared run.
+- Two failed setups plus this one: three runs not judged, zero hits, zero misses on the physics question.

@@ -3,6 +3,7 @@ import math,sys,numpy as np
 from scipy.optimize import minimize
 TH=math.acos(-2/3); R=3*math.sqrt(3)/10; H=1/math.sqrt(10); NB=9
 KS=20.0; KC=float(sys.argv[1]) if len(sys.argv)>1 else 1.0; D=2.2
+SQ=float(sys.argv[2]) if len(sys.argv)>2 else 1.0
 L=cols_=4*D
 rows,cols=5,4
 def helix(x0,y0):
@@ -10,7 +11,7 @@ def helix(x0,y0):
 C=[];rowof=[]
 for j in range(rows):
     for i in range(cols):
-        C.append((D*(i+0.5*(j%2)),D*j*math.sqrt(3)/2)); rowof.append(j)
+        C.append((D*(i+0.5*(j%2)),D*j*math.sqrt(3)/2*SQ)); rowof.append(j)
 NC=len(C); rowof=np.array(rowof)
 X0=np.concatenate([helix(*c) for c in C])
 chain=np.repeat(np.arange(NC),NB)
@@ -52,3 +53,5 @@ for j in range(rows-1):
     A=P[rowof[chain]==j]; B=P[rowof[chain]==j+1]
     dd=A[:,None,:]-B[None,:,:]; dd[:,:,0]-=L*np.round(dd[:,:,0]/L); r=np.linalg.norm(dd,axis=2)
     print('interface',j,'min ball distance %.3f'%r.min(),'contacts (<2): %d'%(r<2).sum())
+print('row mean y',[round(P[rowof[chain]==j,1].mean(),3) for j in range(rows)],'initial',[round(X0[rowof[chain]==j,1].mean(),3) for j in range(rows)])
+print('chain centre spacing in row 1 (x):',np.round(np.sort(np.array([P[c*NB:(c+1)*NB,0].mean() for c in range(NC) if rowof[c]==1])),2))
