@@ -44,3 +44,13 @@ Run: `python3 sims/raft_shear.py 1.0 0.9`.
 - P1 and P2 are therefore **not judged**. The formal print-out (one interface 113% of u) is an artefact of the top row sliding over an empty gap.
 - Reading: a raft of these chains with repulsion alone finds a way to unload itself, with or without confinement. Shear resistance and a definite edge need a declared cohesion or a stiffer confinement. Two runs of the confined version would be needed to ask more, and I stopped at the one declared run.
 - Two failed setups plus this one: three runs not judged, zero hits, zero misses on the physics question.
+
+## Addendum 2 (31 Dec), declared before the run: pressure-controlled raft
+Chris: "we should have pressure". Same model, thresholds and validity rule as the first addendum, with the top row now a piston: free to move in y as a rigid row (and driven in x by u), loaded by a constant downward force F = 2.0 (total, in units of contact energy per s) instead of a fixed gap. The piston settles where the raft carries the load, so contact across every interface is by construction under load. Start from the unsqueezed lattice (D = 2.2). One run, KC = 1, KS = 20. `sims/raft_shear_pressure.py`. Reported but not judged: the piston height at u = 0 and at the end.
+
+### Addendum 2 result (31 Dec)
+Run: `python3 sims/raft_shear_pressure.py 1.0 2.0`.
+- The piston fell 5.24 s of a 6.85 s gap at zero shear: with F = 2.0 the raft collapsed, because the contact repulsion is soft (maximum force per ball pair is 0.5 KC) and chains overlap heavily at D = 2.2. The chains rearranged out of their rows, so the row labels no longer mean anything; the printed jump table (+2.2, 0.0, -2.9, +0.6 at u = 0) is not a slip pattern.
+- Validity rule failed (no ball contacts counted across the original row interfaces; energy unchanged with u, 0.0%). P1 and P2 **not judged**.
+- Lesson: the pressure has to be declared as a response (for example "the piston settles at a given compression"), because the right force depends on a stiffness we have not derived. And slip has to be measured between neighbouring chains, not by original row labels.
+- Four setups, none judged. No result for or against the slip-between-chains reading.
