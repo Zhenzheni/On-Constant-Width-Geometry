@@ -20,3 +20,17 @@ Counted comparisons: 2. A miss is "not supported by this model". Reported withou
 
 ## Not claimed
 The prediction in P2 repeats the one that missed 0 of 4 in the first set, because it is the claim of the breathing-pressure model; it is not a prediction from the earlier data. No energy law; placeholder stiffness; one layer.
+
+## Result (1 Jan 2027)
+`python3 sims/bulk_raft_long.py <d> <seed>`, seeds 5 to 8, u to 4.4, amended yield definition.
+| seed | d = 1.2003: yield u, yield force | d = 1.0: yield u, yield force |
+|---|---|---|
+| 5 | 1.75, 0.224 | 2.15, 0.373 |
+| 6 | 1.90, 0.281 | 2.20, 0.398 |
+| 7 | 1.55, 0.225 | 2.05, 0.390 |
+| 8 | 2.45, 0.329 | 2.45, 0.451 |
+
+- P1 (yield reached at d = 1.0 in at least 3 of 4 seeds): 4 of 4. **Met.** The longer drive does reach the first yield at d = 1.0 (u of 2.05 to 2.45).
+- P2 (yield force larger at d = 1.2003 than at d = 1.0 in at least 3 seeds): 0 of 4 (all four seeds have yields at both d). **Miss.** The yield force is 27 to 42% lower at d = 1.2003 in every seed (ratio 0.60, 0.71, 0.58, 0.73).
+- Unscored: the yield comes earlier at d = 1.2003 in three seeds and at the same u in the fourth. In the final state the largest-jump interface carries 100% in two runs (seed 5 at the bottom wall, seed 8 at d = 1.2003 at interface 5) and 50 to 58% in the others, so the strain is often shared between two interfaces rather than localised.
+- Reading: **not supported by this model.** With a fair comparison of first-yield forces, more breathing pressure lowers the yield in 8 of 8 seed-pairs counted across both sets (4 earlier peaks and 4 here), so in this model breathing weakens the raft. This is the opposite of the declared model claim (pressure raises the yield). The stiffness is a placeholder, the layer is single, and only one contact law was used; a friction-type law or a cohesion term would be a new declaration. This closes the raft question for now under this model.
