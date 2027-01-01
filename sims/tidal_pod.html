@@ -51,12 +51,12 @@ td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 <div class="row">
 <label><span class="sw" style="background:#fff"></span><input type="checkbox" id="lc" checked> Core (always heart)</label>
 <label><span class="sw" style="background:#4aa8ff"></span><input type="checkbox" id="lb" checked> Band, not heart right now</label>
-<label><span class="sw" style="background:#ff8a3d"></span><input type="checkbox" id="lh" checked> Heart now (outside the core)</label>
+<label><span class="sw" style="background:#ff5a36"></span><input type="checkbox" id="lh" checked> Heart now (outside the core)</label>
 <label><span class="sw" style="background:#ff4fd8"></span><input type="checkbox" id="lm" checked> Hearts meshed (in two or more hearts)</label>
 <label><input type="checkbox" id="rails" checked> Closed rails and one parent (closed view)</label>
 <label>Parent starts at vertex <input type="range" id="pk" min="0" max="29" step="1" value="0"><span id="pkv">0</span></label>
-<label><span class="sw" style="background:#2ee6d6"></span><input type="checkbox" id="lw" checked> Wrap-around overlap (closed view only: 4+ balls, no 4 consecutive)</label>
-<label><span class="sw" style="background:#7bd88f"></span><input type="checkbox" id="l3"> Middle (2 or more balls, not heart)</label>
+<label><span class="sw" style="background:#ffe600"></span><input type="checkbox" id="lw" checked> Wrap-around overlap (closed view only: 4+ balls, no 4 consecutive)</label>
+<label><span class="sw" style="background:#b9a4f0"></span><input type="checkbox" id="l3"> Middle (2 or more balls, not heart)</label>
 <label><span class="sw" style="background:#6a7686"></span><input type="checkbox" id="l1"> Outer (1 ball)</label>
 </div>
 <table>
@@ -68,7 +68,7 @@ td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 <tr><td>Shares of the union: middle</td><td id="s23">-</td></tr>
 <tr><td>Shares of the union: outer</td><td id="s1">-</td></tr>
 </table>
-<p class="note">Closed view: the 30-ball Boerdijk-Coxeter ring of the 600-cell (exact vertices, edge 1), balls of chordal radius 1/d on S&sup3; (a modelling choice), the three closed rails (red, yellow, blue: each a 10-vertex great circle, so an unknot; pairwise linked) and one parent (four consecutive vertices, white tetrahedron) are drawn on top, with the slider choosing which; drawn by stereographic projection from the point farthest from the ring, so distances are distorted. Shares are of the union on S&sup3;. Open view: volumes in s&sup3; from random sample points (the heart, core and band from a denser set), so they carry a percent or two of noise. The helix is the BC helix (screw 131.81 degrees, radius 3&radic;3/10 s, rise 1/&radic;10 s) scaled by d. The core is land at every point of the breath (checked at ten steps); the band is land at some step but not all; blue shows the part of the band that is outside the land at this moment. The core and band are fixed by the range chosen; "land now" follows the slider.</p>
+<p class="note">Closed view: the 30-ball Boerdijk-Coxeter ring of the 600-cell (exact vertices, edge 1), balls of chordal radius 1/d on S&sup3; (a modelling choice), the three closed rails (cyan, pink, lavender: each a 10-vertex great circle, so an unknot; pairwise linked) and one parent (four consecutive vertices, white tetrahedron) are drawn on top, with the slider choosing which; drawn by stereographic projection from the point farthest from the ring, so distances are distorted. Shares are of the union on S&sup3;. Open view: volumes in s&sup3; from random sample points (the heart, core and band from a denser set), so they carry a percent or two of noise. The helix is the BC helix (screw 131.81 degrees, radius 3&radic;3/10 s, rise 1/&radic;10 s) scaled by d. The core is land at every point of the breath (checked at ten steps); the band is land at some step but not all; blue shows the part of the band that is outside the land at this moment. The core and band are fixed by the range chosen; "land now" follows the slider.</p>
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -125,7 +125,7 @@ function evalSet(d,Q,n){const C=balls(d,nPar),nb=C.length,cover=new Uint8Array(n
 const railG=new THREE.Group();scene.add(railG);railG.visible=false;
 function projPt(x,y,z,w){const P=CPole,dp=x*P.p[0]+y*P.p[1]+z*P.p[2]+w*P.p[3],q=[0,0,0];for(let k=0;k<3;k++)q[k]=x*P.B[k][0]+y*P.B[k][1]+z*P.B[k][2]+w*P.B[k][3];const den=PHI+dp,sc=PHI/Math.max(den,0.2)*0.9;return new THREE.Vector3(q[0]*sc,q[1]*sc,q[2]*sc);}
 function drawRails(){while(railG.children.length){const c=railG.children.pop();if(c.geometry)c.geometry.dispose();if(c.material)c.material.dispose();}
- const k0=+el('pk').value;el('pkv').textContent=k0;const cols=[0xff6b6b,0xfeca57,0x54a0ff];
+ const k0=+el('pk').value;el('pkv').textContent=k0;const cols=[0x6ff0ff,0xffc9ea,0xd0b0ff];
  for(let r=0;r<3;r++){const arr=[];for(let m=0;m<10;m++){const a=RING[(r+3*m)%30],b=RING[(r+3*(m+1))%30];const dt=Math.min(1,(a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3])/(PHI*PHI)),om=Math.acos(dt);
    for(let i=0;i<14;i++){const t=i/14,A=Math.sin((1-t)*om)/Math.sin(om),B=Math.sin(t*om)/Math.sin(om);arr.push(projPt(A*a[0]+B*b[0],A*a[1]+B*b[1],A*a[2]+B*b[2],A*a[3]+B*b[3]));}}
   arr.push(arr[0].clone());railG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(arr),new THREE.LineBasicMaterial({color:cols[r]})));}
@@ -155,7 +155,7 @@ geo.setAttribute('color',new THREE.BufferAttribute(col,3));
 const mat=new THREE.PointsMaterial({size:0.03,vertexColors:true,transparent:true,opacity:0.9,depthWrite:false});
 const pts=new THREE.Points(geo,mat);scene.add(pts);
 function C(h){return [(h>>16&255)/255,(h>>8&255)/255,(h&255)/255];}
-const cCore=C(0xffffff),cBand=C(0x4aa8ff),cHeart=C(0xff8a3d),cMesh=C(0xff4fd8),cMid=C(0x7bd88f),cOut=C(0x6a7686),cWrap=C(0x2ee6d6);
+const cCore=C(0xffffff),cBand=C(0x4aa8ff),cHeart=C(0xff5a36),cMesh=C(0xff4fd8),cMid=C(0xb9a4f0),cOut=C(0x6a7686),cWrap=C(0xffe600);
 const el=id=>document.getElementById(id);
 function f(x,n){return x.toFixed(n);}
 let t0=performance.now(),lastKey='';
