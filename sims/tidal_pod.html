@@ -56,8 +56,8 @@ td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 <label><input type="checkbox" id="rails" checked> Closed rails and one parent (closed view)</label>
 <label>Parent starts at vertex <input type="range" id="pk" min="0" max="29" step="1" value="0"><span id="pkv">0</span></label>
 <label><span class="sw" style="background:#ffe600"></span><input type="checkbox" id="lw" checked> Wrap-around overlap (closed view only: 4+ balls, no 4 consecutive)</label>
-<label><span class="sw" style="background:#b9a4f0"></span><input type="checkbox" id="l3"> Middle (2 or more balls, not heart)</label>
-<label><span class="sw" style="background:#6a7686"></span><input type="checkbox" id="l1"> Outer (1 ball)</label>
+<label><span class="sw" style="background:#c77dff"></span><input type="checkbox" id="l3"> Middle (2 or more balls, not heart)</label>
+<label><span class="sw" style="background:#46566b"></span><input type="checkbox" id="l1"> Outer (1 ball)</label>
 </div>
 <table>
 <tr><td>Land now (all hearts)</td><td id="vh">-</td></tr>
@@ -155,7 +155,7 @@ geo.setAttribute('color',new THREE.BufferAttribute(col,3));
 const mat=new THREE.PointsMaterial({size:0.03,vertexColors:true,transparent:true,opacity:0.9,depthWrite:false});
 const pts=new THREE.Points(geo,mat);scene.add(pts);
 function C(h){return [(h>>16&255)/255,(h>>8&255)/255,(h&255)/255];}
-const cCore=C(0xffffff),cBand=C(0x4aa8ff),cHeart=C(0xff5a36),cMesh=C(0xff4fd8),cMid=C(0xb9a4f0),cOut=C(0x6a7686),cWrap=C(0xffe600);
+const cCore=C(0xffffff),cBand=C(0x4aa8ff),cHeart=C(0xff5a36),cMesh=C(0xff4fd8),cMid=C(0xc77dff),cOut=C(0x46566b),cWrap=C(0xffe600);
 const el=id=>document.getElementById(id);
 function f(x,n){return x.toFixed(n);}
 let t0=performance.now(),lastKey='';
